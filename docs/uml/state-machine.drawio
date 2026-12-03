@@ -1,0 +1,89 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="state-machine" name="Game Session State Machine">
+    <mxGraphModel dx="1100" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="620" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Composite state -->
+        <mxCell id="session" value="Game session" style="swimlane;rounded=1;arcSize=4;startSize=26;fontStyle=1;html=1;container=1;collapsible=0;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="860" height="520" as="geometry" />
+        </mxCell>
+
+        <mxCell id="init" value="" style="ellipse;html=1;shape=startState;fillColor=#000000;strokeColor=#000000;" vertex="1" parent="session">
+          <mxGeometry x="40" y="245" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="inprogress" value="IN_PROGRESS" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="session">
+          <mxGeometry x="280" y="230" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="won" value="WON" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="session">
+          <mxGeometry x="620" y="100" width="140" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="lost" value="LOST" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="session">
+          <mxGeometry x="620" y="365" width="140" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- Transitions inside the session -->
+        <mxCell id="t_start" value="startGame /&lt;br&gt;hero on ENTRANCE, 3 lives" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;labelBackgroundColor=#ffffff;" edge="1" parent="session" source="init" target="inprogress">
+          <mxGeometry x="-0.1" y="20" relative="1" as="geometry"><mxPoint as="offset" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="t_move" value="move [EXIT not reached, lives &amp;gt; 0]" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;exitX=0.2;exitY=0;exitDx=0;exitDy=0;entryX=0.45;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="session" source="inprogress" target="inprogress">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="312" y="190" /><mxPoint x="352" y="190" /></Array>
+            <mxPoint x="-30" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="t_restart_self" value="restart" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;exitX=0.2;exitY=1;exitDx=0;exitDy=0;entryX=0.45;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="session" source="inprogress" target="inprogress">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="312" y="330" /><mxPoint x="352" y="330" /></Array>
+            <mxPoint y="12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="t_win" value="move [hero steps on EXIT]" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;labelBackgroundColor=#ffffff;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="session" source="inprogress" target="won">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="t_lose" value="move [lives = 0]" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;labelBackgroundColor=#ffffff;exitX=1;exitY=0.75;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="session" source="inprogress" target="lost">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="t_restart_won" value="restart" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="session" source="won" target="inprogress">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="690" y="60" /><mxPoint x="400" y="60" /></Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="t_restart_lost" value="restart" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="session" source="lost" target="inprogress">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="690" y="470" /><mxPoint x="400" y="470" /></Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="t_reject_won" value="move / reject" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=1;entryY=0.7;entryDx=0;entryDy=0;" edge="1" parent="session" source="won" target="won">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="800" y="117" /><mxPoint x="800" y="139" /></Array>
+            <mxPoint x="12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="t_reject_lost" value="move / reject" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=1;entryY=0.7;entryDx=0;entryDy=0;" edge="1" parent="session" source="lost" target="lost">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="800" y="382" /><mxPoint x="800" y="404" /></Array>
+            <mxPoint x="12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Leaving the session from any state -->
+        <mxCell id="final" value="" style="ellipse;html=1;shape=endState;fillColor=#000000;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="990" y="285" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="t_delete" value="delete" style="endArrow=open;endFill=0;html=1;strokeColor=#000000;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" edge="1" parent="1" source="session" target="final">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
