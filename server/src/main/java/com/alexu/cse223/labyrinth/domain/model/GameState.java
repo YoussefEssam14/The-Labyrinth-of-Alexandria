@@ -26,7 +26,8 @@ public class GameState {
     }
 
     /**
-     * Builds a {@link Score} summary from current hero stats, turn count, and elapsed time since {@code startedAt}.
+     * Builds a {@link Score} summary from current hero stats, turn count, and
+     * elapsed time since {@code startedAt}.
      *
      * @return populated {@link Score}
      */
@@ -68,6 +69,13 @@ public class GameState {
         }
 
         return Optional.empty();
+    }
+
+    /**
+     * Advances the turn counter by one after a valid hero move.
+     */
+    public void incrementTurn() {
+        this.turn++;
     }
 
     /**
@@ -116,7 +124,8 @@ public class GameState {
     }
 
     /**
-     * Returns the current lifecycle status ({@code IN_PROGRESS}, {@code WON}, or {@code LOST}).
+     * Returns the current lifecycle status ({@code IN_PROGRESS}, {@code WON}, or
+     * {@code LOST}).
      *
      * @return current {@link GameStatus}
      */
