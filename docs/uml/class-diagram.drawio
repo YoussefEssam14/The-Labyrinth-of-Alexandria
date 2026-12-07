@@ -84,22 +84,22 @@
           <mxGeometry height="56" width="260" y="114" as="geometry" />
         </mxCell>
         <mxCell id="Enemy" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fontSize=12;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="Enemy" vertex="1">
-          <mxGeometry height="74" width="200" x="20" y="554" as="geometry" />
+          <mxGeometry height="90" width="200" x="20" y="554" as="geometry" />
         </mxCell>
-        <mxCell id="Enemy_a" parent="Enemy" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;fontSize=11;" value="-position: Position" vertex="1">
-          <mxGeometry height="24" width="200" y="26" as="geometry" />
+        <mxCell id="Enemy_a" parent="Enemy" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;fontSize=11;" value="-id: int&#10;-position: Position" vertex="1">
+          <mxGeometry height="40" width="200" y="26" as="geometry" />
         </mxCell>
         <mxCell id="Enemy_o" parent="Enemy" style="shape=partialRectangle;top=1;bottom=0;left=0;right=0;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;fontSize=11;" value="+moveTo(p: Position): void" vertex="1">
-          <mxGeometry height="24" width="200" y="50" as="geometry" />
+          <mxGeometry height="24" width="200" y="66" as="geometry" />
         </mxCell>
         <mxCell id="Gem" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fontSize=12;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="Gem" vertex="1">
-          <mxGeometry height="58" width="180" x="280" y="554" as="geometry" />
+          <mxGeometry height="74" width="180" x="280" y="554" as="geometry" />
         </mxCell>
-        <mxCell id="Gem_a" parent="Gem" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;fontSize=11;" value="-position: Position" vertex="1">
-          <mxGeometry height="24" width="180" y="26" as="geometry" />
+        <mxCell id="Gem_a" parent="Gem" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;fontSize=11;" value="-id: int&#10;-position: Position" vertex="1">
+          <mxGeometry height="40" width="180" y="26" as="geometry" />
         </mxCell>
         <mxCell id="Gem_o" parent="Gem" style="shape=partialRectangle;top=1;bottom=0;left=0;right=0;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;fontSize=11;" value="" vertex="1">
-          <mxGeometry height="8" width="180" y="50" as="geometry" />
+          <mxGeometry height="8" width="180" y="66" as="geometry" />
         </mxCell>
         <mxCell id="GameState" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fontSize=12;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="GameState" vertex="1">
           <mxGeometry height="218" width="280" x="430" y="282" as="geometry" />

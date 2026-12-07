@@ -11,6 +11,7 @@ import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 
 public class CellContentFactory {
+    private int gemCounter = 0;
 
     /**
      * Spawns {@code n} enemies on distinct {@code FLOOR} cells of {@code m} using
@@ -41,7 +42,7 @@ public class CellContentFactory {
         List<Enemy> enemies = new ArrayList<>();
         for (int i = 0; i < n; ++i) {
             Position chosen = candidates.remove(r.nextInt(candidates.size()));
-            enemies.add(new Enemy(chosen));
+            enemies.add(new Enemy(i + 1, chosen));
         }
 
         return enemies;
@@ -54,6 +55,6 @@ public class CellContentFactory {
      * @return new {@link Gem} instance
      */
     public Gem createGem(Position at) {
-        return new Gem(at);
+        return new Gem(++gemCounter, at);
     }
 }

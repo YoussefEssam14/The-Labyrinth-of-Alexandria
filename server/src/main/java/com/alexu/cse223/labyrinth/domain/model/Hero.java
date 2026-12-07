@@ -1,7 +1,5 @@
 package com.alexu.cse223.labyrinth.domain.model;
 
-import java.util.Objects;
-
 public class Hero {
     public static final int MAX_LIVES = 5;
     private static final int INITIAL_LIVES = 3;
