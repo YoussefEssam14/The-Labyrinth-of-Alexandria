@@ -9,8 +9,10 @@ import com.alexu.cse223.labyrinth.domain.engine.GameSession;
 import com.alexu.cse223.labyrinth.domain.engine.GemSpawner;
 import com.alexu.cse223.labyrinth.domain.engine.RandomSource;
 import com.alexu.cse223.labyrinth.domain.engine.SeededRandomSource;
+import com.alexu.cse223.labyrinth.domain.events.GameEventLog;
 import com.alexu.cse223.labyrinth.domain.events.GameEventPublisher;
 import com.alexu.cse223.labyrinth.domain.events.HudProjector;
+import com.alexu.cse223.labyrinth.domain.events.HudSnapshot;
 import com.alexu.cse223.labyrinth.domain.model.Enemy;
 import com.alexu.cse223.labyrinth.domain.model.GameState;
 import com.alexu.cse223.labyrinth.domain.model.Hero;
@@ -86,10 +88,20 @@ public class GameSessionBuilder {
         List<Enemy> enemies = factory.createEnemies(maze, config.getEnemyCount(), random);
         GameState state = new GameState(maze, hero, enemies);
 
-        GemSpawner spawner = new GemSpawner(config.getGemProbability());
+        GemSpawner spawner = new GemSpawner(config.getGemProbability(), config.getMaxGems(), factory);
         GameEventPublisher publisher = new GameEventPublisher();
-        HudProjector hud = new HudProjector();
+
+        HudSnapshot initialHud = new HudSnapshot();
+        initialHud.setLives(hero.getLives());
+        initialHud.setPosition(hero.getPosition());
+        initialHud.setTurn(0);
+        initialHud.setGemsCollected(0);
+        initialHud.setLevelId(config.getLevelId());
+        initialHud.setExitBearingDegrees(0.0);
+
+        HudProjector hud = new HudProjector(maze, initialHud);
         publisher.subscribe(hud);
+        publisher.subscribe(new GameEventLog());
 
         GameEngine engine = new GameEngine(strategy, spawner, publisher, random);
         String id = UUID.randomUUID().toString();

@@ -17,17 +17,15 @@ public class MazeValidator {
     /**
      * Validates that {@code m} satisfies all structural and reachability rules:
      * dimensions in {@code [8, 40]}, exactly one {@code ENTRANCE}, at least one
-     * {@code EXIT},
-     * mutually paired {@code LOOPHOLE} cells, and every {@code EXIT} reachable from
-     * {@code ENTRANCE}
-     * through non-wall cells.
+     * {@code EXIT}, mutually paired {@code LOOPHOLE} cells, and every {@code EXIT}
+     * reachable from {@code ENTRANCE} through non-wall, non-well cells.
      *
      * @param m maze to validate
      * @throws NullPointerException     if {@code m} is {@code null}
      * @throws IllegalArgumentException if any structural or reachability rule is
      *                                  violated
      */
-    public void validate(Maze m) {
+    public static void validate(Maze m) {
         Objects.requireNonNull(m, "Maze must not be null");
         if (m.getHeight() < 8 || m.getHeight() > 40 || m.getWidth() < 8 || m.getWidth() > 40) {
             throw new IllegalArgumentException("Width and Height must be in [8, 40]");
@@ -64,7 +62,7 @@ public class MazeValidator {
             }
         }
 
-        if (entranceCount != 1 || !m.inBounds(m.getEntrance())
+        if (entranceCount != 1 || m.getEntrance() == null || !m.inBounds(m.getEntrance())
                 || m.cellAt(m.getEntrance()).getType() != CellType.ENTRANCE) {
             throw new IllegalArgumentException("Maze must have exactly one ENTRANCE");
         }
@@ -88,7 +86,9 @@ public class MazeValidator {
 
             for (Direction d : Direction.values()) {
                 Position next = curr.step(d);
-                if (m.inBounds(next) && m.cellAt(next).getType() != CellType.WALL && visited.add(next)) {
+                CellType nextType = m.inBounds(next) ? m.cellAt(next).getType() : null;
+                if (nextType != null && nextType != CellType.WALL && nextType != CellType.WELL
+                        && visited.add(next)) {
                     queue.add(next);
                 }
             }

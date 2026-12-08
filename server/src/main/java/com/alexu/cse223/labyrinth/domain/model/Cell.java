@@ -1,7 +1,7 @@
 package com.alexu.cse223.labyrinth.domain.model;
 
 public class Cell {
-    private CellType type;
+    private final CellType type;
     private Position partner;
 
     public Cell(CellType type) {
@@ -15,15 +15,6 @@ public class Cell {
      */
     public CellType getType() {
         return type;
-    }
-
-    /**
-     * Updates the tile category of this cell.
-     *
-     * @param type the new {@link CellType}
-     */
-    public void setType(CellType type) {
-        this.type = type;
     }
 
     /**

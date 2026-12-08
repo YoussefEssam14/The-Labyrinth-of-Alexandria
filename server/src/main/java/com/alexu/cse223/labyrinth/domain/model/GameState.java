@@ -32,12 +32,11 @@ public class GameState {
      * @return populated {@link Score}
      */
     public Score score() {
-        Score s = new Score();
-        s.setGemsCollected(hero.getGemsCollected());
-        s.setTurns(turn);
-        s.setLivesRemaining(hero.getLives());
-        s.setElapsed(Duration.between(startedAt, Instant.now()));
-        return s;
+        return new Score(
+                hero.getGemsCollected(),
+                turn,
+                hero.getLives(),
+                Duration.between(startedAt, Instant.now()));
     }
 
     /**

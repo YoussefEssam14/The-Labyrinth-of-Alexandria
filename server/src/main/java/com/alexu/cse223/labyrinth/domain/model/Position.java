@@ -3,8 +3,8 @@ package com.alexu.cse223.labyrinth.domain.model;
 import java.util.Objects;
 
 public class Position {
-    private int x;
-    private int y;
+    private final int x;
+    private final int y;
 
     public Position(int x, int y) {
         this.x = x;
@@ -55,30 +55,12 @@ public class Position {
     }
 
     /**
-     * Updates the zero-based column index.
-     *
-     * @param x new column index
-     */
-    public void setX(int x) {
-        this.x = x;
-    }
-
-    /**
      * Returns the zero-based row index.
      *
      * @return row index {@code y}
      */
     public int getY() {
         return y;
-    }
-
-    /**
-     * Updates the zero-based row index.
-     *
-     * @param y new row index
-     */
-    public void setY(int y) {
-        this.y = y;
     }
 
     /**
