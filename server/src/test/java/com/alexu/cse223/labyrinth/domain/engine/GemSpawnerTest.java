@@ -129,7 +129,7 @@ class GemSpawnerTest {
                 List.of(heroPos, enemyPos, existingGemPos, freeA, freeB));
 
         List<Gem> gems = List.of(factory.createGem(existingGemPos));
-        List<Enemy> enemies = List.of(new Enemy(enemyPos));
+        List<Enemy> enemies = List.of(new Enemy(1, enemyPos));
         GameState state = createState(maze, heroPos, enemies, gems);
 
         when(random.nextDouble()).thenReturn(0.25);
