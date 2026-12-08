@@ -1,10 +1,21 @@
 package com.alexu.cse223.labyrinth.domain.model;
 
 public class Enemy {
+    private final int id;
     private Position position;
 
-    public Enemy(Position position) {
+    public Enemy(int id, Position position) {
+        this.id = id;
         this.position = position;
+    }
+
+    /**
+     * Returns the numeric identifier of this enemy within the session.
+     *
+     * @return enemy ID
+     */
+    public int getId() {
+        return id;
     }
 
     /**
@@ -23,14 +34,5 @@ public class Enemy {
      */
     public Position getPosition() {
         return position;
-    }
-
-    /**
-     * Assigns the enemy's grid coordinate directly.
-     *
-     * @param position new {@link Position}
-     */
-    public void setPosition(Position position) {
-        this.position = position;
     }
 }

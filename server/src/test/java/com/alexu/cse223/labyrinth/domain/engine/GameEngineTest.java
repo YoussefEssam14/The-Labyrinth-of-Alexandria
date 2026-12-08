@@ -20,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.alexu.cse223.labyrinth.domain.creation.CellContentFactory;
+import com.alexu.cse223.labyrinth.domain.creation.MazeBuilder;
 import com.alexu.cse223.labyrinth.domain.events.GameEndedEvent;
 import com.alexu.cse223.labyrinth.domain.events.GameEvent;
 import com.alexu.cse223.labyrinth.domain.events.GameEventPublisher;
@@ -128,7 +129,7 @@ class GameEngineTest {
         Position enemyStart = new Position(4, 4);
         Position enemyNext = new Position(4, 5);
         Maze maze = buildMaze(8, 8, entrance, List.of(new Position(6, 6)));
-        Enemy enemy = new Enemy(enemyStart);
+        Enemy enemy = new Enemy(1, enemyStart);
         GameState state = new GameState(maze, new Hero(entrance), List.of(enemy));
 
         when(strategy.nextPosition(eq(enemy), eq(state), eq(random))).thenReturn(enemyNext);
@@ -158,7 +159,7 @@ class GameEngineTest {
         Position gemPos = new Position(2, 1);
         Maze maze = buildMaze(8, 8, entrance, List.of(new Position(6, 6)));
         GameState state = new GameState(maze, new Hero(entrance), List.of());
-        state.getGems().add(new Gem(gemPos));
+        state.getGems().add(new Gem(1, gemPos));
 
         List<GameEvent> events = engine.playTurn(GAME_ID, state, Direction.RIGHT);
 
@@ -175,8 +176,12 @@ class GameEngineTest {
     void steppingOnWellRespawnsHeroAtEntranceAndLosesLife() {
         Position entrance = new Position(1, 1);
         Position wellPos = new Position(2, 1);
-        Maze maze = buildMaze(8, 8, entrance, List.of(new Position(6, 6)));
-        maze.cellAt(wellPos).setType(CellType.WELL);
+        Maze maze = new MazeBuilder()
+                .size(8, 8)
+                .tile(entrance, CellType.ENTRANCE)
+                .tile(new Position(6, 6), CellType.EXIT)
+                .tile(wellPos, CellType.WELL)
+                .build();
         GameState state = new GameState(maze, new Hero(entrance), List.of());
 
         List<GameEvent> events = engine.playTurn(GAME_ID, state, Direction.RIGHT);
@@ -194,12 +199,16 @@ class GameEngineTest {
     void steppingOnWellWithOneLifeEndsGameAsLost() {
         Position entrance = new Position(1, 1);
         Position wellPos = new Position(2, 1);
-        Maze maze = buildMaze(8, 8, entrance, List.of(new Position(6, 6)));
-        maze.cellAt(wellPos).setType(CellType.WELL);
+        Maze maze = new MazeBuilder()
+                .size(8, 8)
+                .tile(entrance, CellType.ENTRANCE)
+                .tile(new Position(6, 6), CellType.EXIT)
+                .tile(wellPos, CellType.WELL)
+                .build();
         Hero hero = new Hero(entrance);
         hero.loseLife(entrance);
         hero.loseLife(entrance); // 1 life left
-        Enemy enemy = new Enemy(new Position(5, 5));
+        Enemy enemy = new Enemy(1, new Position(5, 5));
         GameState state = new GameState(maze, hero, List.of(enemy));
 
         List<GameEvent> events = engine.playTurn(GAME_ID, state, Direction.RIGHT);
@@ -218,11 +227,12 @@ class GameEngineTest {
         Position entrance = new Position(1, 1);
         Position loopholeA = new Position(2, 1);
         Position loopholeB = new Position(5, 4);
-        Maze maze = buildMaze(8, 8, entrance, List.of(new Position(6, 6)));
-        maze.cellAt(loopholeA).setType(CellType.LOOPHOLE);
-        maze.cellAt(loopholeA).setPartner(loopholeB);
-        maze.cellAt(loopholeB).setType(CellType.LOOPHOLE);
-        maze.cellAt(loopholeB).setPartner(loopholeA);
+        Maze maze = new MazeBuilder()
+                .size(8, 8)
+                .tile(entrance, CellType.ENTRANCE)
+                .tile(new Position(6, 6), CellType.EXIT)
+                .pairLoopholes(loopholeA, loopholeB)
+                .build();
         GameState state = new GameState(maze, new Hero(entrance), List.of());
 
         List<GameEvent> events = engine.playTurn(GAME_ID, state, Direction.RIGHT);
@@ -241,7 +251,7 @@ class GameEngineTest {
         Position entrance = new Position(1, 1);
         Position exit = new Position(2, 1);
         Maze maze = buildMaze(8, 8, entrance, List.of(exit));
-        Enemy enemy = new Enemy(new Position(5, 5));
+        Enemy enemy = new Enemy(1, new Position(5, 5));
         GameState state = new GameState(maze, new Hero(entrance), List.of(enemy));
 
         List<GameEvent> events = engine.playTurn(GAME_ID, state, Direction.RIGHT);
@@ -259,7 +269,7 @@ class GameEngineTest {
         Position enemyPos = new Position(2, 1);
         Position enemyNext = new Position(3, 1);
         Maze maze = buildMaze(8, 8, entrance, List.of(new Position(6, 6)));
-        Enemy enemy = new Enemy(enemyPos);
+        Enemy enemy = new Enemy(1, enemyPos);
         GameState state = new GameState(maze, new Hero(entrance), List.of(enemy));
 
         when(strategy.nextPosition(eq(enemy), eq(state), eq(random))).thenReturn(enemyNext);
@@ -283,7 +293,7 @@ class GameEngineTest {
         Hero hero = new Hero(entrance);
         hero.loseLife(entrance);
         hero.loseLife(entrance); // 1 life left
-        Enemy enemy = new Enemy(new Position(3, 1));
+        Enemy enemy = new Enemy(1, new Position(3, 1));
         GameState state = new GameState(maze, hero, List.of(enemy));
 
         when(strategy.nextPosition(eq(enemy), eq(state), eq(random))).thenReturn(heroDest);

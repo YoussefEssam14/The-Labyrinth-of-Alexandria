@@ -29,8 +29,10 @@ public class MazeBuilder {
      *                                  {@code [8, 40]}
      */
     public MazeBuilder size(int w, int h) {
-        if (w < 8 || w > 40 || h < 8 || h > 40) {
-            throw new IllegalArgumentException("width and height must be between [8, 40]");
+        if (w < Maze.MIN_DIMENSION || w > Maze.MAX_DIMENSION
+                || h < Maze.MIN_DIMENSION || h > Maze.MAX_DIMENSION) {
+            throw new IllegalArgumentException(
+                    "width and height must be between [" + Maze.MIN_DIMENSION + ", " + Maze.MAX_DIMENSION + "]");
         }
 
         this.width = w;
@@ -128,14 +130,9 @@ public class MazeBuilder {
                 Position pos = new Position(x, y);
 
                 if (type == CellType.ENTRANCE) {
-                    if (entrance != null) {
-                        throw new IllegalArgumentException("Maze must have exactly one ENTRANCE");
-                    }
                     entrance = pos;
                 } else if (type == CellType.EXIT) {
                     exits.add(pos);
-                } else if (type == CellType.LOOPHOLE && !partners.containsKey(pos)) {
-                    throw new IllegalArgumentException("Unpaired LOOPHOLE at " + pos);
                 }
 
                 Cell cell = new Cell(type);
@@ -144,13 +141,8 @@ public class MazeBuilder {
             }
         }
 
-        if (entrance == null) {
-            throw new IllegalArgumentException("Maze must have exactly one ENTRANCE");
-        }
-        if (exits.isEmpty()) {
-            throw new IllegalArgumentException("Maze must have at least one EXIT");
-        }
-
-        return new Maze(width, height, grid, entrance, exits);
+        Maze maze = new Maze(width, height, grid, entrance, exits);
+        MazeValidator.validate(maze);
+        return maze;
     }
 }

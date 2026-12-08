@@ -2,12 +2,12 @@ package com.alexu.cse223.labyrinth.domain.creation;
 
 public class GameConfig {
     private String playerName;
-    private String mazeId;
+    private int mazeId;
     private String levelId;
     private long seed;
-    private double gemProbability;
-    private int maxGems;
-    private int enemyCount;
+    private double gemProbability = 0.15;
+    private int maxGems = 3;
+    private int enemyCount = 2;
 
     /**
      * Returns the display name of the player starting the session.
@@ -32,7 +32,7 @@ public class GameConfig {
      *
      * @return maze ID
      */
-    public String getMazeId() {
+    public int getMazeId() {
         return mazeId;
     }
 
@@ -41,7 +41,7 @@ public class GameConfig {
      *
      * @param mazeId maze ID
      */
-    public void setMazeId(String mazeId) {
+    public void setMazeId(int mazeId) {
         this.mazeId = mazeId;
     }
 
@@ -64,7 +64,8 @@ public class GameConfig {
     }
 
     /**
-     * Returns the RNG seed for deterministic replay of enemy movement and gem spawning.
+     * Returns the RNG seed for deterministic replay of enemy movement and gem
+     * spawning.
      *
      * @return RNG seed
      */
@@ -94,8 +95,13 @@ public class GameConfig {
      * Sets per-turn gem spawn probability {@code p}.
      *
      * @param gemProbability probability in {@code [0.0, 1.0]}
+     * @throws IllegalArgumentException if {@code gemProbability} is outside
+     *                                  {@code [0.0, 1.0]}
      */
     public void setGemProbability(double gemProbability) {
+        if (gemProbability < 0.0 || gemProbability > 1.0) {
+            throw new IllegalArgumentException("gemProbability must be between 0.0 and 1.0");
+        }
         this.gemProbability = gemProbability;
     }
 
@@ -112,8 +118,12 @@ public class GameConfig {
      * Sets maximum number of concurrent gems {@code G} allowed on the board.
      *
      * @param maxGems non-negative gem cap
+     * @throws IllegalArgumentException if {@code maxGems < 0}
      */
     public void setMaxGems(int maxGems) {
+        if (maxGems < 0) {
+            throw new IllegalArgumentException("maxGems must be non-negative");
+        }
         this.maxGems = maxGems;
     }
 
@@ -130,8 +140,12 @@ public class GameConfig {
      * Sets number of patrolling enemies to spawn.
      *
      * @param enemyCount enemy count (at least 2)
+     * @throws IllegalArgumentException if {@code enemyCount < 2}
      */
     public void setEnemyCount(int enemyCount) {
+        if (enemyCount < 2) {
+            throw new IllegalArgumentException("enemyCount must be at least 2");
+        }
         this.enemyCount = enemyCount;
     }
 }
