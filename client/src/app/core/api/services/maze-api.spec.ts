@@ -1,13 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
-import { MazeApi } from './maze-api';
+import { MazeApiService } from './maze-api';
 import { MazeDto } from '../dtos';
 import { environment } from '../../../../environments/environment.development';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 describe('MazeApi', () => {
 
-    let service: MazeApi;
+    let service: MazeApiService;
     let httpMock: HttpTestingController;
 
     const baseUrl = `${environment.apiBaseUrl}/mazes`;
@@ -24,7 +24,7 @@ describe('MazeApi', () => {
 
         });
 
-        service = TestBed.inject(MazeApi);
+        service = TestBed.inject(MazeApiService);
 
         httpMock = TestBed.inject(HttpTestingController);
 

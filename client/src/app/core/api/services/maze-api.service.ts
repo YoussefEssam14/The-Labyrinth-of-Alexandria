@@ -5,7 +5,7 @@ import { environment } from '../../../../environments/environment.development';
 import { MazeDto } from '../dtos';
 
 @Injectable({ providedIn: 'root' })
-export class MazeApi {
+export class MazeApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiBaseUrl}/mazes`;
 

@@ -8,7 +8,7 @@ import { MoveResponseDto } from '../dtos/move.response.dto';
 @Injectable(
     {providedIn : 'root'}
 )
-export class GameApi {
+export class GameApiService {
     private readonly http = inject(HttpClient);
     private readonly baseUrl = environment.apiBaseUrl;
 
