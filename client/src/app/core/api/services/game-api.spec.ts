@@ -1,3 +1,16 @@
+/**
+ * @brief Unit tests for the GameApiService.
+ * 
+ * Tests cover:
+ * - Service instantiation
+ * - POST startGame endpoint
+ * - GET game state endpoint
+ * - POST move endpoint
+ * - GET HUD endpoint
+ * - POST restart endpoint
+ * - DELETE game endpoint
+ * - Backend error propagation
+ */
 import { TestBed } from '@angular/core/testing';
 
 import { provideHttpClient } from '@angular/common/http';

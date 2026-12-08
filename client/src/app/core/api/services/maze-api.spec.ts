@@ -1,3 +1,12 @@
+/**
+ * @brief Unit tests for the MazeApiService.
+ * 
+ * Tests cover:
+ * - Service instantiation
+ * - GET all mazes endpoint
+ * - Error handling (network errors, HTTP errors)
+ * - URL construction
+ */
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { MazeApiService } from './maze-api';

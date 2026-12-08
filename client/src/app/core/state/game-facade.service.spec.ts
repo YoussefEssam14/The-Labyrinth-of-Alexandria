@@ -1,3 +1,15 @@
+/**
+ * @brief Unit tests for the GameFacadeService.
+ * 
+ * Tests cover:
+ * - Service initialization and state management
+ * - canMove computed property behavior
+ * - Game start, load, restart, and delete operations
+ * - HUD retrieval
+ * - Move handling and event publishing
+ * - Error handling scenarios
+ * - Loading state management
+ */
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';

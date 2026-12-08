@@ -4,14 +4,20 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment.development';
 import { MazeDto } from '../dtos';
 
+/**
+ * @brief API service for maze-related operations.
+ * 
+ * Provides methods to retrieve available mazes from the server.
+ * Maze data includes layout, dimensions, entrance, and exit positions.
+ */
 @Injectable({ providedIn: 'root' })
 export class MazeApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiBaseUrl}/mazes`;
 
   /**
-   * Get all available mazes
-   * GET /api/mazes
+   * @brief Retrieves all available mazes.
+   * @returns Observable emitting an array of maze data transfer objects.
    */
   getAllMazes(): Observable<MazeDto[]> {
     return this.http.get<MazeDto[]>(this.baseUrl);
