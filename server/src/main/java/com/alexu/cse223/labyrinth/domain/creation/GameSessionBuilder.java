@@ -91,13 +91,11 @@ public class GameSessionBuilder {
         GemSpawner spawner = new GemSpawner(config.getGemProbability(), config.getMaxGems(), factory);
         GameEventPublisher publisher = new GameEventPublisher();
 
-        HudSnapshot initialHud = new HudSnapshot();
-        initialHud.setLives(hero.getLives());
-        initialHud.setPosition(hero.getPosition());
-        initialHud.setTurn(0);
-        initialHud.setGemsCollected(0);
-        initialHud.setLevelId(config.getLevelId());
-        initialHud.setExitBearingDegrees(0.0);
+        HudSnapshot initialHud = new HudSnapshot(
+                hero.getLives(),
+                hero.getPosition(),
+                config.getLevelId(),
+                0.0);
 
         HudProjector hud = new HudProjector(maze, initialHud);
         publisher.subscribe(hud);
