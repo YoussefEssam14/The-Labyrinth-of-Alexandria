@@ -11,6 +11,42 @@ public class HudSnapshot {
     private double exitBearingDegrees;
 
     /**
+     * Creates a turn-{@code 0} HUD snapshot with {@code 0} gems collected.
+     * Assumes {@code lives} is in {@code [0, 5]}, {@code position} is the maze entrance,
+     * and {@code exitBearingDegrees} is normalized to {@code [0.0, 360.0)}.
+     *
+     * @param lives              starting hero lives in {@code [0, 5]}
+     * @param position           starting grid {@link Position}
+     * @param levelId            active difficulty level identifier
+     * @param exitBearingDegrees initial clockwise exit bearing in {@code [0.0, 360.0)}
+     */
+    public HudSnapshot(int lives, Position position, String levelId, double exitBearingDegrees) {
+        this(lives, position, 0, 0, levelId, exitBearingDegrees);
+    }
+
+    /**
+     * Creates a HUD snapshot with explicit values for all fields.
+     * Assumes {@code turn >= 0}, {@code gemsCollected >= 0}, {@code lives} is in {@code [0, 5]},
+     * and {@code exitBearingDegrees} is normalized to {@code [0.0, 360.0)}.
+     *
+     * @param lives              remaining hero lives in {@code [0, 5]}
+     * @param position           current grid {@link Position}
+     * @param turn               zero-based turn counter ({@code >= 0})
+     * @param gemsCollected      cumulative gems collected ({@code >= 0})
+     * @param levelId            active difficulty level identifier
+     * @param exitBearingDegrees clockwise exit bearing in {@code [0.0, 360.0)}
+     */
+    public HudSnapshot(int lives, Position position, int turn, int gemsCollected, String levelId,
+            double exitBearingDegrees) {
+        this.lives = lives;
+        this.position = position;
+        this.turn = turn;
+        this.gemsCollected = gemsCollected;
+        this.levelId = levelId;
+        this.exitBearingDegrees = exitBearingDegrees;
+    }
+
+    /**
      * Returns remaining hero lives displayed in the HUD ({@code [0, 5]}).
      *
      * @return remaining lives
