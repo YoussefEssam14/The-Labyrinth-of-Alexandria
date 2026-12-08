@@ -1,0 +1,75 @@
+import { TestBed } from '@angular/core/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { MazeApi } from './maze-api';
+import { MazeDto } from '../dtos';
+import { environment } from '../../../../environments/environment.development';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+describe('MazeApi', () => {
+
+    let service: MazeApi;
+    let httpMock: HttpTestingController;
+
+    const baseUrl = `${environment.apiBaseUrl}/mazes`;
+
+
+    beforeEach(() => {
+
+        TestBed.configureTestingModule({
+
+            providers: [
+                provideHttpClient(),
+                provideHttpClientTesting()
+            ]
+
+        });
+
+        service = TestBed.inject(MazeApi);
+
+        httpMock = TestBed.inject(HttpTestingController);
+
+    });
+
+
+    afterEach(() => {
+
+        httpMock.verify();
+
+    });
+
+
+    it('should be created', () => {
+
+        expect(service).toBeTruthy();
+
+    });
+
+
+    it('should GET all available mazes', () => {
+
+        const mockMazes: MazeDto[] = [];
+
+        let actualMazes: MazeDto[] | undefined;
+
+        service.getAllMazes().subscribe({
+
+            next: (mazes) => {
+                actualMazes = mazes;
+            }
+
+        });
+
+
+        const request = httpMock.expectOne(baseUrl);
+
+
+        expect(request.request.method).toBe('GET');
+
+        request.flush(mockMazes);
+
+
+        expect(actualMazes).toEqual(mockMazes);
+
+    });
+
+});
