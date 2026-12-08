@@ -13,13 +13,12 @@ public class GameStateDto {
     private List<EnemyDto> enemies;
     private List<GemDto> gems;
     private HudDto hud;
-    private List<EventDto> events;
     private Score score;
 
     public GameStateDto() {}
 
     public GameStateDto(String gameId, String levelId, GameStatus status, HeroDto hero, List<EnemyDto> enemies,
-            List<GemDto> gems, HudDto hud, List<EventDto> events, Score score) {
+            List<GemDto> gems, HudDto hud, Score score) {
         this.gameId = gameId;
         this.levelId = levelId;
         this.status = status;
@@ -27,7 +26,6 @@ public class GameStateDto {
         this.enemies = enemies;
         this.gems = gems;
         this.hud = hud;
-        this.events = events;
         this.score = score;
     }
 
@@ -85,14 +83,6 @@ public class GameStateDto {
 
     public void setHud(HudDto hud) {
         this.hud = hud;
-    }
-
-    public List<EventDto> getEvents() {
-        return events;
-    }
-
-    public void setEvents(List<EventDto> events) {
-        this.events = events;
     }
 
     public Score getScore() {
