@@ -48,7 +48,12 @@
           <p class="continue-error" role="alert">{{ continueError() }}</p>
         }
 
-        <button type="submit" class="hitbox continue-ok" aria-label="OK"></button>
+        <button
+          type="submit"
+          class="hitbox continue-ok"
+          aria-label="OK"
+          [disabled]="isCheckingGameId()"
+        ></button>
         <button
           type="button"
           class="hitbox continue-cancel"

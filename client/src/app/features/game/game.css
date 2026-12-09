@@ -1,0 +1,19 @@
+:host {
+  display: block;
+}
+
+.game-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #0b0907;
+  color: #e6d7b8;
+  font-family: 'Cinzel', Georgia, serif;
+}
+
+a {
+  color: #f0d79d;
+}
