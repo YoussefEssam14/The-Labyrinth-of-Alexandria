@@ -17,6 +17,7 @@ import com.alexu.cse223.labyrinth.domain.creation.MazeBuilder;
 import com.alexu.cse223.labyrinth.domain.engine.GameSession;
 import com.alexu.cse223.labyrinth.domain.model.CellType;
 import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.MazeSummary;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 
 class GameRegistryTest {
@@ -92,6 +93,12 @@ class GameRegistryTest {
             public Maze load() {
                 return maze;
             }
+
+            @Override
+            public MazeSummary metadata() {
+                return null;
+            }
+
         };
 
         registry.registerMaze(src1);
@@ -115,6 +122,11 @@ class GameRegistryTest {
 
             @Override
             public Maze load() {
+                return null;
+            }
+
+            @Override
+            public MazeSummary metadata() {
                 return null;
             }
         };
