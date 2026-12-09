@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment.development';
 import { MazeDto } from '../dtos';
-
+import { MazeDetailsDto } from '../dtos';
 /**
  * @brief API service for maze-related operations.
  * 
@@ -19,8 +19,16 @@ export class MazeApiService {
    * @brief Retrieves all available mazes.
    * @returns Observable emitting an array of maze data transfer objects.
    */
-  getAllMazes(): Observable<MazeDto[]> {
-    return this.http.get<MazeDto[]>(this.baseUrl);
+  getAllMazes(): Observable<MazeDetailsDto[]> {
+    return this.http.get<MazeDetailsDto[]>(this.baseUrl);
+  }
+
+  /**
+   * @brief Retrieves an maze by its ID.
+   * @returns Observable emitting an maze data transfer object.
+   */
+  getMazeById(id: string): Observable<MazeDto> {
+    return this.http.get<MazeDto>(`${this.baseUrl}/maze/${id}`);
   }
 
 }
