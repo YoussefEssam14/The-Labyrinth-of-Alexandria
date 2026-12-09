@@ -7,7 +7,7 @@ export interface MazeDto {
   entrance: Position;
   exits: Position[];
 }
-export interface MazeDetailsDto{
+export interface MazeSummaryDto{
   id : number;
   name : string;
   width : number;
