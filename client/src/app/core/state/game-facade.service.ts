@@ -1,0 +1,182 @@
+import { computed, inject, Injectable, signal } from "@angular/core";
+import { finalize } from "rxjs";
+import { GameApiService } from "../api/services/game-api.service";
+import { GameEventBusService } from "../events/game-event-bus.service";
+import { GameStateDto, HudDto, StartGameRequestDto } from "../api/dtos";
+import { Direction } from "../../shared/models";
+import { MoveResponseDto } from "../api/dtos/move.response.dto";
+
+/**
+ * @brief Facade service for game state management.
+ * 
+ * Provides a high-level interface for game operations while managing
+ * loading states, errors, and caching game state in memory.
+ * Acts as a bridge between API services and UI components.
+ * 
+ * @remarks
+ * - Uses signals for reactive state management
+ * - Handles loading states with automatic error handling
+ * - Publishes server events to the event bus
+ * - Provides computed properties for UI decisions (e.g., canMove)
+ */
+@Injectable({
+    providedIn: `root`
+})
+export class GameFacadeService {
+    private readonly api = inject(GameApiService);
+    private readonly eventBus = inject(GameEventBusService);
+
+    readonly game = signal<GameStateDto | null>(null);
+    readonly loading = signal<boolean>(false);
+    readonly error = signal<string|null>(null);
+    readonly hud = signal<HudDto | null>(null);
+    readonly canMove = computed(()=>{
+        const currentGame = this.game();
+        return currentGame != null && !this.loading() && currentGame.status === `IN_PROGRESS`;
+    });
+
+    /**
+     * @brief Starts a new game session.
+     * @param request The request containing player name, maze ID, and level.
+     * 
+     * Sets loading state, clears previous game data, and fetches initial game state.
+     * Automatically fetches HUD after successful game start.
+     */
+    startGame(request:StartGameRequestDto): void{
+        this.error.set(null);
+        this.loading.set(true);
+        this.game.set(null);
+        this.hud.set(null);
+
+        this.api.startGame(request)
+            .pipe(finalize(()=>this.loading.set(false)))
+            .subscribe({
+                next: game => {
+                    this.game.set(game);
+                    this.getHud();
+                },
+                error: () =>{
+                    this.error.set(`Couldn't start a new game`)
+                }
+            });
+    }
+
+    /**
+     * @brief Retrieves HUD information for the current game.
+     * 
+     * Fetches HUD data from the API and updates the HUD signal.
+     * No-op if no current game is active.
+     */
+    getHud():void{
+        const currentGame = this.game();
+
+        if(!currentGame)return;
+        this.api.getHud(currentGame.gameId)
+            .subscribe({
+                next: (hud) => {
+                    this.hud.set(hud)
+                },
+                error : () => {
+                    this.error.set(`Couldn't load HUD information`)
+                }
+            })
+    }
+
+
+    /**
+     * @brief Loads an existing game by ID.
+     * @param gameId The unique identifier of the game to load.
+     * 
+     * Fetches the game state and HUD from the server without creating a new session.
+     */
+    loadGame(gameId : string):void{
+        this.error.set(null);
+        this.loading.set(true);
+        this.game.set(null);
+        this.hud.set(null);
+        this.api.getGame(gameId)
+        .pipe(finalize(()=>this.loading.set(false)))
+        .subscribe({
+            next : game => {
+                this.game.set(game);
+                this.getHud();
+            },
+            error: () => this.error.set(`Couldn't load this game`)
+        });
+    }
+
+    /**
+     * @brief Submits a move in the current game.
+     * @param direction The direction of movement (UP, DOWN, LEFT, RIGHT).
+     * 
+     * Only executes if a game is active and in progress, and not currently loading.
+     * Publishes any events returned from the server to the event bus.
+     */
+    move(direction:Direction):void{
+        const currentGame = this.game();
+        if(currentGame == null || !this.canMove())return;
+        this.error.set(null);
+        this.loading.set(true);
+        this.api.move(currentGame.gameId,{direction})
+        .pipe(finalize(()=>this.loading.set(false)))
+        .subscribe({
+            next: (response : MoveResponseDto)=>{
+                this.game.set(response.gameState);
+                this.eventBus.publishMany(response.events);
+            },
+            error: ()=> this.error.set(`The move was not accepted . Plz try again`)
+        })
+    }
+
+    /**
+     * @brief Restarts the current game session.
+     * 
+     * Creates a new game session with the same maze and level.
+     * Updates the game state and fetches new HUD data upon success.
+     */
+    restart():void{
+        const currentGame = this.game();
+        if(!currentGame)return;
+        this.error.set(null);
+        this.loading.set(true);
+
+        this.api.restart(currentGame.gameId)
+            .pipe(finalize(()=>this.loading.set(false)))
+            .subscribe({
+                next: (game) => {
+                    this.game.set(game);
+                    this.getHud();
+                },
+                error: () => {
+                    this.error.set(`Couldn't restart the game`)
+                }
+            })
+    }
+
+    /**
+     * @brief Deletes the current game session.
+     * 
+     * Removes the game from the server and clears local state.
+     * Resets game and HUD signals to null upon successful deletion.
+     */
+    deleteGame(): void {
+        const currentGame = this.game();
+
+        if (!currentGame) return;
+
+        this.error.set(null);
+        this.loading.set(true);
+
+        this.api.deleteGame(currentGame.gameId)
+            .pipe(finalize(() => this.loading.set(false)))
+            .subscribe({
+                next: () => {
+                    this.game.set(null);
+                    this.hud.set(null);
+                },
+                error: () => {
+                    this.error.set('Could not delete the game');
+                }
+            });
+    }
+}
