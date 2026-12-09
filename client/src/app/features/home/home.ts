@@ -41,7 +41,7 @@ export class Home implements OnInit {
   }
 
   protected startNewExpedition(): void {
-    this.audio.playSfx('ui-blip');
+    this.audio.playSfx('gem-collect');
     void this.router.navigate(['/setup']);
   }
 
@@ -54,7 +54,7 @@ export class Home implements OnInit {
   }
 
   protected closeContinueDialog(): void {
-    this.audio.playSfx('ui-blip');
+    this.audio.playSfx('life-loss');
     this.gameIdInput.set('');
     this.continueError.set(null);
     this.showContinueDialog.set(false);
@@ -71,9 +71,10 @@ export class Home implements OnInit {
     const id = this.gameIdInput().trim();
     if (!id) {
       this.continueError.set('Please enter a valid Game ID.');
+      this.audio.playSfx('life-loss');
       return;
     }
-    this.audio.playSfx('ui-blip');
+    this.audio.playSfx('gem-collect');
     this.saveGameId(id);
     this.showContinueDialog.set(false);
     void this.router.navigate(['/game'], { queryParams: { id } });
@@ -86,7 +87,7 @@ export class Home implements OnInit {
   }
 
   protected closeOptions(): void {
-    this.audio.playSfx('ui-blip');
+    this.audio.playSfx('life-loss');
     this.showOptions.set(false);
   }
 
