@@ -1,19 +1,143 @@
-<main class="poster">
-  <img class="poster__art" src="assets/images/Key art.png" alt="" />
-  <div class="poster__shade"></div>
+<main class="stage">
+  <h1 class="sr-only">The Labyrinth of Alexandria</h1>
 
-  <div class="poster__content">
-    <header class="poster__top">
-      <div class="title-plate">
-        <h1>THE LABYRINTH OF ALEXANDRIA</h1>
-      </div>
-    </header>
+  <div class="canvas">
+    <img
+      class="bg"
+      src="assets/The Labyrinth of Alexandria.png"
+      alt="Ruins of Alexandria overlooking the lighthouse"
+    />
+    <div class="vignette" aria-hidden="true"></div>
 
-    <div class="poster__bottom">
-      <a class="cta" routerLink="/setup">DESCEND</a>
-      <p class="tagline">
-        IN A WORLD PREDICTED BY MACHINES, BE THE UNPREDICTABLE.
-      </p>
-    </div>
+    <nav class="menu" aria-label="Main Menu">
+      <button type="button" class="btn btn--primary" (click)="startNewExpedition()">
+        <span>NEW EXPEDITION</span>
+      </button>
+
+      <button type="button" class="btn" (click)="openContinueDialog()">
+        <span>CONTINUE</span>
+      </button>
+
+      <button type="button" class="btn" (click)="openOptions()">
+        <span>OPTIONS</span>
+      </button>
+    </nav>
   </div>
+
+  @if (showContinueDialog()) {
+    <div class="backdrop" role="presentation" (click)="closeContinueDialog()">
+      <form
+        class="continue-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Enter Game ID"
+        (click)="$event.stopPropagation()"
+        (submit)="$event.preventDefault(); submitContinue()"
+      >
+        <input
+          #gameIdField
+          type="text"
+          class="continue-input"
+          placeholder="Enter Game ID..."
+          aria-label="Game ID"
+          [value]="gameIdInput()"
+          (input)="onGameIdChange($any($event.target).value)"
+        />
+
+        @if (continueError()) {
+          <p class="continue-error" role="alert">{{ continueError() }}</p>
+        }
+
+        <button type="submit" class="continue-btn continue-btn--ok" aria-label="OK"></button>
+        <button
+          type="button"
+          class="continue-btn continue-btn--cancel"
+          aria-label="Cancel"
+          (click)="closeContinueDialog()"
+        ></button>
+      </form>
+    </div>
+  }
+
+  @if (showOptions()) {
+    <div class="backdrop" role="presentation" (click)="closeOptions()">
+      <section
+        class="options"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Options"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="options-body">
+          <div class="opt-rows">
+            <div class="opt-row">
+              <span class="opt-label">
+                <svg class="opt-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="currentColor" d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6Z" />
+                </svg>
+                MUSIC
+              </span>
+              <button
+                type="button"
+                class="toggle"
+                role="switch"
+                [attr.aria-checked]="audio.musicEnabled()"
+                [attr.aria-label]="'Music ' + (audio.musicEnabled() ? 'on' : 'off')"
+                [class.toggle--off]="!audio.musicEnabled()"
+                (click)="audio.toggleMusic()"
+              ></button>
+            </div>
+
+            <div class="opt-row">
+              <span class="opt-label">
+                <svg class="opt-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="currentColor"
+                    d="M3 9v6h4l5 5V4L7 9H3Zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02ZM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77Z"
+                  />
+                </svg>
+                SFX
+              </span>
+              <button
+                type="button"
+                class="toggle"
+                role="switch"
+                [attr.aria-checked]="audio.sfxEnabled()"
+                [attr.aria-label]="'Sound effects ' + (audio.sfxEnabled() ? 'on' : 'off')"
+                [class.toggle--off]="!audio.sfxEnabled()"
+                (click)="audio.toggleSfx()"
+              ></button>
+            </div>
+
+            <div class="opt-row">
+              <span class="opt-label">
+                <svg class="opt-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="currentColor"
+                    d="M7 14H5v5h5v-2H7v-3Zm-2-4h2V7h3V5H5v5Zm12 7h-3v2h5v-5h-2v3ZM14 5v2h3v3h2V5h-5Z"
+                  />
+                </svg>
+                FULLSCREEN
+              </span>
+              <button
+                type="button"
+                class="toggle"
+                role="switch"
+                [attr.aria-checked]="isFullscreen()"
+                [attr.aria-label]="'Fullscreen ' + (isFullscreen() ? 'on' : 'off')"
+                [class.toggle--off]="!isFullscreen()"
+                (click)="toggleFullscreen()"
+              ></button>
+            </div>
+          </div>
+
+          <div class="opt-divider" aria-hidden="true"></div>
+
+          <button type="button" class="btn btn--primary opt-ok" (click)="closeOptions()">
+            <span>OK</span>
+          </button>
+        </div>
+      </section>
+    </div>
+  }
 </main>
