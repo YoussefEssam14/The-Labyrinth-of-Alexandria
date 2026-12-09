@@ -178,6 +178,35 @@ describe('GameFacadeService', () => {
             expect(service.error()).toBe("Couldn't load this game");
             expect(service.loading()).toBe(false);
         });
+
+        it('should emit the loaded game to subscribers', () => {
+            const loadedGame = createGame();
+            api.getGame.mockReturnValue(of(loadedGame));
+
+            let emitted: GameStateDto | undefined;
+            service.loadGame('game-123').subscribe((value) => {
+                emitted = value;
+            });
+
+            expect(emitted).toEqual(loadedGame);
+            expect(service.loading()).toBe(false);
+        });
+
+        it('should propagate load failures to subscribers', () => {
+            const failure = new Error('Not found');
+            api.getGame.mockReturnValue(throwError(() => failure));
+
+            let received: unknown;
+            service.loadGame('missing-game').subscribe({
+                error: (error) => {
+                    received = error;
+                },
+            });
+
+            expect(received).toBe(failure);
+            expect(service.error()).toBe("Couldn't load this game");
+            expect(service.loading()).toBe(false);
+        });
     });
 
     describe('getHud', () => {

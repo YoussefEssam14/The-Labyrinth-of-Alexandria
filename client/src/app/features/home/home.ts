@@ -1,9 +1,9 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, HostListener, OnInit, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
-import { environment } from '../../../environments/environment';
-import { ErrorDto, GameStateDto } from '../../core/api/dtos';
+import { ErrorDto } from '../../core/api/dtos';
 import { AudioService } from '../../core/audio/audio.service';
+import { GameFacadeService } from '../../core/state/game-facade.service';
 
 const ACTIVE_GAME_STORAGE_KEY = 'labyrinth_active_game_id';
 
@@ -15,7 +15,7 @@ const ACTIVE_GAME_STORAGE_KEY = 'labyrinth_active_game_id';
 })
 export class Home implements OnInit {
   private readonly router = inject(Router);
-  private readonly http = inject(HttpClient);
+  private readonly gameFacade = inject(GameFacadeService);
   protected readonly audio = inject(AudioService);
 
   private readonly gameIdField = viewChild<ElementRef<HTMLInputElement>>('gameIdField');
@@ -86,8 +86,8 @@ export class Home implements OnInit {
     this.isCheckingGameId.set(true);
     this.continueError.set(null);
 
-    this.http
-      .get<GameStateDto>(`${environment.apiBaseUrl}/games/${encodeURIComponent(id)}`)
+    this.gameFacade
+      .loadGame(id)
       .subscribe({
       next: () => {
         this.isCheckingGameId.set(false);

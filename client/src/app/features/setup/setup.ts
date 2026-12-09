@@ -19,7 +19,7 @@ type Level = 'EASY' | 'MEDIUM' | 'HARD';
  * difficulty, then creates a server-side game session and opens it.
  *
  * The server owns every game rule. This component only collects input and
- * forwards it to the facade (guide: screen workflow B / phase 3).
+ * forwards it to the facade.
  */
 @Component({
   imports: [ReactiveFormsModule, RouterLink],
@@ -35,6 +35,7 @@ export class Setup implements OnInit {
 
   /** Number of lives every expedition starts with (project brief). */
   protected readonly startingLives = 3;
+  protected readonly livesArray = Array.from({ length: this.startingLives }, (_, i) => i);
 
   /** Difficulty options rendered in the difficulty select. */
   protected readonly levels: ReadonlyArray<{ value: Level; label: string }> = [

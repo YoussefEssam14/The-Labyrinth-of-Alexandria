@@ -476,6 +476,17 @@
   color: transparent;
 }
 
+/* Back button: normal and pressed artwork from the expedition asset set. */
+.btn--back,
+.btn--back:hover {
+  background: url('/assets/expedition-ui/back.png') center / 100% 100% no-repeat;
+  color: transparent;
+}
+
+.btn--back:active {
+  background-image: url('/assets/expedition-ui/back-pressed.png');
+}
+
 .heart {
   display: block;
   width: 44px;

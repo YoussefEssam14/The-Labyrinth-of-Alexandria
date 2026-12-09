@@ -1,33 +1,37 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { vi } from 'vitest';
+
+import { GameStateDto } from '../../core/api/dtos';
+import { GameFacadeService } from '../../core/state/game-facade.service';
 import { Home } from './home';
 
 describe('Home', () => {
   let component: Home;
   let fixture: ComponentFixture<Home>;
   let router: Router;
-  let httpMock: HttpTestingController;
+  let gameFacade: { loadGame: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
     localStorage.clear();
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    gameFacade = { loadGame: vi.fn() };
+
     await TestBed.configureTestingModule({
       imports: [Home],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]),
+        { provide: GameFacadeService, useValue: gameFacade },
+      ],
     }).compileComponents();
 
     router = TestBed.inject(Router);
-    httpMock = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(Home);
     component = fixture.componentInstance;
     fixture.detectChanges();
     await fixture.whenStable();
-  });
-
-  afterEach(() => {
-    httpMock.verify();
   });
 
   it('should create', () => {
@@ -42,8 +46,11 @@ describe('Home', () => {
     expect(buttons).toEqual(['NEW GAME', 'CONTINUE', 'OPTIONS']);
   });
 
-  it('should verify Game ID via API and route to /game when valid', () => {
+  it('should verify Game ID through the facade and route to /game when valid', () => {
     const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    gameFacade.loadGame.mockReturnValue(
+      of({ gameId: 'abc-42', status: 'IN_PROGRESS' } as unknown as GameStateDto),
+    );
     const el = fixture.nativeElement as HTMLElement;
     (el.querySelectorAll('.menu .btn')[1] as HTMLButtonElement).click();
     fixture.detectChanges();
@@ -57,17 +64,25 @@ describe('Home', () => {
     input.value = 'abc-42';
     input.dispatchEvent(new Event('input'));
     (el.querySelector('.continue-ok') as HTMLButtonElement).click();
-
-    const req = httpMock.expectOne((r) => r.url.endsWith('/games/abc-42') && r.method === 'GET');
-    req.flush({ gameId: 'abc-42', status: 'IN_PROGRESS' });
     fixture.detectChanges();
 
+    expect(gameFacade.loadGame).toHaveBeenCalledWith('abc-42');
     expect(navigateSpy).toHaveBeenCalledWith(['/game'], { queryParams: { id: 'abc-42' } });
     expect(el.querySelector('.continue-modal')).toBeNull();
   });
 
   it('should keep the modal open and show an error when Game ID is not found', () => {
     const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    gameFacade.loadGame.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 404,
+            statusText: 'Not Found',
+            error: { status: 404, error: 'Not Found', message: 'Game not found' },
+          }),
+      ),
+    );
     const el = fixture.nativeElement as HTMLElement;
     (el.querySelectorAll('.menu .btn')[1] as HTMLButtonElement).click();
     fixture.detectChanges();
@@ -76,11 +91,9 @@ describe('Home', () => {
     input.value = 'bad-id';
     input.dispatchEvent(new Event('input'));
     (el.querySelector('.continue-ok') as HTMLButtonElement).click();
-
-    const req = httpMock.expectOne((r) => r.url.endsWith('/games/bad-id') && r.method === 'GET');
-    req.flush({ status: 404, error: 'Not Found', message: 'Game not found' }, { status: 404, statusText: 'Not Found' });
     fixture.detectChanges();
 
+    expect(gameFacade.loadGame).toHaveBeenCalledWith('bad-id');
     expect(navigateSpy).not.toHaveBeenCalled();
     expect(el.querySelector('.continue-modal')).not.toBeNull();
     expect(el.querySelector('.continue-error')?.textContent).toContain('Game not found');

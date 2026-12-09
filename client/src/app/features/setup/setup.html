@@ -91,7 +91,7 @@
           <span class="row-label">Starting Lives</span>
           <div class="row-control">
             <div class="lives">
-              @for (life of [1, 2, 3]; track life) {
+              @for (life of livesArray; track life) {
                 <img class="heart" src="/assets/expedition-ui/life_heart_gold.png" alt="" />
               }
               <span class="lives-count">{{ startingLives }}</span>
@@ -120,7 +120,7 @@
           <button type="submit" class="btn btn--primary" [disabled]="!canSubmit">
             {{ submitting() ? 'Deploying…' : 'Deploy' }}
           </button>
-          <a class="btn btn--ghost" routerLink="/" (click)="playBlip()">Back</a>
+          <a class="btn btn--ghost btn--back" routerLink="/" (click)="playBlip()">Back</a>
         </div>
       </form>
     }
