@@ -9,8 +9,8 @@
  */
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
-import { MazeApiService } from './maze-api';
-import { MazeDto } from '../dtos';
+import { MazeApiService } from './maze-api.service';
+import { MazeDetailsDto, MazeDto } from '../dtos';
 import { environment } from '../../../../environments/environment.development';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -56,9 +56,9 @@ describe('MazeApi', () => {
 
     it('should GET all available mazes', () => {
 
-        const mockMazes: MazeDto[] = [];
+        const mockMazes: MazeDetailsDto[] = [];
 
-        let actualMazes: MazeDto[] | undefined;
+        let actualMazes: MazeDetailsDto[] | undefined;
 
         service.getAllMazes().subscribe({
 

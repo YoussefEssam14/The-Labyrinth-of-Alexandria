@@ -206,7 +206,7 @@ describe('GameFacadeService', () => {
 
             service.getHud();
 
-            expect(service.error()).toBe('Could not load HUD information');
+            expect(service.error()).toBe("Couldn't load HUD information");
         });
     });
 
