@@ -1,1 +1,128 @@
-<p>setup works!</p>
+<main class="stage">
+  <section class="setup-panel" aria-labelledby="setup-title">
+    <header class="banner">
+      <h1 id="setup-title">Expedition Setup</h1>
+    </header>
+
+    @if (loadingMazes()) {
+      <p class="status" role="status">Loading the maze catalogue…</p>
+    } @else if (mazeError()) {
+      <div class="status status--error" role="alert">
+        <p>{{ mazeError() }}</p>
+        <button type="button" class="btn btn--ghost" (click)="retryMazes()">Retry</button>
+      </div>
+    } @else if (mazes().length === 0) {
+      <div class="status status--error" role="alert">
+        <p>No mazes are available right now.</p>
+        <button type="button" class="btn btn--ghost" (click)="retryMazes()">Retry</button>
+      </div>
+    } @else {
+      <form class="setup-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="row">
+          <label class="row-label" for="playerName">Explorer</label>
+          <div class="row-control">
+            <input
+              id="playerName"
+              class="text-input"
+              type="text"
+              formControlName="playerName"
+              autocomplete="off"
+              placeholder="Enter your name"
+              maxlength="30"
+              [attr.aria-invalid]="playerName.invalid && playerName.touched"
+            />
+            @if (playerName.invalid && playerName.touched) {
+              <p class="field-error" role="alert">
+                @if (playerName.hasError('required')) {
+                  A name is required.
+                } @else {
+                  Use between 2 and 30 characters.
+                }
+              </p>
+            }
+          </div>
+        </div>
+
+        <div class="row">
+          <label class="row-label" for="mazeName">Maze</label>
+          <div class="row-control">
+            <select
+              id="mazeName"
+              class="select-input"
+              formControlName="mazeName"
+              (change)="playBlip()"
+              [attr.aria-invalid]="mazeName.invalid && mazeName.touched"
+            >
+              <option [ngValue]="null" disabled>Select a maze…</option>
+              @for (maze of mazes(); track maze.id) {
+                <option [ngValue]="maze.name">{{ maze.name }}</option>
+              }
+            </select>
+            @if (mazeName.invalid && mazeName.touched) {
+              <p class="field-error" role="alert">Please choose a maze.</p>
+            }
+          </div>
+        </div>
+
+        <div class="row">
+          <label class="row-label" for="level">Difficulty</label>
+          <div class="row-control">
+            <select
+              id="level"
+              class="select-input"
+              formControlName="level"
+              (change)="playBlip()"
+            >
+              @for (option of levels; track option.value) {
+                <option [ngValue]="option.value">{{ option.label }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <span class="row-label">Grid Size</span>
+          <div class="row-control">
+            <span class="static-value">{{ gridSizeLabel }}</span>
+          </div>
+        </div>
+
+        <div class="row">
+          <span class="row-label">Starting Lives</span>
+          <div class="row-control">
+            <div class="lives">
+              @for (life of [1, 2, 3]; track life) {
+                <img class="heart" src="/assets/expedition-ui/life_heart_gold.png" alt="" />
+              }
+              <span class="lives-count">{{ startingLives }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <label class="row-label" for="seed">Seed</label>
+          <div class="row-control">
+            <input
+              id="seed"
+              class="text-input"
+              type="number"
+              formControlName="seed"
+              placeholder="Optional — random if blank"
+            />
+          </div>
+        </div>
+
+        @if (submitError()) {
+          <p class="status status--error" role="alert">{{ submitError() }}</p>
+        }
+
+        <div class="actions">
+          <button type="submit" class="btn btn--primary" [disabled]="!canSubmit">
+            {{ submitting() ? 'Deploying…' : 'Deploy' }}
+          </button>
+          <a class="btn btn--ghost" routerLink="/" (click)="playBlip()">Back</a>
+        </div>
+      </form>
+    }
+  </section>
+</main>
