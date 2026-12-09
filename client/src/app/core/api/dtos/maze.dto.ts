@@ -10,4 +10,6 @@ export interface MazeDto {
 export interface MazeDetailsDto{
   id : number;
   name : string;
+  width : number;
+  height : number;
 }
