@@ -4,9 +4,9 @@ import { AudioPreferences, SoundEffectId } from './audio.types';
 const STORAGE_KEY = 'labyrinth_audio_prefs';
 
 const SFX_URLS: Record<SoundEffectId, string> = {
-  'ui-blip': 'assets/ui-blip.mp3',
-  'gem-collect': 'assets/gem-collect.mp3',
-  'life-loss': 'assets/life-loss.mp3',
+  'ui-blip': 'assets/audio/ui-click.wav',
+  'gem-collect': 'assets/audio/gem-pickup.wav',
+  'life-loss': 'assets/audio/player-hit.wav',
 };
 
 @Injectable({

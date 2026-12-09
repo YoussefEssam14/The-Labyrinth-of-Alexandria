@@ -26,12 +26,12 @@ describe('Home', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should render NEW EXPEDITION, CONTINUE, and OPTIONS without QUIT', () => {
+  it('should render NEW GAME, CONTINUE, and OPTIONS buttons', () => {
     const buttons = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('.menu .btn'),
     ).map((el) => el.textContent?.trim());
 
-    expect(buttons).toEqual(['NEW EXPEDITION', 'CONTINUE', 'OPTIONS']);
+    expect(buttons).toEqual(['NEW GAME', 'CONTINUE', 'OPTIONS']);
   });
 
   it('should open the Enter Game ID frame on CONTINUE and navigate on OK', () => {
@@ -44,17 +44,15 @@ describe('Home', () => {
     const modal = el.querySelector('.continue-modal') as HTMLFormElement;
     expect(modal).not.toBeNull();
 
-    // Empty submit shows inline validation
-    (el.querySelector('.continue-btn--ok') as HTMLButtonElement).click();
+    (el.querySelector('.continue-ok') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el.querySelector('.continue-error')?.textContent).toContain('Game ID');
     expect(navigateSpy).not.toHaveBeenCalled();
 
-    // Entering a Game ID and clicking OK navigates to /game?id=...
     const input = el.querySelector('.continue-input') as HTMLInputElement;
     input.value = 'abc-42';
     input.dispatchEvent(new Event('input'));
-    (el.querySelector('.continue-btn--ok') as HTMLButtonElement).click();
+    (el.querySelector('.continue-ok') as HTMLButtonElement).click();
     fixture.detectChanges();
 
     expect(navigateSpy).toHaveBeenCalledWith(['/game'], { queryParams: { id: 'abc-42' } });
@@ -72,7 +70,7 @@ describe('Home', () => {
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
-    (el.querySelector('.continue-btn--cancel') as HTMLButtonElement).click();
+    (el.querySelector('.continue-cancel') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el.querySelector('.continue-modal')).toBeNull();
 
