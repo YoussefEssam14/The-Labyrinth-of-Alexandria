@@ -26,11 +26,11 @@ describe('SpriteAnimationService', () => {
     vi.advanceTimersByTime(800);
 
     expect(emitted).toEqual([
-      'hero-idle-0',
-      'hero-idle-1',
-      'hero-idle-2',
-      'hero-idle-3',
-      'hero-idle-0',
+      'hero-down-0',
+      'hero-down-1',
+      'hero-down-2',
+      'hero-down-3',
+      'hero-down-0',
     ]);
     vi.useRealTimers();
   });

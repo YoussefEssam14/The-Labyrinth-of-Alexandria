@@ -13,12 +13,16 @@ describe('SpriteAtlasService', () => {
     expect(service).toBeTruthy();
   });
 
-  it('should compute pixel and percentage positions for a known frame', () => {
-    const frame = service.getFrame('tile-exit');
-    expect(frame.imageUrl).toBe('assets/sprites/tiles.png');
-    expect(frame.backgroundPosition).toBe('-1440px -0px');
-    expect(frame.backgroundSize).toBe('400% 400%');
-    expect(frame.backgroundPositionPercent).toBe('100% 0%');
+  it('should resolve frames for any of the four maze themes', () => {
+    service.setTheme('pharaonic');
+    const pharaonicTile = service.getFrame('tile-wall');
+    expect(pharaonicTile.imageUrl).toBe('assets/themes/pharaonic/sprites.png');
+    expect(pharaonicTile.backgroundPosition).toBe('-128px -1536px');
+    expect(pharaonicTile.backgroundSize).toBe('1600% 1600%');
+
+    const greekHero = service.getFrame('hero-down-2', 'greek');
+    expect(greekHero.imageUrl).toBe('assets/themes/greek/sprites.png');
+    expect(greekHero.backgroundPosition).toBe('-256px -0px');
   });
 
   it('should fall back to tile-floor for unknown frame keys', () => {

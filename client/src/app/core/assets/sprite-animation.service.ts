@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map, takeWhile, timer } from 'rxjs';
 import { SpriteAtlasService } from './sprite-atlas.service';
 import { SPRITE_ANIMATIONS } from './sprite-manifest';
-import { SpriteFrame } from './sprite.types';
+import { MazeTheme, SpriteFrame } from './sprite.types';
 
 @Injectable({
   providedIn: 'root',
@@ -28,7 +28,7 @@ export class SpriteAnimationService {
     );
   }
 
-  playFrames(animationName: string): Observable<SpriteFrame> {
-    return this.play(animationName).pipe(map((key) => this.atlasService.getFrame(key)));
+  playFrames(animationName: string, theme?: MazeTheme): Observable<SpriteFrame> {
+    return this.play(animationName).pipe(map((key) => this.atlasService.getFrame(key, theme)));
   }
 }

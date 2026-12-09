@@ -1,29 +1,25 @@
-import { Injectable } from '@angular/core';
-import { SPRITE_ATLASES, SPRITE_FRAMES } from './sprite-manifest';
-import { SpriteAtlasDefinition, SpriteFrame } from './sprite.types';
+import { Injectable, signal } from '@angular/core';
+import { SPRITE_FRAMES, THEME_ATLASES } from './sprite-manifest';
+import { MazeTheme, SpriteAtlasDefinition, SpriteFrame } from './sprite.types';
 
 @Injectable({
   providedIn: 'root',
 })
 export class SpriteAtlasService {
-  getFrame(key: string): SpriteFrame {
+  readonly activeTheme = signal<MazeTheme>('alexandria');
+
+  setTheme(theme: MazeTheme): void {
+    this.activeTheme.set(theme);
+  }
+
+  getFrame(key: string, theme: MazeTheme = this.activeTheme()): SpriteFrame {
     const definition = SPRITE_FRAMES[key] ?? SPRITE_FRAMES['tile-floor'];
-    if (!definition) {
-      throw new Error('Default sprite tile-floor is missing');
-    }
+    const atlas = THEME_ATLASES[theme];
 
-    const atlas = SPRITE_ATLASES[definition.atlas];
-    if (!atlas) {
-      throw new Error(`Atlas not found: ${definition.atlas}`);
-    }
-
-    const column = definition.index % atlas.columns;
-    const row = Math.floor(definition.index / atlas.columns);
-    const x = column * atlas.frameWidth;
-    const y = row * atlas.frameHeight;
-
-    const xPercent = atlas.columns > 1 ? (column / (atlas.columns - 1)) * 100 : 0;
-    const yPercent = atlas.rows > 1 ? (row / (atlas.rows - 1)) * 100 : 0;
+    const x = definition.col * atlas.frameWidth;
+    const y = definition.row * atlas.frameHeight;
+    const xPercent = atlas.columns > 1 ? (definition.col / (atlas.columns - 1)) * 100 : 0;
+    const yPercent = atlas.rows > 1 ? (definition.row / (atlas.rows - 1)) * 100 : 0;
 
     return {
       imageUrl: atlas.imageUrl,
@@ -35,14 +31,14 @@ export class SpriteAtlasService {
     };
   }
 
-  getCompassFrame(bearingDegrees: number): SpriteFrame {
+  getCompassFrame(bearingDegrees: number, theme: MazeTheme = this.activeTheme()): SpriteFrame {
     const normalized = ((bearingDegrees % 360) + 360) % 360;
     const sector = Math.round(normalized / 22.5) % 16;
-    return this.getFrame(`compass-${sector}`);
+    return this.getFrame(`compass-${sector}`, theme);
   }
 
-  getAtlas(name: string): SpriteAtlasDefinition | undefined {
-    return SPRITE_ATLASES[name];
+  getAtlas(theme: MazeTheme = this.activeTheme()): SpriteAtlasDefinition {
+    return THEME_ATLASES[theme];
   }
 
   hasFrame(key: string): boolean {

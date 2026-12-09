@@ -1,3 +1,5 @@
+export type MazeTheme = 'pharaonic' | 'greek' | 'alexandria' | 'wwi';
+
 export interface SpriteAtlasDefinition {
   imageUrl: string;
   frameWidth: number;
@@ -7,8 +9,8 @@ export interface SpriteAtlasDefinition {
 }
 
 export interface SpriteFrameDefinition {
-  atlas: string;
-  index: number;
+  row: number;
+  col: number;
 }
 
 export interface SpriteFrame {
