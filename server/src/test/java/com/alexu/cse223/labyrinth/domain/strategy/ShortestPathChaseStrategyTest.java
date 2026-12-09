@@ -1,0 +1,95 @@
+package com.alexu.cse223.labyrinth.domain.strategy;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import com.alexu.cse223.labyrinth.domain.creation.MazeBuilder;
+import com.alexu.cse223.labyrinth.domain.engine.SeededRandomSource;
+import com.alexu.cse223.labyrinth.domain.model.CellType;
+import com.alexu.cse223.labyrinth.domain.model.Enemy;
+import com.alexu.cse223.labyrinth.domain.model.GameState;
+import com.alexu.cse223.labyrinth.domain.model.Hero;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+
+class ShortestPathChaseStrategyTest {
+
+        @Test
+        void navigatesAroundWallBarrierUsingBfs() {
+                // Hero at (1, 2), enemy at (3, 2), wall barrier at x=2 for y=1..4
+                // Shortest path around wall goes UP via (3, 1) -> (3, 0) -> (2, 0) -> (1, 0) ->
+                // ...
+                // vs DOWN via (3, 3) -> (3, 4) -> (3, 5) -> (2, 5) -> ...
+                Maze maze = new MazeBuilder()
+                                .size(8, 8)
+                                .tile(new Position(1, 2), CellType.ENTRANCE)
+                                .tile(new Position(7, 7), CellType.EXIT)
+                                .tile(new Position(2, 1), CellType.WALL)
+                                .tile(new Position(2, 2), CellType.WALL)
+                                .tile(new Position(2, 3), CellType.WALL)
+                                .tile(new Position(2, 4), CellType.WALL)
+                                .build();
+                Enemy enemy = new Enemy(1, new Position(3, 2));
+                GameState state = new GameState(maze, new Hero(maze.getEntrance()), List.of(enemy));
+
+                Position next = new ShortestPathChaseStrategy()
+                                .nextPosition(enemy, state, new SeededRandomSource(1L));
+
+                assertEquals(new Position(3, 1), next);
+        }
+
+        @Test
+        void avoidsWellsLoopholesAndOtherEnemiesInBfs() {
+                // Hero at (1, 2), enemy at (3, 2)
+                // Direct cell (2, 2) is a WELL; (3, 1) has a LOOPHOLE; (3, 3) has another enemy
+                // So BFS must route RIGHT to (4, 2) to go around!
+                Maze maze = new MazeBuilder()
+                                .size(8, 8)
+                                .tile(new Position(1, 2), CellType.ENTRANCE)
+                                .tile(new Position(7, 7), CellType.EXIT)
+                                .tile(new Position(2, 2), CellType.WELL)
+                                .pairLoopholes(new Position(3, 1), new Position(6, 6))
+                                .build();
+                Enemy mover = new Enemy(1, new Position(3, 2));
+                Enemy blocker = new Enemy(2, new Position(3, 3));
+                GameState state = new GameState(maze, new Hero(maze.getEntrance()), List.of(mover, blocker));
+
+                Position next = new ShortestPathChaseStrategy()
+                                .nextPosition(mover, state, new SeededRandomSource(1L));
+
+                assertEquals(new Position(4, 2), next);
+        }
+
+        @Test
+        void staysPutWhenAlreadyAtHeroOrUnreachable() {
+                Maze openMaze = new MazeBuilder()
+                                .size(8, 8)
+                                .tile(new Position(1, 1), CellType.ENTRANCE)
+                                .tile(new Position(7, 7), CellType.EXIT)
+                                .build();
+                Position samePos = new Position(1, 1);
+                Enemy atHero = new Enemy(1, samePos);
+                GameState sameState = new GameState(openMaze, new Hero(samePos), List.of(atHero));
+
+                ShortestPathChaseStrategy strategy = new ShortestPathChaseStrategy();
+                assertEquals(samePos, strategy.nextPosition(atHero, sameState, new SeededRandomSource(1L)));
+
+                // Place the hero on a LOOPHOLE (enemy-impassable) so BFS finds no path and the
+                // enemy stays put
+                Maze mazeWithLoophole = new MazeBuilder()
+                                .size(8, 8)
+                                .tile(new Position(0, 0), CellType.ENTRANCE)
+                                .tile(new Position(7, 7), CellType.EXIT)
+                                .pairLoopholes(new Position(2, 2), new Position(5, 5))
+                                .build();
+                Hero heroOnLoophole = new Hero(new Position(2, 2));
+                Position enemyPos = new Position(4, 4);
+                Enemy enemy = new Enemy(1, enemyPos);
+                GameState unreachableState = new GameState(mazeWithLoophole, heroOnLoophole, List.of(enemy));
+
+                assertEquals(enemyPos, strategy.nextPosition(enemy, unreachableState, new SeededRandomSource(1L)));
+        }
+}
