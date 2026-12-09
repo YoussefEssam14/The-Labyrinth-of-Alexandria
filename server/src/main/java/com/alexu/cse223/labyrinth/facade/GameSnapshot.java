@@ -1,21 +1,61 @@
 package com.alexu.cse223.labyrinth.facade;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
+import com.alexu.cse223.labyrinth.domain.engine.GameSession;
+import com.alexu.cse223.labyrinth.domain.model.Enemy;
 import com.alexu.cse223.labyrinth.domain.model.GameStatus;
+import com.alexu.cse223.labyrinth.domain.model.Gem;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 import com.alexu.cse223.labyrinth.domain.model.Score;
 
-public class GameSnapshot {
-    private String gameId;
-    private String levelId;
-    private GameStatus status;
-    private int turn;
-    private Position heroPosition;
-    private int lives;
-    private List<Position> enemies;
-    private List<Position> gems;
-    private Score score;
+/**
+ * Immutable point-in-time view of an active or completed {@link GameSession}.
+ * Safely exposes session metadata, entity coordinates, and final score to outer layers
+ * without leaking mutable domain state.
+ */
+public final class GameSnapshot {
+    private final String gameId;
+    private final String levelId;
+    private final GameStatus status;
+    private final int turn;
+    private final Position heroPosition;
+    private final int lives;
+    private final List<Position> enemies;
+    private final List<Position> gems;
+    private final Score score;
+
+    /**
+     * Captures an immutable snapshot of {@code session}'s current state.
+     *
+     * @param session active or finished game session to snapshot
+     * @throws NullPointerException if {@code session} is {@code null}
+     */
+    public GameSnapshot(GameSession session) {
+        Objects.requireNonNull(session, "session must not be null");
+        gameId = session.getId();
+        levelId = session.getConfig().getLevelId();
+        status = session.getState().getStatus();
+        turn = session.getState().getTurn();
+        heroPosition = session.getState().getHero().getPosition();
+        lives = session.getState().getHero().getLives();
+
+        List<Position> enemyPositions = new ArrayList<>();
+        for (Enemy enemy : session.getState().getEnemies()) {
+            enemyPositions.add(enemy.getPosition());
+        }
+        enemies = List.copyOf(enemyPositions);
+
+        List<Position> gemPositions = new ArrayList<>();
+        for (Gem gem : session.getState().getGems()) {
+            gemPositions.add(gem.getPosition());
+        }
+        gems = List.copyOf(gemPositions);
+
+        score = (status == GameStatus.IN_PROGRESS) ? null : session.getState().score();
+    }
 
     /**
      * Returns the unique identifier of this game session.
@@ -24,15 +64,6 @@ public class GameSnapshot {
      */
     public String getGameId() {
         return gameId;
-    }
-
-    /**
-     * Sets the unique identifier of this game session.
-     *
-     * @param gameId game session ID
-     */
-    public void setGameId(String gameId) {
-        this.gameId = gameId;
     }
 
     /**
@@ -45,30 +76,12 @@ public class GameSnapshot {
     }
 
     /**
-     * Sets the active difficulty level identifier.
-     *
-     * @param levelId level ID
-     */
-    public void setLevelId(String levelId) {
-        this.levelId = levelId;
-    }
-
-    /**
      * Returns current lifecycle status ({@code IN_PROGRESS}, {@code WON}, or {@code LOST}).
      *
      * @return current {@link GameStatus}
      */
     public GameStatus getStatus() {
         return status;
-    }
-
-    /**
-     * Sets lifecycle status for this snapshot.
-     *
-     * @param status current {@link GameStatus}
-     */
-    public void setStatus(GameStatus status) {
-        this.status = status;
     }
 
     /**
@@ -81,30 +94,12 @@ public class GameSnapshot {
     }
 
     /**
-     * Sets turn count for this snapshot.
-     *
-     * @param turn turn count
-     */
-    public void setTurn(int turn) {
-        this.turn = turn;
-    }
-
-    /**
      * Returns the hero's current grid coordinate.
      *
      * @return hero {@link Position}
      */
     public Position getHeroPosition() {
         return heroPosition;
-    }
-
-    /**
-     * Sets the hero's current grid coordinate.
-     *
-     * @param heroPosition hero {@link Position}
-     */
-    public void setHeroPosition(Position heroPosition) {
-        this.heroPosition = heroPosition;
     }
 
     /**
@@ -117,48 +112,21 @@ public class GameSnapshot {
     }
 
     /**
-     * Sets the hero's remaining lives.
-     *
-     * @param lives remaining lives
-     */
-    public void setLives(int lives) {
-        this.lives = lives;
-    }
-
-    /**
      * Returns current grid coordinates of all patrolling enemies.
      *
-     * @return list of enemy {@link Position}s
+     * @return unmodifiable list of enemy {@link Position}s
      */
     public List<Position> getEnemies() {
         return enemies;
     }
 
     /**
-     * Sets current grid coordinates of all patrolling enemies.
-     *
-     * @param enemies list of enemy {@link Position}s
-     */
-    public void setEnemies(List<Position> enemies) {
-        this.enemies = enemies;
-    }
-
-    /**
      * Returns grid coordinates of all active uncollected gems.
      *
-     * @return list of gem {@link Position}s
+     * @return unmodifiable list of gem {@link Position}s
      */
     public List<Position> getGems() {
         return gems;
-    }
-
-    /**
-     * Sets grid coordinates of all active uncollected gems.
-     *
-     * @param gems list of gem {@link Position}s
-     */
-    public void setGems(List<Position> gems) {
-        this.gems = gems;
     }
 
     /**
@@ -168,14 +136,5 @@ public class GameSnapshot {
      */
     public Score getScore() {
         return score;
-    }
-
-    /**
-     * Sets final score summary for this snapshot.
-     *
-     * @param score {@link Score} summary, or {@code null} while active
-     */
-    public void setScore(Score score) {
-        this.score = score;
     }
 }
