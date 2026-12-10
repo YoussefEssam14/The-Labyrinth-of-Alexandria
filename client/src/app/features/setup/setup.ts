@@ -86,7 +86,7 @@ export class Setup implements OnInit {
       nonNullable: true,
       validators: [explorerNameValidator],
     }),
-    mazeId: new FormControl<number | null>(null, {
+    mazeName: new FormControl<string | null>(null, {
       validators: [Validators.required],
     }),
     level: new FormControl<Level>('EASY', {
@@ -101,17 +101,17 @@ export class Setup implements OnInit {
     return this.form.controls.playerName;
   }
 
-  protected get mazeId(): FormControl<number | null> {
-    return this.form.controls.mazeId;
+  protected get mazeName(): FormControl<string | null> {
+    return this.form.controls.mazeName;
   }
 
-  /** The maze currently selected, if any. */
+  /** The maze currently selected by name, if any. */
   protected get selectedMaze(): MazeSummaryDto | null {
-    const id = this.form.controls.mazeId.value;
-    if (id === null) {
+    const name = this.form.controls.mazeName.value;
+    if (name === null) {
       return null;
     }
-    return this.mazes().find((maze) => maze.id === id) ?? null;
+    return this.mazes().find((maze) => maze.name === name) ?? null;
   }
 
   /** Grid dimensions of the selected maze, shown as a read-only row. */
@@ -146,13 +146,13 @@ export class Setup implements OnInit {
         next: (mazes) => {
           this.mazes.set(mazes);
           // Reset any stale selection that is no longer in the catalogue.
-          const currentId = this.form.controls.mazeId.value;
-          if (currentId === null || !mazes.some((maze) => maze.id === currentId)) {
-            this.form.controls.mazeId.setValue(null);
+          const currentName = this.form.controls.mazeName.value;
+          if (currentName === null || !mazes.some((maze) => maze.name === currentName)) {
+            this.form.controls.mazeName.setValue(null);
           }
           // With a single maze there is nothing to choose, so preselect it.
           if (mazes.length === 1) {
-            this.form.controls.mazeId.setValue(mazes[0].id);
+            this.form.controls.mazeName.setValue(mazes[0].name);
           }
         },
         error: () => {
@@ -179,11 +179,11 @@ export class Setup implements OnInit {
       return;
     }
 
-    const { playerName, mazeId, level, seed } = this.form.getRawValue();
+    const { playerName, mazeName, level, seed } = this.form.getRawValue();
 
-    // The player picks a maze by name in the list; the API receives its id.
+    // The player chooses a maze by name; the API receives its numeric id.
     const selectedMaze =
-      mazeId === null ? undefined : this.mazes().find((maze) => maze.id === mazeId);
+      mazeName === null ? undefined : this.mazes().find((maze) => maze.name === mazeName);
     if (!selectedMaze) {
       this.submitError.set('Please choose a maze.');
       return;
