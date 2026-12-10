@@ -50,21 +50,21 @@
         </div>
 
         <div class="row">
-          <label class="row-label" for="mazeName">Maze</label>
+          <label class="row-label" for="mazeIndex">Maze</label>
           <div class="row-control">
             <select
-              id="mazeName"
+              id="mazeIndex"
               class="select-input"
-              formControlName="mazeName"
+              formControlName="mazeIndex"
               (change)="playBlip()"
-              [attr.aria-invalid]="mazeName.invalid && mazeName.touched"
+              [attr.aria-invalid]="mazeIndex.invalid && mazeIndex.touched"
             >
               <option [ngValue]="null" disabled>Select a maze…</option>
-              @for (maze of mazes(); track maze.id) {
-                <option [ngValue]="maze.name">{{ maze.name }}</option>
+              @for (maze of mazes(); track maze.id; let i = $index) {
+                <option [ngValue]="i">{{ maze.name }}</option>
               }
             </select>
-            @if (mazeName.invalid && mazeName.touched) {
+            @if (mazeIndex.invalid && mazeIndex.touched) {
               <p class="field-error" role="alert">Please choose a maze.</p>
             }
           </div>

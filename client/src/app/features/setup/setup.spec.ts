@@ -65,7 +65,7 @@ describe('Setup', () => {
   });
 
   it('should show the selected maze dimensions in the grid size row', () => {
-    (component as any).form.controls.mazeName.setValue('Lighthouse');
+    (component as any).form.controls.mazeIndex.setValue(1);
 
     expect((component as any).gridSizeLabel).toBe('16 × 16');
   });
@@ -77,7 +77,7 @@ describe('Setup', () => {
     audio.playSfx.mockClear();
     (component as any).form.setValue({
       playerName: 'Alexandria',
-      mazeName: 'Lighthouse',
+      mazeIndex: 1,
       level: 'EASY',
       seed: null,
     });
@@ -96,7 +96,7 @@ describe('Setup', () => {
   it('should start a game with the trimmed form values and open it', () => {
     (component as any).form.setValue({
       playerName: '  Alexandria  ',
-      mazeName: 'Lighthouse',
+      mazeIndex: 1,
       level: 'HARD',
       seed: null,
     });
@@ -117,7 +117,7 @@ describe('Setup', () => {
   it('should reject a whitespace-only explorer name', () => {
     (component as any).form.setValue({
       playerName: '   ',
-      mazeName: 'Lighthouse',
+      mazeIndex: 1,
       level: 'EASY',
       seed: null,
     });
@@ -130,10 +130,15 @@ describe('Setup', () => {
     expect(gameFacade.startGame).not.toHaveBeenCalled();
   });
 
-  it('should start the maze that matches the selected name', () => {
+  it('should pick the exact maze when two mazes share a name', () => {
+    (component as any).mazes.set([
+      { id: 1, name: 'Twin Maze', width: 12, height: 12 },
+      { id: 2, name: 'Twin Maze', width: 20, height: 20 },
+    ]);
+
     (component as any).form.setValue({
       playerName: 'Alex',
-      mazeName: 'Lighthouse',
+      mazeIndex: 1,
       level: 'EASY',
       seed: null,
     });
@@ -146,6 +151,7 @@ describe('Setup', () => {
       level: 'EASY',
       seed: null,
     });
+    expect((component as any).gridSizeLabel).toBe('20 × 20');
   });
 
   it('should report an error when the catalogue cannot be loaded', () => {

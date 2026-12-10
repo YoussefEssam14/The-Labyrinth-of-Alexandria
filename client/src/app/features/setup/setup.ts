@@ -86,7 +86,7 @@ export class Setup implements OnInit {
       nonNullable: true,
       validators: [explorerNameValidator],
     }),
-    mazeName: new FormControl<string | null>(null, {
+    mazeIndex: new FormControl<number | null>(null, {
       validators: [Validators.required],
     }),
     level: new FormControl<Level>('EASY', {
@@ -101,17 +101,22 @@ export class Setup implements OnInit {
     return this.form.controls.playerName;
   }
 
-  protected get mazeName(): FormControl<string | null> {
-    return this.form.controls.mazeName;
+  protected get mazeIndex(): FormControl<number | null> {
+    return this.form.controls.mazeIndex;
   }
 
-  /** The maze currently selected by name, if any. */
+  /**
+   * The maze at the selected catalogue index, if any.
+   *
+   * The select tracks the array index, so two mazes sharing a name still map
+   * to the exact entry (and id) the player picked.
+   */
   protected get selectedMaze(): MazeSummaryDto | null {
-    const name = this.form.controls.mazeName.value;
-    if (name === null) {
+    const index = this.form.controls.mazeIndex.value;
+    if (index === null) {
       return null;
     }
-    return this.mazes().find((maze) => maze.name === name) ?? null;
+    return this.mazes()[index] ?? null;
   }
 
   /** Grid dimensions of the selected maze, shown as a read-only row. */
@@ -145,14 +150,12 @@ export class Setup implements OnInit {
       .subscribe({
         next: (mazes) => {
           this.mazes.set(mazes);
-          // Reset any stale selection that is no longer in the catalogue.
-          const currentName = this.form.controls.mazeName.value;
-          if (currentName === null || !mazes.some((maze) => maze.name === currentName)) {
-            this.form.controls.mazeName.setValue(null);
-          }
+          // The select tracks an array index; reset it when the catalogue
+          // changes so a stale index can never point at a different maze.
+          this.form.controls.mazeIndex.setValue(null);
           // With a single maze there is nothing to choose, so preselect it.
           if (mazes.length === 1) {
-            this.form.controls.mazeName.setValue(mazes[0].name);
+            this.form.controls.mazeIndex.setValue(0);
           }
         },
         error: () => {
@@ -179,11 +182,11 @@ export class Setup implements OnInit {
       return;
     }
 
-    const { playerName, mazeName, level, seed } = this.form.getRawValue();
+    const { playerName, mazeIndex, level, seed } = this.form.getRawValue();
 
-    // The player chooses a maze by name; the API receives its numeric id.
-    const selectedMaze =
-      mazeName === null ? undefined : this.mazes().find((maze) => maze.name === mazeName);
+    // The player picks a catalogue entry by index; the API receives its id.
+    // Using the index keeps duplicate maze names unambiguous.
+    const selectedMaze = mazeIndex === null ? undefined : this.mazes()[mazeIndex];
     if (!selectedMaze) {
       this.submitError.set('Please choose a maze.');
       return;
