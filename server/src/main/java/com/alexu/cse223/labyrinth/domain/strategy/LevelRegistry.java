@@ -1,5 +1,7 @@
 package com.alexu.cse223.labyrinth.domain.strategy;
 
+import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -48,6 +50,22 @@ public class LevelRegistry {
             throw new IllegalArgumentException("Unknown difficulty level: " + levelId);
         }
         return strategy;
+    }
+
+    /**
+     * Returns an unmodifiable list of all registered difficulty level identifiers,
+     * ordered by standard difficulty progression followed by any custom levels alphabetically.
+     *
+     * @return unmodifiable list of normalized level IDs
+     */
+    public List<String> registeredLevels() {
+        List<String> defaultOrder = List.of("EASY", "MEDIUM", "HARD");
+        return strategies.keySet().stream()
+                .sorted(Comparator.comparingInt((String id) -> {
+                    int index = defaultOrder.indexOf(id);
+                    return index >= 0 ? index : Integer.MAX_VALUE;
+                }).thenComparing(Comparator.naturalOrder()))
+                .toList();
     }
 
     private static String normalize(String levelId) {

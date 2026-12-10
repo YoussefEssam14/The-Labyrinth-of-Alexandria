@@ -130,4 +130,20 @@ public class Maze {
     public List<Position> getExits() {
         return exits;
     }
+
+    /**
+     * Returns a defensive copy of the maze grid as a 2D array of {@link CellType} values
+     * in row-major order ({@code [y][x]}).
+     *
+     * @return {@code [height][width]} array of {@link CellType} values
+     */
+    public CellType[][] getCells() {
+        CellType[][] cells = new CellType[height][width];
+        for (int i = 0; i < height; i++) {
+            for (int j = 0; j < width; j++) {
+                cells[i][j] = this.cells[i][j].getType();
+            }
+        }
+        return cells;
+    }
 }
