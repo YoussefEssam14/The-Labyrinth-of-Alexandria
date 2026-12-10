@@ -1,0 +1,83 @@
+﻿<mxfile host="app.diagrams.net">
+  <diagram id="package-diagram" name="Package Diagram">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1150" pageHeight="760" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Client -->
+        <mxCell id="client" value="Angular client" style="shape=folder;tabWidth=110;tabHeight=20;tabPosition=left;fontStyle=1;verticalAlign=top;spacingTop=22;html=1;whiteSpace=wrap;container=1;collapsible=0;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="40" y="60" width="260" height="330" as="geometry" />
+        </mxCell>
+        <mxCell id="c_comp" value="components" style="shape=folder;tabWidth=50;tabHeight=12;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="client">
+          <mxGeometry x="40" y="60" width="180" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="c_svc" value="services" style="shape=folder;tabWidth=50;tabHeight=12;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="client">
+          <mxGeometry x="40" y="155" width="180" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="c_models" value="models" style="shape=folder;tabWidth=50;tabHeight=12;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="client">
+          <mxGeometry x="40" y="250" width="180" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- Server -->
+        <mxCell id="server" value="com.alexu.cse223.labyrinth" style="shape=folder;tabWidth=200;tabHeight=20;tabPosition=left;fontStyle=1;verticalAlign=top;spacingTop=22;html=1;whiteSpace=wrap;container=1;collapsible=0;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="420" y="60" width="690" height="660" as="geometry" />
+        </mxCell>
+        <mxCell id="s_api" value="api" style="shape=folder;tabWidth=50;tabHeight=12;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="server">
+          <mxGeometry x="40" y="60" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="s_facade" value="facade" style="shape=folder;tabWidth=50;tabHeight=12;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="server">
+          <mxGeometry x="40" y="170" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="s_config" value="config" style="shape=folder;tabWidth=50;tabHeight=12;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="server">
+          <mxGeometry x="450" y="60" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="s_adapter" value="adapter" style="shape=folder;tabWidth=50;tabHeight=12;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="server">
+          <mxGeometry x="450" y="170" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="s_repo" value="repository" style="shape=folder;tabWidth=50;tabHeight=12;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="server">
+          <mxGeometry x="450" y="280" width="200" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Domain with its sub-packages -->
+        <mxCell id="s_domain" value="domain" style="shape=folder;tabWidth=70;tabHeight=16;tabPosition=left;fontStyle=1;verticalAlign=top;spacingTop=18;html=1;whiteSpace=wrap;container=1;collapsible=0;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="server">
+          <mxGeometry x="40" y="290" width="380" height="340" as="geometry" />
+        </mxCell>
+        <mxCell id="d_engine" value="engine" style="shape=folder;tabWidth=40;tabHeight=10;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="s_domain">
+          <mxGeometry x="130" y="50" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="d_strategy" value="strategy" style="shape=folder;tabWidth=40;tabHeight=10;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="s_domain">
+          <mxGeometry x="10" y="150" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="d_events" value="events" style="shape=folder;tabWidth=40;tabHeight=10;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="s_domain">
+          <mxGeometry x="250" y="150" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="d_creation" value="creation" style="shape=folder;tabWidth=40;tabHeight=10;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="s_domain">
+          <mxGeometry x="260" y="260" width="110" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="d_model" value="model" style="shape=folder;tabWidth=40;tabHeight=10;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="s_domain">
+          <mxGeometry x="130" y="260" width="120" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Dependencies (dashed, open arrowhead) -->
+        <mxCell id="dep1" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="c_comp" target="c_svc"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="dep2" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="c_svc" target="c_models"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="dep3" value="HTTP / JSON" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="c_svc" target="s_api"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="dep4" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="s_api" target="s_facade"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="dep5" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="s_facade" target="s_domain"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="dep6" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="s_facade" target="s_adapter"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="dep7" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="s_facade" target="s_repo"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="dep8" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="s_config" target="s_facade"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="dep9" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="s_adapter" target="s_domain"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="dep10" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="s_repo" target="s_domain"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <!-- Inside domain -->
+        <mxCell id="dd1" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="d_engine" target="d_strategy"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="dd2" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="d_engine" target="d_events"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="dd3" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="d_strategy" target="d_model"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="dd4" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="d_creation" target="d_model"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="dd5" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="d_engine" target="d_model"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
