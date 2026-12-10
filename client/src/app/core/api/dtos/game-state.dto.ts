@@ -14,6 +14,5 @@ export interface GameStateDto {
   enemies: EnemyDto[];
   gems: GemDto[];
   hud: HudDto;
-  events: EventDto[];
   score: Score | null;
 }
