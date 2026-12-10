@@ -65,7 +65,7 @@ describe('Setup', () => {
   });
 
   it('should show the selected maze dimensions in the grid size row', () => {
-    (component as any).form.controls.mazeName.setValue('Lighthouse');
+    (component as any).form.controls.mazeId.setValue(2);
 
     expect((component as any).gridSizeLabel).toBe('16 × 16');
   });
@@ -77,7 +77,7 @@ describe('Setup', () => {
     audio.playSfx.mockClear();
     (component as any).form.setValue({
       playerName: 'Alexandria',
-      mazeName: 'Lighthouse',
+      mazeId: 2,
       level: 'EASY',
       seed: null,
     });
@@ -96,7 +96,7 @@ describe('Setup', () => {
   it('should start a game with the trimmed form values and open it', () => {
     (component as any).form.setValue({
       playerName: '  Alexandria  ',
-      mazeName: 'Lighthouse',
+      mazeId: 2,
       level: 'HARD',
       seed: null,
     });
@@ -114,6 +114,46 @@ describe('Setup', () => {
     });
   });
 
+  it('should reject a whitespace-only explorer name', () => {
+    (component as any).form.setValue({
+      playerName: '   ',
+      mazeId: 2,
+      level: 'EASY',
+      seed: null,
+    });
+
+    expect((component as any).playerName.hasError('required')).toBe(true);
+    expect((component as any).form.valid).toBe(false);
+
+    (component as any).submit();
+
+    expect(gameFacade.startGame).not.toHaveBeenCalled();
+  });
+
+  it('should start the exact maze picked when two mazes share a name', () => {
+    (component as any).mazes.set([
+      { id: 1, name: 'Twin Maze', width: 12, height: 12 },
+      { id: 2, name: 'Twin Maze', width: 20, height: 20 },
+    ]);
+
+    (component as any).form.setValue({
+      playerName: 'Alex',
+      mazeId: 2,
+      level: 'EASY',
+      seed: null,
+    });
+
+    (component as any).submit();
+
+    expect(gameFacade.startGame).toHaveBeenCalledWith({
+      playerName: 'Alex',
+      mazeId: 2,
+      level: 'EASY',
+      seed: null,
+    });
+    expect((component as any).gridSizeLabel).toBe('20 × 20');
+  });
+
   it('should report an error when the catalogue cannot be loaded', () => {
     mazeApi.getAllMazes.mockReturnValue(throwError(() => new Error('offline')));
 
@@ -121,5 +161,25 @@ describe('Setup', () => {
 
     expect((component as any).mazeError()).toContain('Could not load the maze catalogue');
     expect((component as any).loadingMazes()).toBe(false);
+  });
+
+  it('should offer Retry and Back-to-home actions when the catalogue fails', () => {
+    mazeApi.getAllMazes.mockReturnValue(throwError(() => new Error('offline')));
+    (component as any).loadMazes();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const retry = el.querySelector('.status-actions .btn--retry') as HTMLButtonElement | null;
+    const back = el.querySelector('.status-actions .btn--back') as HTMLAnchorElement | null;
+
+    expect(retry).not.toBeNull();
+    expect(retry?.textContent?.trim()).toBe('Retry');
+    expect(back).not.toBeNull();
+    expect(back?.textContent?.trim()).toBe('Back to home');
+    expect(back?.getAttribute('href')).toBe('/');
+
+    const callsBefore = mazeApi.getAllMazes.mock.calls.length;
+    retry?.click();
+    expect(mazeApi.getAllMazes.mock.calls.length).toBe(callsBefore + 1);
   });
 });

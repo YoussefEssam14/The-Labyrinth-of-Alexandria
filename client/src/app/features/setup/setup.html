@@ -9,12 +9,18 @@
     } @else if (mazeError()) {
       <div class="status status--error" role="alert">
         <p>{{ mazeError() }}</p>
-        <button type="button" class="btn btn--ghost" (click)="retryMazes()">Retry</button>
+        <div class="status-actions">
+          <button type="button" class="btn btn--ghost btn--retry" (click)="retryMazes()">Retry</button>
+          <a class="btn btn--ghost btn--back" routerLink="/" (click)="playBlip()">Back to home</a>
+        </div>
       </div>
     } @else if (mazes().length === 0) {
       <div class="status status--error" role="alert">
         <p>No mazes are available right now.</p>
-        <button type="button" class="btn btn--ghost" (click)="retryMazes()">Retry</button>
+        <div class="status-actions">
+          <button type="button" class="btn btn--ghost btn--retry" (click)="retryMazes()">Retry</button>
+          <a class="btn btn--ghost btn--back" routerLink="/" (click)="playBlip()">Back to home</a>
+        </div>
       </div>
     } @else {
       <form class="setup-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -44,21 +50,21 @@
         </div>
 
         <div class="row">
-          <label class="row-label" for="mazeName">Maze</label>
+          <label class="row-label" for="mazeId">Maze</label>
           <div class="row-control">
             <select
-              id="mazeName"
+              id="mazeId"
               class="select-input"
-              formControlName="mazeName"
+              formControlName="mazeId"
               (change)="playBlip()"
-              [attr.aria-invalid]="mazeName.invalid && mazeName.touched"
+              [attr.aria-invalid]="mazeId.invalid && mazeId.touched"
             >
               <option [ngValue]="null" disabled>Select a maze…</option>
               @for (maze of mazes(); track maze.id) {
-                <option [ngValue]="maze.name">{{ maze.name }}</option>
+                <option [ngValue]="maze.id">{{ maze.name }}</option>
               }
             </select>
-            @if (mazeName.invalid && mazeName.touched) {
+            @if (mazeId.invalid && mazeId.touched) {
               <p class="field-error" role="alert">Please choose a maze.</p>
             }
           </div>

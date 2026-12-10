@@ -1,6 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
@@ -11,6 +18,27 @@ import { GameFacadeService } from '../../core/state/game-facade.service';
 
 /** Difficulty levels accepted by the start-game endpoint. */
 type Level = 'EASY' | 'MEDIUM' | 'HARD';
+
+/**
+ * @brief Validates the explorer name after trimming surrounding whitespace.
+ *
+ * A blank or whitespace-only name can never be submitted, and the 2–30 length
+ * rule is measured on the trimmed value (so " A " counts as 1 character).
+ */
+function explorerNameValidator(control: AbstractControl): ValidationErrors | null {
+  const trimmed = String(control.value ?? '').trim();
+
+  if (trimmed.length === 0) {
+    return { required: true };
+  }
+  if (trimmed.length < 2) {
+    return { minlength: { requiredLength: 2, actualLength: trimmed.length } };
+  }
+  if (trimmed.length > 30) {
+    return { maxlength: { requiredLength: 30, actualLength: trimmed.length } };
+  }
+  return null;
+}
 
 /**
  * @brief Game setup page.
@@ -56,9 +84,9 @@ export class Setup implements OnInit {
   protected readonly form = new FormGroup({
     playerName: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(2), Validators.maxLength(30)],
+      validators: [explorerNameValidator],
     }),
-    mazeName: new FormControl<string | null>(null, {
+    mazeId: new FormControl<number | null>(null, {
       validators: [Validators.required],
     }),
     level: new FormControl<Level>('EASY', {
@@ -73,17 +101,17 @@ export class Setup implements OnInit {
     return this.form.controls.playerName;
   }
 
-  protected get mazeName(): FormControl<string | null> {
-    return this.form.controls.mazeName;
+  protected get mazeId(): FormControl<number | null> {
+    return this.form.controls.mazeId;
   }
 
-  /** The maze currently selected by name, if any. */
+  /** The maze currently selected, if any. */
   protected get selectedMaze(): MazeSummaryDto | null {
-    const name = this.form.controls.mazeName.value;
-    if (name === null) {
+    const id = this.form.controls.mazeId.value;
+    if (id === null) {
       return null;
     }
-    return this.mazes().find((maze) => maze.name === name) ?? null;
+    return this.mazes().find((maze) => maze.id === id) ?? null;
   }
 
   /** Grid dimensions of the selected maze, shown as a read-only row. */
@@ -118,13 +146,13 @@ export class Setup implements OnInit {
         next: (mazes) => {
           this.mazes.set(mazes);
           // Reset any stale selection that is no longer in the catalogue.
-          const current = this.form.controls.mazeName.value;
-          if (current === null || !mazes.some((maze) => maze.name === current)) {
-            this.form.controls.mazeName.setValue(null);
+          const currentId = this.form.controls.mazeId.value;
+          if (currentId === null || !mazes.some((maze) => maze.id === currentId)) {
+            this.form.controls.mazeId.setValue(null);
           }
           // With a single maze there is nothing to choose, so preselect it.
           if (mazes.length === 1) {
-            this.form.controls.mazeName.setValue(mazes[0].name);
+            this.form.controls.mazeId.setValue(mazes[0].id);
           }
         },
         error: () => {
@@ -151,11 +179,11 @@ export class Setup implements OnInit {
       return;
     }
 
-    const { playerName, mazeName, level, seed } = this.form.getRawValue();
+    const { playerName, mazeId, level, seed } = this.form.getRawValue();
 
-    // The player chooses a maze by name; the API receives its numeric id.
+    // The player picks a maze by name in the list; the API receives its id.
     const selectedMaze =
-      mazeName === null ? undefined : this.mazes().find((maze) => maze.name === mazeName);
+      mazeId === null ? undefined : this.mazes().find((maze) => maze.id === mazeId);
     if (!selectedMaze) {
       this.submitError.set('Please choose a maze.');
       return;

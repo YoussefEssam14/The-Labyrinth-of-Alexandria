@@ -304,6 +304,22 @@
   margin: 0;
 }
 
+/* ---- Error recovery actions (Retry / Back to home) ---------------------- */
+.status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+}
+
+.status-actions .btn {
+  flex: 1 1 190px;
+  max-width: 240px;
+  min-height: 74px;
+  padding: 0;
+}
+
 /* ---- Actions ------------------------------------------------------------- */
 .actions {
   display: flex;
@@ -485,6 +501,21 @@
 
 .btn--back:active {
   background-image: url('/assets/expedition-ui/back-pressed.png');
+}
+
+/* Retry: same layout as the Back button, with its own artwork states. */
+.btn--retry,
+.btn--retry:hover {
+  background: url('/assets/ui/buttons/retry_button_normal.png') center / 100% 100% no-repeat;
+  color: transparent;
+}
+
+.btn--retry:hover {
+  background-image: url('/assets/ui/buttons/retry_button_hover.png');
+}
+
+.btn--retry:active {
+  background-image: url('/assets/ui/buttons/retry_button_pressed.png');
 }
 
 .heart {
