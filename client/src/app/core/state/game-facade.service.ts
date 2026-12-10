@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from "@angular/core";
-import { finalize } from "rxjs";
+import { Observable, ReplaySubject, finalize } from "rxjs";
 import { GameApiService } from "../api/services/game-api.service";
 import { GameEventBusService } from "../events/game-event-bus.service";
 import { GameStateDto, HudDto, StartGameRequestDto } from "../api/dtos";
@@ -42,11 +42,13 @@ export class GameFacadeService {
      * Sets loading state, clears previous game data, and fetches initial game state.
      * Automatically fetches HUD after successful game start.
      */
-    startGame(request:StartGameRequestDto): void{
+    startGame(request:StartGameRequestDto): Observable<GameStateDto>{
         this.error.set(null);
         this.loading.set(true);
         this.game.set(null);
         this.hud.set(null);
+
+        const started = new ReplaySubject<GameStateDto>(1);
 
         this.api.startGame(request)
             .pipe(finalize(()=>this.loading.set(false)))
@@ -54,11 +56,16 @@ export class GameFacadeService {
                 next: game => {
                     this.game.set(game);
                     this.getHud();
+                    started.next(game);
+                    started.complete();
                 },
-                error: () =>{
-                    this.error.set(`Couldn't start a new game`)
+                error: (error) =>{
+                    this.error.set(`Couldn't start a new game`);
+                    started.error(error);
                 }
             });
+
+        return started.asObservable();
     }
 
     /**
@@ -86,23 +93,35 @@ export class GameFacadeService {
     /**
      * @brief Loads an existing game by ID.
      * @param gameId The unique identifier of the game to load.
-     * 
+     * @returns Observable emitting the loaded game state.
+     *
      * Fetches the game state and HUD from the server without creating a new session.
+     * The game is cached in the `game` signal whether or not the caller subscribes.
      */
-    loadGame(gameId : string):void{
+    loadGame(gameId : string): Observable<GameStateDto>{
         this.error.set(null);
         this.loading.set(true);
         this.game.set(null);
         this.hud.set(null);
+
+        const loaded = new ReplaySubject<GameStateDto>(1);
+
         this.api.getGame(gameId)
         .pipe(finalize(()=>this.loading.set(false)))
         .subscribe({
             next : game => {
                 this.game.set(game);
                 this.getHud();
+                loaded.next(game);
+                loaded.complete();
             },
-            error: () => this.error.set(`Couldn't load this game`)
+            error: (error) => {
+                this.error.set(`Couldn't load this game`);
+                loaded.error(error);
+            }
         });
+
+        return loaded.asObservable();
     }
 
     /**
