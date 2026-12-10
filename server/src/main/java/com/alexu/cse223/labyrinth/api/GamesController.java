@@ -33,15 +33,29 @@ import com.alexu.cse223.labyrinth.facade.GameFacade;
 import com.alexu.cse223.labyrinth.facade.GameSnapshot;
 import com.alexu.cse223.labyrinth.facade.TurnOutcome;
 
+/**
+ * REST controller exposing game session lifecycle and turn execution endpoints under {@code /api/games}.
+ */
 @RestController 
 @RequestMapping("/api/games")
 public class GamesController {
     private final GameFacade service;
 
+    /**
+     * Constructs a {@link GamesController} delegating all game operations to {@link GameFacade}.
+     *
+     * @param service application facade coordinating sessions and turns
+     */
     public GamesController(GameFacade service) {
         this.service = service;
     }
 
+    /**
+     * Starts a new game session from the supplied configuration payload.
+     *
+     * @param requestDto request payload specifying player name, maze ID, difficulty level, and optional seed
+     * @return initial {@link GameStateDto} of the created session
+     */
     @PostMapping
     public GameStateDto startGame(@RequestBody StartGameRequestDto requestDto) {
         GameConfig config = new GameConfig();
@@ -59,28 +73,58 @@ public class GamesController {
         
     }
 
+    /**
+     * Retrieves the current state snapshot of an active or completed game session.
+     *
+     * @param id unique game session identifier
+     * @return current {@link GameStateDto}
+     */
     @GetMapping("/{id}")
     public GameStateDto getGame(@PathVariable String id) {
         return convertToDto(service.getGame(id));
     }
 
+    /**
+     * Executes a single hero move turn and advances the game state.
+     *
+     * @param id         unique game session identifier
+     * @param requestDto request payload containing the hero's movement {@link com.alexu.cse223.labyrinth.domain.model.Direction}
+     * @return {@link MoveResponseDto} bundling the updated game state and emitted turn events
+     */
     @PostMapping("/{id}/moves")
     public MoveResponseDto move(@PathVariable String id, @RequestBody MoveRequestDto requestDto) {
         TurnOutcome result = service.move(id, requestDto.direction());
         return new MoveResponseDto(convertToDto(result.getSnapshot()), convertToDto(result.getEvents()));
     }
 
+    /**
+     * Retrieves the current HUD projection for the specified game session.
+     *
+     * @param id unique game session identifier
+     * @return current {@link HudDto}
+     */
     @GetMapping("/{id}/hud")
     public HudDto getHud(@PathVariable String id) {
         HudSnapshot hud = service.getHud(id);
         return new HudDto(hud.getLives(), hud.getPosition(), hud.getTurn(), hud.getGemsCollected(), hud.getLevelId(), hud.getExitBearingDegrees());
     }
 
+    /**
+     * Starts a fresh session using the configuration of an existing game and removes the previous session.
+     *
+     * @param id unique identifier of the game session to restart
+     * @return initial {@link GameStateDto} of the newly created session
+     */
     @PostMapping("/{id}/restart")
     public GameStateDto restart(@PathVariable String id) {
         return convertToDto(service.restart(id));
     }
 
+    /**
+     * Deletes a game session from the registry if present.
+     *
+     * @param id unique identifier of the game session to remove
+     */
     @DeleteMapping("/{id}")
     public void deleteGame(@PathVariable String id) {
         service.deleteGame(id);

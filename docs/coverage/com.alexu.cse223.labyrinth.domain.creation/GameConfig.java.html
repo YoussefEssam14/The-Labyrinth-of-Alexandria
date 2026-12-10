@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameConfig.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">The Labyrinth of Alexandria - Server</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.creation</a> &gt; <span class="el_source">GameConfig.java</span></div><h1>GameConfig.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.creation;
+
+<span class="fc" id="L3">public class GameConfig {</span>
+    private String playerName;
+    private int mazeId;
+    private String levelId;
+    private long seed;
+<span class="fc" id="L8">    private double gemProbability = 0.15;</span>
+<span class="fc" id="L9">    private int maxGems = 3;</span>
+<span class="fc" id="L10">    private int enemyCount = 2;</span>
+
+    /**
+     * Returns the display name of the player starting the session.
+     *
+     * @return player name
+     */
+    public String getPlayerName() {
+<span class="fc" id="L18">        return playerName;</span>
+    }
+
+    /**
+     * Sets the display name of the player starting the session.
+     *
+     * @param playerName player name
+     */
+    public void setPlayerName(String playerName) {
+<span class="fc" id="L27">        this.playerName = playerName;</span>
+<span class="fc" id="L28">    }</span>
+
+    /**
+     * Returns the catalogue identifier of the selected maze.
+     *
+     * @return maze ID
+     */
+    public int getMazeId() {
+<span class="fc" id="L36">        return mazeId;</span>
+    }
+
+    /**
+     * Sets the catalogue identifier of the maze to load.
+     *
+     * @param mazeId maze ID
+     */
+    public void setMazeId(int mazeId) {
+<span class="fc" id="L45">        this.mazeId = mazeId;</span>
+<span class="fc" id="L46">    }</span>
+
+    /**
+     * Returns the difficulty level key used to resolve the enemy movement strategy.
+     *
+     * @return level ID (e.g., {@code &quot;EASY&quot;}, {@code &quot;MEDIUM&quot;}, {@code &quot;HARD&quot;})
+     */
+    public String getLevelId() {
+<span class="fc" id="L54">        return levelId;</span>
+    }
+
+    /**
+     * Sets the difficulty level key governing enemy movement.
+     *
+     * @param levelId level ID
+     */
+    public void setLevelId(String levelId) {
+<span class="fc" id="L63">        this.levelId = levelId;</span>
+<span class="fc" id="L64">    }</span>
+
+    /**
+     * Returns the RNG seed for deterministic replay of enemy movement and gem
+     * spawning.
+     *
+     * @return RNG seed
+     */
+    public long getSeed() {
+<span class="fc" id="L73">        return seed;</span>
+    }
+
+    /**
+     * Sets the RNG seed for deterministic replay.
+     *
+     * @param seed RNG seed
+     */
+    public void setSeed(long seed) {
+<span class="fc" id="L82">        this.seed = seed;</span>
+<span class="fc" id="L83">    }</span>
+
+    /**
+     * Returns per-turn gem spawn probability {@code p} in {@code [0.0, 1.0]}.
+     *
+     * @return gem spawn probability
+     */
+    public double getGemProbability() {
+<span class="fc" id="L91">        return gemProbability;</span>
+    }
+
+    /**
+     * Sets per-turn gem spawn probability {@code p}.
+     *
+     * @param gemProbability probability in {@code [0.0, 1.0]}
+     * @throws IllegalArgumentException if {@code gemProbability} is outside
+     *                                  {@code [0.0, 1.0]}
+     */
+    public void setGemProbability(double gemProbability) {
+<span class="fc bfc" id="L102" title="All 4 branches covered.">        if (gemProbability &lt; 0.0 || gemProbability &gt; 1.0) {</span>
+<span class="fc" id="L103">            throw new IllegalArgumentException(&quot;gemProbability must be between 0.0 and 1.0&quot;);</span>
+        }
+<span class="fc" id="L105">        this.gemProbability = gemProbability;</span>
+<span class="fc" id="L106">    }</span>
+
+    /**
+     * Returns maximum number of concurrent gems {@code G} allowed on the board.
+     *
+     * @return max concurrent gems
+     */
+    public int getMaxGems() {
+<span class="fc" id="L114">        return maxGems;</span>
+    }
+
+    /**
+     * Sets maximum number of concurrent gems {@code G} allowed on the board.
+     *
+     * @param maxGems non-negative gem cap
+     * @throws IllegalArgumentException if {@code maxGems &lt; 0}
+     */
+    public void setMaxGems(int maxGems) {
+<span class="fc bfc" id="L124" title="All 2 branches covered.">        if (maxGems &lt; 0) {</span>
+<span class="fc" id="L125">            throw new IllegalArgumentException(&quot;maxGems must be non-negative&quot;);</span>
+        }
+<span class="fc" id="L127">        this.maxGems = maxGems;</span>
+<span class="fc" id="L128">    }</span>
+
+    /**
+     * Returns number of patrolling enemies to spawn (at least 2 per spec).
+     *
+     * @return enemy count
+     */
+    public int getEnemyCount() {
+<span class="fc" id="L136">        return enemyCount;</span>
+    }
+
+    /**
+     * Sets number of patrolling enemies to spawn.
+     *
+     * @param enemyCount enemy count (at least 2)
+     * @throws IllegalArgumentException if {@code enemyCount &lt; 2}
+     */
+    public void setEnemyCount(int enemyCount) {
+<span class="fc bfc" id="L146" title="All 2 branches covered.">        if (enemyCount &lt; 2) {</span>
+<span class="fc" id="L147">            throw new IllegalArgumentException(&quot;enemyCount must be at least 2&quot;);</span>
+        }
+<span class="fc" id="L149">        this.enemyCount = enemyCount;</span>
+<span class="fc" id="L150">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MazeValidator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">The Labyrinth of Alexandria - Server</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.creation</a> &gt; <span class="el_source">MazeValidator.java</span></div><h1>MazeValidator.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.creation;
+
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.Objects;
+import java.util.Queue;
+import java.util.Set;
+
+import com.alexu.cse223.labyrinth.domain.model.Cell;
+import com.alexu.cse223.labyrinth.domain.model.CellType;
+import com.alexu.cse223.labyrinth.domain.model.Direction;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+
+<span class="nc" id="L15">public class MazeValidator {</span>
+
+    /**
+     * Validates that {@code m} satisfies all structural and reachability rules:
+     * dimensions in {@code [8, 40]}, exactly one {@code ENTRANCE}, at least one
+     * {@code EXIT}, mutually paired {@code LOOPHOLE} cells, and every {@code EXIT}
+     * reachable from {@code ENTRANCE} through non-wall, non-well cells.
+     *
+     * @param m maze to validate
+     * @throws NullPointerException     if {@code m} is {@code null}
+     * @throws IllegalArgumentException if any structural or reachability rule is
+     *                                  violated
+     */
+    public static void validate(Maze m) {
+<span class="fc" id="L29">        Objects.requireNonNull(m, &quot;Maze must not be null&quot;);</span>
+<span class="pc bpc" id="L30" title="4 of 8 branches missed.">        if (m.getHeight() &lt; 8 || m.getHeight() &gt; 40 || m.getWidth() &lt; 8 || m.getWidth() &gt; 40) {</span>
+<span class="nc" id="L31">            throw new IllegalArgumentException(&quot;Width and Height must be in [8, 40]&quot;);</span>
+        }
+<span class="pc bpc" id="L33" title="2 of 4 branches missed.">        if (m.getExits() == null || m.getExits().isEmpty()) {</span>
+<span class="nc" id="L34">            throw new IllegalArgumentException(&quot;At least one EXIT required&quot;);</span>
+        }
+
+<span class="fc" id="L37">        int entranceCount = 0;</span>
+<span class="fc" id="L38">        int exitCount = 0;</span>
+
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        for (var x = 0; x &lt; m.getWidth(); ++x) {</span>
+<span class="fc bfc" id="L41" title="All 2 branches covered.">            for (var y = 0; y &lt; m.getHeight(); y++) {</span>
+<span class="fc" id="L42">                Position p = new Position(x, y);</span>
+<span class="fc" id="L43">                Cell cell = m.cellAt(p);</span>
+<span class="pc bpc" id="L44" title="1 of 2 branches missed.">                if (cell == null) {</span>
+<span class="nc" id="L45">                    throw new IllegalArgumentException(&quot;Null cell at &quot; + p);</span>
+                }
+<span class="fc bfc" id="L47" title="All 2 branches covered.">                if (cell.getType() == CellType.ENTRANCE) {</span>
+<span class="fc" id="L48">                    entranceCount++;</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">                } else if (cell.getType() == CellType.EXIT) {</span>
+<span class="fc" id="L50">                    exitCount++;</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">                } else if (cell.getType() == CellType.LOOPHOLE) {</span>
+<span class="fc" id="L52">                    Position partner = cell.getPartner();</span>
+<span class="pc bpc" id="L53" title="2 of 6 branches missed.">                    if (partner == null || partner.equals(p) || !m.inBounds(partner)) {</span>
+<span class="fc" id="L54">                        throw new IllegalArgumentException(&quot;Invalid loophole target at &quot; + p);</span>
+                    }
+<span class="fc" id="L56">                    Cell partnerCell = m.cellAt(partner);</span>
+<span class="pc bpc" id="L57" title="1 of 4 branches missed.">                    if (partnerCell.getType() != CellType.LOOPHOLE || !p.equals(partnerCell.getPartner())) {</span>
+<span class="fc" id="L58">                        throw new IllegalArgumentException(</span>
+                                &quot;Loopholes must be mutually paired: &quot; + p + &quot; &lt;-&gt; &quot; + partner);
+                    }
+                }
+            }
+        }
+
+<span class="pc bpc" id="L65" title="2 of 6 branches missed.">        if (entranceCount != 1 || m.getEntrance() == null || !m.inBounds(m.getEntrance())</span>
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">                || m.cellAt(m.getEntrance()).getType() != CellType.ENTRANCE) {</span>
+<span class="fc" id="L67">            throw new IllegalArgumentException(&quot;Maze must have exactly one ENTRANCE&quot;);</span>
+        }
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">        if (exitCount != m.getExits().size()) {</span>
+<span class="nc" id="L70">            throw new IllegalArgumentException(&quot;Maze exit list does not match EXIT cells on grid&quot;);</span>
+        }
+
+        // BFS from ENTRANCE to see if EXIT is reachable
+<span class="fc" id="L74">        Set&lt;Position&gt; visited = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L75">        Queue&lt;Position&gt; queue = new ArrayDeque&lt;&gt;();</span>
+<span class="fc" id="L76">        visited.add(m.getEntrance());</span>
+<span class="fc" id="L77">        queue.add(m.getEntrance());</span>
+
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        while (!queue.isEmpty()) {</span>
+<span class="fc" id="L80">            Position curr = queue.poll();</span>
+<span class="fc" id="L81">            Cell cell = m.cellAt(curr);</span>
+
+<span class="fc bfc" id="L83" title="All 4 branches covered.">            if (cell.getType() == CellType.LOOPHOLE &amp;&amp; visited.add(cell.getPartner())) {</span>
+<span class="fc" id="L84">                queue.add(cell.getPartner());</span>
+            }
+
+<span class="fc bfc" id="L87" title="All 2 branches covered.">            for (Direction d : Direction.values()) {</span>
+<span class="fc" id="L88">                Position next = curr.step(d);</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">                CellType nextType = m.inBounds(next) ? m.cellAt(next).getType() : null;</span>
+<span class="fc bfc" id="L90" title="All 6 branches covered.">                if (nextType != null &amp;&amp; nextType != CellType.WALL &amp;&amp; nextType != CellType.WELL</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">                        &amp;&amp; visited.add(next)) {</span>
+<span class="fc" id="L92">                    queue.add(next);</span>
+                }
+            }
+<span class="fc" id="L95">        }</span>
+
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        for (Position exit : m.getExits()) {</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">            if (!visited.contains(exit)) {</span>
+<span class="fc" id="L99">                throw new IllegalArgumentException(&quot;Unreachable EXIT at &quot; + exit);</span>
+            }
+<span class="fc" id="L101">        }</span>
+<span class="fc" id="L102">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

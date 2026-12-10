@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameRegistry.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">The Labyrinth of Alexandria - Server</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.repository</a> &gt; <span class="el_source">GameRegistry.java</span></div><h1>GameRegistry.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.repository;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+
+import com.alexu.cse223.labyrinth.adapter.MazeSource;
+import com.alexu.cse223.labyrinth.domain.engine.GameSession;
+
+public class GameRegistry implements GameRepository {
+    private static volatile GameRegistry instance;
+
+<span class="fc" id="L15">    private final ConcurrentMap&lt;String, GameSession&gt; sessions = new ConcurrentHashMap&lt;&gt;();</span>
+<span class="fc" id="L16">    private final ConcurrentMap&lt;Integer, MazeSource&gt; catalogue = new ConcurrentHashMap&lt;&gt;();</span>
+
+<span class="fc" id="L18">    private GameRegistry() {</span>
+<span class="fc" id="L19">    }</span>
+
+    /**
+     * Returns the single shared {@link GameRegistry} instance using thread-safe
+     * double-checked locking.
+     *
+     * @return singleton {@link GameRegistry} instance
+     */
+    public static GameRegistry getInstance() {
+<span class="fc" id="L28">        GameRegistry result = instance;</span>
+<span class="fc bfc" id="L29" title="All 2 branches covered.">        if (result == null) {</span>
+<span class="fc" id="L30">            synchronized (GameRegistry.class) {</span>
+<span class="fc" id="L31">                result = instance;</span>
+<span class="pc bpc" id="L32" title="1 of 2 branches missed.">                if (result == null) {</span>
+<span class="fc" id="L33">                    result = new GameRegistry();</span>
+<span class="fc" id="L34">                    instance = result;</span>
+                }
+<span class="fc" id="L36">            }</span>
+        }
+<span class="fc" id="L38">        return result;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void save(GameSession s) {
+<span class="fc" id="L46">        Objects.requireNonNull(s, &quot;session must not be null&quot;);</span>
+<span class="fc" id="L47">        sessions.put(s.getId(), s);</span>
+<span class="fc" id="L48">    }</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Optional&lt;GameSession&gt; findById(String id) {
+<span class="fc" id="L55">        requireNonBlank(id, &quot;id&quot;);</span>
+<span class="fc" id="L56">        return Optional.ofNullable(sessions.get(id));</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void delete(String id) {
+<span class="fc" id="L64">        requireNonBlank(id, &quot;id&quot;);</span>
+<span class="fc" id="L65">        sessions.remove(id);</span>
+<span class="fc" id="L66">    }</span>
+
+    /**
+     * Registers or replaces a {@link MazeSource} in the maze catalogue under {@code src.id()}.
+     *
+     * @param src non-null {@link MazeSource} with a positive identifier
+     * @throws NullPointerException     if {@code src} is {@code null}
+     * @throws IllegalArgumentException if {@code src.id() &lt;= 0}
+     */
+    public void registerMaze(MazeSource src) {
+<span class="fc" id="L76">        Objects.requireNonNull(src, &quot;maze source must not be null&quot;);</span>
+<span class="fc" id="L77">        int mazeId = src.id();</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">        if (mazeId &lt;= 0) {</span>
+<span class="fc" id="L79">            throw new IllegalArgumentException(&quot;maze id must be positive: &quot; + mazeId);</span>
+        }
+<span class="fc" id="L81">        catalogue.put(mazeId, src);</span>
+<span class="fc" id="L82">    }</span>
+
+    /**
+     * Looks up a registered {@link MazeSource} in the catalogue by its numeric identifier.
+     *
+     * @param id maze identifier to look up
+     * @return {@link Optional} containing the matching {@link MazeSource}, or empty if absent
+     */
+    public Optional&lt;MazeSource&gt; maze(int id) {
+<span class="fc" id="L91">        return Optional.ofNullable(catalogue.get(id));</span>
+    }
+
+    /**
+     * Returns an unmodifiable list of all registered maze identifiers in the catalogue.
+     *
+     * @return unmodifiable list of numeric maze IDs
+     */
+    public List&lt;Integer&gt; mazeIds() {
+<span class="fc" id="L100">        return List.copyOf(catalogue.keySet());</span>
+    }
+
+    void clear() {
+<span class="fc" id="L104">        sessions.clear();</span>
+<span class="fc" id="L105">        catalogue.clear();</span>
+<span class="fc" id="L106">    }</span>
+
+    private static void requireNonBlank(String value, String name) {
+<span class="fc bfc" id="L109" title="All 4 branches covered.">        if (value == null || value.isBlank()) {</span>
+<span class="fc" id="L110">            throw new IllegalArgumentException(name + &quot; must not be null or blank&quot;);</span>
+        }
+<span class="fc" id="L112">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GamesController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">The Labyrinth of Alexandria - Server</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.api</a> &gt; <span class="el_source">GamesController.java</span></div><h1>GamesController.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.api;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.alexu.cse223.labyrinth.api.dto.EnemyDto;
+import com.alexu.cse223.labyrinth.api.dto.EventDto;
+import com.alexu.cse223.labyrinth.api.dto.GameStateDto;
+import com.alexu.cse223.labyrinth.api.dto.GemDto;
+import com.alexu.cse223.labyrinth.api.dto.HeroDto;
+import com.alexu.cse223.labyrinth.api.dto.HudDto;
+import com.alexu.cse223.labyrinth.api.dto.MoveRequestDto;
+import com.alexu.cse223.labyrinth.api.dto.MoveResponseDto;
+import com.alexu.cse223.labyrinth.api.dto.StartGameRequestDto;
+import com.alexu.cse223.labyrinth.domain.creation.GameConfig;
+import com.alexu.cse223.labyrinth.domain.events.GameEndedEvent;
+import com.alexu.cse223.labyrinth.domain.events.GameEvent;
+import com.alexu.cse223.labyrinth.domain.events.GemCollectedEvent;
+import com.alexu.cse223.labyrinth.domain.events.HeroMovedEvent;
+import com.alexu.cse223.labyrinth.domain.events.HudSnapshot;
+import com.alexu.cse223.labyrinth.domain.events.LifeLostEvent;
+import com.alexu.cse223.labyrinth.domain.events.TeleportedThroughLoopholeEvent;
+import com.alexu.cse223.labyrinth.facade.GameFacade;
+import com.alexu.cse223.labyrinth.facade.GameSnapshot;
+import com.alexu.cse223.labyrinth.facade.TurnOutcome;
+
+/**
+ * REST controller exposing game session lifecycle and turn execution endpoints under {@code /api/games}.
+ */
+@RestController 
+@RequestMapping(&quot;/api/games&quot;)
+public class GamesController {
+    private final GameFacade service;
+
+    /**
+     * Constructs a {@link GamesController} delegating all game operations to {@link GameFacade}.
+     *
+     * @param service application facade coordinating sessions and turns
+     */
+<span class="fc" id="L49">    public GamesController(GameFacade service) {</span>
+<span class="fc" id="L50">        this.service = service;</span>
+<span class="fc" id="L51">    }</span>
+
+    /**
+     * Starts a new game session from the supplied configuration payload.
+     *
+     * @param requestDto request payload specifying player name, maze ID, difficulty level, and optional seed
+     * @return initial {@link GameStateDto} of the created session
+     */
+    @PostMapping
+    public GameStateDto startGame(@RequestBody StartGameRequestDto requestDto) {
+<span class="fc" id="L61">        GameConfig config = new GameConfig();</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (requestDto.playerName() != null){</span>
+<span class="fc" id="L63">            config.setPlayerName(requestDto.playerName());</span>
+        }
+<span class="fc" id="L65">        config.setMazeId(requestDto.mazeId());</span>
+<span class="fc" id="L66">        config.setLevelId(requestDto.level());</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">        if (requestDto.seed() == null) {</span>
+<span class="fc" id="L68">            config.setSeed(new Random().nextLong());</span>
+        }else {
+<span class="fc" id="L70">            config.setSeed(requestDto.seed());</span>
+        }
+<span class="fc" id="L72">        return convertToDto(service.startGame(config));</span>
+        
+    }
+
+    /**
+     * Retrieves the current state snapshot of an active or completed game session.
+     *
+     * @param id unique game session identifier
+     * @return current {@link GameStateDto}
+     */
+    @GetMapping(&quot;/{id}&quot;)
+    public GameStateDto getGame(@PathVariable String id) {
+<span class="fc" id="L84">        return convertToDto(service.getGame(id));</span>
+    }
+
+    /**
+     * Executes a single hero move turn and advances the game state.
+     *
+     * @param id         unique game session identifier
+     * @param requestDto request payload containing the hero's movement {@link com.alexu.cse223.labyrinth.domain.model.Direction}
+     * @return {@link MoveResponseDto} bundling the updated game state and emitted turn events
+     */
+    @PostMapping(&quot;/{id}/moves&quot;)
+    public MoveResponseDto move(@PathVariable String id, @RequestBody MoveRequestDto requestDto) {
+<span class="fc" id="L96">        TurnOutcome result = service.move(id, requestDto.direction());</span>
+<span class="fc" id="L97">        return new MoveResponseDto(convertToDto(result.getSnapshot()), convertToDto(result.getEvents()));</span>
+    }
+
+    /**
+     * Retrieves the current HUD projection for the specified game session.
+     *
+     * @param id unique game session identifier
+     * @return current {@link HudDto}
+     */
+    @GetMapping(&quot;/{id}/hud&quot;)
+    public HudDto getHud(@PathVariable String id) {
+<span class="fc" id="L108">        HudSnapshot hud = service.getHud(id);</span>
+<span class="fc" id="L109">        return new HudDto(hud.getLives(), hud.getPosition(), hud.getTurn(), hud.getGemsCollected(), hud.getLevelId(), hud.getExitBearingDegrees());</span>
+    }
+
+    /**
+     * Starts a fresh session using the configuration of an existing game and removes the previous session.
+     *
+     * @param id unique identifier of the game session to restart
+     * @return initial {@link GameStateDto} of the newly created session
+     */
+    @PostMapping(&quot;/{id}/restart&quot;)
+    public GameStateDto restart(@PathVariable String id) {
+<span class="fc" id="L120">        return convertToDto(service.restart(id));</span>
+    }
+
+    /**
+     * Deletes a game session from the registry if present.
+     *
+     * @param id unique identifier of the game session to remove
+     */
+    @DeleteMapping(&quot;/{id}&quot;)
+    public void deleteGame(@PathVariable String id) {
+<span class="fc" id="L130">        service.deleteGame(id);</span>
+<span class="fc" id="L131">    }</span>
+
+    private GameStateDto convertToDto(GameSnapshot snapshot) {
+<span class="fc" id="L134">        HeroDto hero = new HeroDto(snapshot.getHeroPosition());</span>
+<span class="fc" id="L135">        List&lt;EnemyDto&gt; enemies = snapshot.getEnemies().stream().map(e -&gt; new EnemyDto(e.getId(), e.getPosition())).toList();</span>
+<span class="pc" id="L136">        List&lt;GemDto&gt; gems = snapshot.getGems().stream().map(g -&gt; new GemDto(g.getId(), g.getPosition())).toList();</span>
+<span class="fc" id="L137">        return new GameStateDto(snapshot.getGameId(), snapshot.getLevelId(), snapshot.getStatus(), hero, enemies, gems, getHud(snapshot.getGameId()), snapshot.getScore());</span>
+    }
+
+    private List&lt;EventDto&gt; convertToDto(List&lt;GameEvent&gt; events) {
+<span class="fc" id="L141">        return events.stream().map(this::convertToDto).toList();</span>
+    }
+
+    private EventDto convertToDto(GameEvent event) {
+<span class="fc bfc" id="L145" title="All 2 branches covered.">        if (event instanceof HeroMovedEvent e) {</span>
+<span class="fc" id="L146">            return new EventDto(</span>
+<span class="fc" id="L147">                    &quot;HERO_MOVED&quot;, e.gameId(), e.turn(),</span>
+<span class="fc" id="L148">                    Map.of(&quot;from&quot;, e.from(), &quot;to&quot;, e.to()));</span>
+        }
+<span class="fc bfc" id="L150" title="All 2 branches covered.">        if (event instanceof TeleportedThroughLoopholeEvent e) {</span>
+<span class="fc" id="L151">            return new EventDto(</span>
+<span class="fc" id="L152">                    &quot;TELEPORTED_THROUGH_LOOPHOLE&quot;, e.gameId(), e.turn(),</span>
+<span class="fc" id="L153">                    Map.of(&quot;from&quot;, e.from(), &quot;to&quot;, e.to()));</span>
+        }
+<span class="fc bfc" id="L155" title="All 2 branches covered.">        if (event instanceof GemCollectedEvent e) {</span>
+<span class="fc" id="L156">            return new EventDto(</span>
+<span class="fc" id="L157">                    &quot;GEM_COLLECTED&quot;, e.gameId(), e.turn(),</span>
+<span class="fc" id="L158">                    Map.of(&quot;position&quot;, e.position(), &quot;livesAfter&quot;, e.livesAfter()));</span>
+        }
+<span class="fc bfc" id="L160" title="All 2 branches covered.">        if (event instanceof LifeLostEvent e) {</span>
+<span class="fc" id="L161">            return new EventDto(</span>
+<span class="fc" id="L162">                    &quot;LIFE_LOST&quot;, e.gameId(), e.turn(),</span>
+<span class="fc" id="L163">                    Map.of(&quot;cause&quot;, e.cause().name(), &quot;livesRemaining&quot;, e.livesRemaining()));</span>
+        }
+<span class="pc bpc" id="L165" title="1 of 2 branches missed.">        if (event instanceof GameEndedEvent e) {</span>
+<span class="fc" id="L166">            return new EventDto(</span>
+<span class="fc" id="L167">                    &quot;GAME_ENDED&quot;, e.gameId(), e.turn(),</span>
+<span class="fc" id="L168">                    Map.of(&quot;status&quot;, e.status(), &quot;score&quot;, e.score()));</span>
+        }
+<span class="nc" id="L170">        throw new IllegalArgumentException(&quot;Unsupported event type: &quot; + event.getClass().getName());</span>
+    } 
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

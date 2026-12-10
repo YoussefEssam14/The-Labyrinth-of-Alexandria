@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GemSpawner.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">The Labyrinth of Alexandria - Server</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.engine</a> &gt; <span class="el_source">GemSpawner.java</span></div><h1>GemSpawner.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.engine;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+
+import com.alexu.cse223.labyrinth.domain.creation.CellContentFactory;
+import com.alexu.cse223.labyrinth.domain.model.Enemy;
+import com.alexu.cse223.labyrinth.domain.model.GameState;
+import com.alexu.cse223.labyrinth.domain.model.Gem;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+
+/**
+ * Probabilistically spawns new {@link Gem} instances onto unoccupied floor cells
+ * during active gameplay up to a configured maximum count.
+ */
+public class GemSpawner {
+    private final double probability;
+    private final int maxGems;
+    private final CellContentFactory factory;
+
+    /**
+     * Constructs a gem spawner with the given per-turn spawn probability, active cap,
+     * and content factory.
+     *
+     * @param probability spawn chance per turn in {@code [0.0, 1.0]}
+     * @param maxGems     maximum number of active gems allowed on the board at once ({@code &gt;= 0})
+     * @param factory     non-null {@link CellContentFactory} used to instantiate new gems
+     * @throws IllegalArgumentException if {@code probability} is outside {@code [0.0, 1.0]}
+     *                                  or {@code maxGems &lt; 0}
+     * @throws NullPointerException     if {@code factory} is {@code null}
+     */
+<span class="fc" id="L35">    public GemSpawner(double probability, int maxGems, CellContentFactory factory) {</span>
+<span class="fc bfc" id="L36" title="All 6 branches covered.">        if (Double.isNaN(probability) || probability &lt; 0.0 || probability &gt; 1.0) {</span>
+<span class="fc" id="L37">            throw new IllegalArgumentException(&quot;Spawn probability must be in [0.0, 1.0]: &quot; + probability);</span>
+        }
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        if (maxGems &lt; 0) {</span>
+<span class="fc" id="L40">            throw new IllegalArgumentException(&quot;maxGems must be non-negative: &quot; + maxGems);</span>
+        }
+<span class="fc" id="L42">        this.probability = probability;</span>
+<span class="fc" id="L43">        this.maxGems = maxGems;</span>
+<span class="fc" id="L44">        this.factory = Objects.requireNonNull(factory, &quot;factory must not be null&quot;);</span>
+<span class="fc" id="L45">    }</span>
+
+    /**
+     * Attempts to spawn a single {@link Gem} on a randomly chosen unoccupied floor cell
+     * and appends it to {@code state}'s active gem list.
+     *
+     * &lt;p&gt;No gem is spawned if the active gem count has reached {@code maxGems}, the random
+     * roll does not pass {@code probability}, or no free floor cells remain.
+     *
+     * @param state  non-null current {@link GameState}
+     * @param random non-null {@link RandomSource} controlling spawn roll and cell selection
+     * @return an {@link Optional} containing the newly spawned {@link Gem}, or
+     *         {@link Optional#empty()} if no gem was spawned
+     * @throws NullPointerException if {@code state} or {@code random} is {@code null}
+     */
+    public Optional&lt;Gem&gt; maybeSpawn(GameState state, RandomSource random) {
+<span class="fc" id="L61">        Objects.requireNonNull(state, &quot;state must not be null&quot;);</span>
+<span class="fc" id="L62">        Objects.requireNonNull(random, &quot;random must not be null&quot;);</span>
+
+<span class="fc bfc" id="L64" title="All 4 branches covered.">        if (state.getGems().size() &gt;= maxGems || random.nextDouble() &gt;= probability) {</span>
+<span class="fc" id="L65">            return Optional.empty();</span>
+        }
+
+<span class="fc" id="L68">        Set&lt;Position&gt; taken = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        for (Gem gem : state.getGems()) {</span>
+<span class="fc" id="L70">            taken.add(gem.getPosition());</span>
+<span class="fc" id="L71">        }</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        for (Enemy enemy : state.getEnemies()) {</span>
+<span class="fc" id="L73">            taken.add(enemy.getPosition());</span>
+<span class="fc" id="L74">        }</span>
+<span class="fc" id="L75">        taken.add(state.getHero().getPosition());</span>
+
+<span class="fc" id="L77">        List&lt;Position&gt; freePositions = state.getMaze().freeFloor(taken);</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">        if (freePositions.isEmpty()) {</span>
+<span class="fc" id="L79">            return Optional.empty();</span>
+        }
+
+<span class="fc" id="L82">        Position randomPosition = freePositions.get(random.nextInt(freePositions.size()));</span>
+<span class="fc" id="L83">        Gem spawnedGem = factory.createGem(randomPosition);</span>
+<span class="fc" id="L84">        state.getGems().add(spawnedGem);</span>
+<span class="fc" id="L85">        return Optional.of(spawnedGem);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

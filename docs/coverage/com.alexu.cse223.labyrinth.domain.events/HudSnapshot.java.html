@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HudSnapshot.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">The Labyrinth of Alexandria - Server</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.events</a> &gt; <span class="el_source">HudSnapshot.java</span></div><h1>HudSnapshot.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.events;
+
+import com.alexu.cse223.labyrinth.domain.model.Position;
+
+public class HudSnapshot {
+    private int lives;
+    private Position position;
+    private int turn;
+    private int gemsCollected;
+    private String levelId;
+    private double exitBearingDegrees;
+
+    /**
+     * Creates a turn-{@code 0} HUD snapshot with {@code 0} gems collected.
+     * Assumes {@code lives} is in {@code [0, 5]}, {@code position} is the maze entrance,
+     * and {@code exitBearingDegrees} is normalized to {@code [0.0, 360.0)}.
+     *
+     * @param lives              starting hero lives in {@code [0, 5]}
+     * @param position           starting grid {@link Position}
+     * @param levelId            active difficulty level identifier
+     * @param exitBearingDegrees initial clockwise exit bearing in {@code [0.0, 360.0)}
+     */
+    public HudSnapshot(int lives, Position position, String levelId, double exitBearingDegrees) {
+<span class="fc" id="L24">        this(lives, position, 0, 0, levelId, exitBearingDegrees);</span>
+<span class="fc" id="L25">    }</span>
+
+    /**
+     * Creates a HUD snapshot with explicit values for all fields.
+     * Assumes {@code turn &gt;= 0}, {@code gemsCollected &gt;= 0}, {@code lives} is in {@code [0, 5]},
+     * and {@code exitBearingDegrees} is normalized to {@code [0.0, 360.0)}.
+     *
+     * @param lives              remaining hero lives in {@code [0, 5]}
+     * @param position           current grid {@link Position}
+     * @param turn               zero-based turn counter ({@code &gt;= 0})
+     * @param gemsCollected      cumulative gems collected ({@code &gt;= 0})
+     * @param levelId            active difficulty level identifier
+     * @param exitBearingDegrees clockwise exit bearing in {@code [0.0, 360.0)}
+     */
+    public HudSnapshot(int lives, Position position, int turn, int gemsCollected, String levelId,
+<span class="fc" id="L40">            double exitBearingDegrees) {</span>
+<span class="fc" id="L41">        this.lives = lives;</span>
+<span class="fc" id="L42">        this.position = position;</span>
+<span class="fc" id="L43">        this.turn = turn;</span>
+<span class="fc" id="L44">        this.gemsCollected = gemsCollected;</span>
+<span class="fc" id="L45">        this.levelId = levelId;</span>
+<span class="fc" id="L46">        this.exitBearingDegrees = exitBearingDegrees;</span>
+<span class="fc" id="L47">    }</span>
+
+    /**
+     * Returns remaining hero lives displayed in the HUD ({@code [0, 5]}).
+     *
+     * @return remaining lives
+     */
+    public int getLives() {
+<span class="fc" id="L55">        return lives;</span>
+    }
+
+    /**
+     * Updates remaining hero lives in the HUD projection.
+     *
+     * @param lives remaining lives
+     */
+    public void setLives(int lives) {
+<span class="fc" id="L64">        this.lives = lives;</span>
+<span class="fc" id="L65">    }</span>
+
+    /**
+     * Returns the hero's current grid coordinate displayed in the HUD.
+     *
+     * @return current {@link Position}
+     */
+    public Position getPosition() {
+<span class="fc" id="L73">        return position;</span>
+    }
+
+    /**
+     * Updates the hero's grid coordinate in the HUD projection.
+     *
+     * @param position current {@link Position}
+     */
+    public void setPosition(Position position) {
+<span class="fc" id="L82">        this.position = position;</span>
+<span class="fc" id="L83">    }</span>
+
+    /**
+     * Returns the current turn number shown in the HUD.
+     *
+     * @return turn count
+     */
+    public int getTurn() {
+<span class="fc" id="L91">        return turn;</span>
+    }
+
+    /**
+     * Updates the turn number shown in the HUD.
+     *
+     * @param turn turn count
+     */
+    public void setTurn(int turn) {
+<span class="fc" id="L100">        this.turn = turn;</span>
+<span class="fc" id="L101">    }</span>
+
+    /**
+     * Returns total gems collected so far in the session.
+     *
+     * @return collected gem count
+     */
+    public int getGemsCollected() {
+<span class="fc" id="L109">        return gemsCollected;</span>
+    }
+
+    /**
+     * Updates collected gem count in the HUD projection.
+     *
+     * @param gemsCollected collected gem count
+     */
+    public void setGemsCollected(int gemsCollected) {
+<span class="fc" id="L118">        this.gemsCollected = gemsCollected;</span>
+<span class="fc" id="L119">    }</span>
+
+    /**
+     * Returns the active difficulty level identifier shown in the HUD.
+     *
+     * @return level ID
+     */
+    public String getLevelId() {
+<span class="fc" id="L127">        return levelId;</span>
+    }
+
+    /**
+     * Sets the active difficulty level identifier shown in the HUD.
+     *
+     * @param levelId level ID
+     */
+    public void setLevelId(String levelId) {
+<span class="nc" id="L136">        this.levelId = levelId;</span>
+<span class="nc" id="L137">    }</span>
+
+    /**
+     * Returns the compass bearing in degrees from the hero toward the nearest exit.
+     *
+     * @return exit bearing in degrees
+     */
+    public double getExitBearingDegrees() {
+<span class="fc" id="L145">        return exitBearingDegrees;</span>
+    }
+
+    /**
+     * Sets the compass bearing in degrees toward the nearest exit.
+     *
+     * @param exitBearingDegrees exit bearing in degrees
+     */
+    public void setExitBearingDegrees(double exitBearingDegrees) {
+<span class="fc" id="L154">        this.exitBearingDegrees = exitBearingDegrees;</span>
+<span class="fc" id="L155">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
