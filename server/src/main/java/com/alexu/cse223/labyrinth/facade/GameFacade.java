@@ -137,6 +137,15 @@ public final class GameFacade {
         registry.delete(gameId);
     }
 
+    /**
+     * Returns all available difficulty level identifiers in progression order.
+     *
+     * @return unmodifiable list of registered level IDs
+     */
+    public List<String> listLevels() {
+        return levels.registeredLevels();
+    }
+
     private GameSession requireSession(String gameId) {
         return registry.findById(gameId)
                 .orElseThrow(() -> new NoSuchElementException("Game session not found: " + gameId));

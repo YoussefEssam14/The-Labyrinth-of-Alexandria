@@ -38,4 +38,9 @@ public class MazesController {
         Maze maze = service.getMaze(id);
         return new MazeDto(maze.getWidth(), maze.getHeight(), maze.getCells(), maze.getEntrance(), maze.getExits());
     }
+
+    @GetMapping("/levels")
+    public List<String> listLevels() {
+        return service.listLevels();
+    }
 }
