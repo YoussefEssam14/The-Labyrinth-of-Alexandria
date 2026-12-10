@@ -23,8 +23,8 @@ public final class GameSnapshot {
     private final int turn;
     private final Position heroPosition;
     private final int lives;
-    private final List<Position> enemies;
-    private final List<Position> gems;
+    private final List<Enemy> enemies;
+    private final List<Gem> gems;
     private final Score score;
 
     /**
@@ -41,18 +41,8 @@ public final class GameSnapshot {
         turn = session.getState().getTurn();
         heroPosition = session.getState().getHero().getPosition();
         lives = session.getState().getHero().getLives();
-
-        List<Position> enemyPositions = new ArrayList<>();
-        for (Enemy enemy : session.getState().getEnemies()) {
-            enemyPositions.add(enemy.getPosition());
-        }
-        enemies = List.copyOf(enemyPositions);
-
-        List<Position> gemPositions = new ArrayList<>();
-        for (Gem gem : session.getState().getGems()) {
-            gemPositions.add(gem.getPosition());
-        }
-        gems = List.copyOf(gemPositions);
+        enemies = List.copyOf(session.getState().getEnemies());
+        gems = List.copyOf(session.getState().getGems());
 
         score = (status == GameStatus.IN_PROGRESS) ? null : session.getState().score();
     }
@@ -112,20 +102,20 @@ public final class GameSnapshot {
     }
 
     /**
-     * Returns current grid coordinates of all patrolling enemies.
+     * Returns all patrolling enemies in the current game state.
      *
-     * @return unmodifiable list of enemy {@link Position}s
+     * @return unmodifiable list of {@link Enemy} instances
      */
-    public List<Position> getEnemies() {
+    public List<Enemy> getEnemies() {
         return enemies;
     }
 
     /**
-     * Returns grid coordinates of all active uncollected gems.
+     * Returns all active uncollected gems in the current game state.
      *
-     * @return unmodifiable list of gem {@link Position}s
+     * @return unmodifiable list of {@link Gem} instances
      */
-    public List<Position> getGems() {
+    public List<Gem> getGems() {
         return gems;
     }
 
