@@ -58,16 +58,9 @@ public class GamesController {
      */
     @PostMapping
     public GameStateDto startGame(@RequestBody StartGameRequestDto requestDto) {
-        GameConfig config = new GameConfig();
-        config.setMazeId(requestDto.mazeId());
-        config.setLevelId(requestDto.level());
-        if (requestDto.seed() == null) {
-            config.setSeed(new Random().nextLong());
-        }else {
-            config.setSeed(requestDto.seed());
-        }
+        long seed = requestDto.seed() == null? new Random().nextLong() : requestDto.seed();
+        GameConfig config = new GameConfig(requestDto.mazeId(), requestDto.level(), seed);
         return convertToDto(service.startGame(config));
-        
     }
 
     /**

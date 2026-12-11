@@ -9,22 +9,19 @@ class GameConfigTest {
 
     @Test
     void defaultsMatchSpecSuggestions() {
-        GameConfig config = new GameConfig();
+        GameConfig config = new GameConfig(1, "EASY", 42L);
 
+        assertEquals(1, config.getMazeId());
+        assertEquals("EASY", config.getLevelId());
+        assertEquals(42L, config.getSeed());
         assertEquals(0.15, config.getGemProbability());
         assertEquals(3, config.getMaxGems());
         assertEquals(2, config.getEnemyCount());
     }
 
     @Test
-    void settersStoreValidValuesAndRejectInvalidBounds() {
-        GameConfig config = new GameConfig();
-        config.setMazeId(1);
-        config.setLevelId("MEDIUM");
-        config.setSeed(12345L);
-        config.setGemProbability(0.5);
-        config.setMaxGems(5);
-        config.setEnemyCount(4);
+    void fullConstructorStoresValidValuesAndRejectsInvalidBounds() {
+        GameConfig config = new GameConfig(1, "MEDIUM", 12345L, 0.5, 5, 4);
 
         assertEquals(1, config.getMazeId());
         assertEquals("MEDIUM", config.getLevelId());
@@ -33,9 +30,12 @@ class GameConfigTest {
         assertEquals(5, config.getMaxGems());
         assertEquals(4, config.getEnemyCount());
 
-        assertThrows(IllegalArgumentException.class, () -> config.setGemProbability(-0.1));
-        assertThrows(IllegalArgumentException.class, () -> config.setGemProbability(1.1));
-        assertThrows(IllegalArgumentException.class, () -> config.setMaxGems(-1));
-        assertThrows(IllegalArgumentException.class, () -> config.setEnemyCount(1));
+        assertThrows(IllegalArgumentException.class, () -> new GameConfig(1, null, 1L));
+        assertThrows(IllegalArgumentException.class, () -> new GameConfig(1, "  ", 1L));
+        assertThrows(IllegalArgumentException.class, () -> new GameConfig(1, "EASY", 1L, -0.1, 3, 2));
+        assertThrows(IllegalArgumentException.class, () -> new GameConfig(1, "EASY", 1L, 1.1, 3, 2));
+        assertThrows(IllegalArgumentException.class, () -> new GameConfig(1, "EASY", 1L, Double.NaN, 3, 2));
+        assertThrows(IllegalArgumentException.class, () -> new GameConfig(1, "EASY", 1L, 0.15, -1, 2));
+        assertThrows(IllegalArgumentException.class, () -> new GameConfig(1, "EASY", 1L, 0.15, 3, 1));
     }
 }

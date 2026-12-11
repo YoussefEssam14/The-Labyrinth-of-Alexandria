@@ -256,11 +256,7 @@ class GamesControllerTest {
                 .tile(new Position(5, 2), CellType.WELL)
                 .build();
 
-        GameConfig config = new GameConfig();
-        config.setMazeId(1);
-        config.setLevelId("EASY");
-        config.setSeed(101L);
-        config.setGemProbability(0.0);
+        GameConfig config = new GameConfig(1, "EASY", 101L, 0.0, 3, 2);
 
         GameSession session = new GameSessionBuilder()
                 .config(config)
