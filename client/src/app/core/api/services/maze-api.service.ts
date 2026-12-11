@@ -27,7 +27,7 @@ export class MazeApiService {
    * @brief Retrieves an maze by its ID.
    * @returns Observable emitting an maze data transfer object.
    */
-  getMazeById(id: string): Observable<MazeDto> {
+  getMazeById(id: number): Observable<MazeDto> {
     return this.http.get<MazeDto>(`${this.baseUrl}/${id}`);
   }
 

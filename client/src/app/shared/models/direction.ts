@@ -1,6 +1,1 @@
-export enum Direction {
-  UP = 'UP',
-  DOWN = 'DOWN',
-  LEFT = 'LEFT',
-  RIGHT = 'RIGHT',
-}
+export type Direction = 'UP' | 'DOWN' | 'LEFT' | 'RIGHT';

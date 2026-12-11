@@ -2,7 +2,7 @@
   <button
     type="button"
     class="dpad__btn dpad__btn--up"
-    (click)="emitMove(Direction.UP)"
+    (click)="emitMove('UP')"
     [disabled]="disabled()"
     aria-label="Move Up"
     title="Up (W / ↑)"
@@ -12,7 +12,7 @@
   <button
     type="button"
     class="dpad__btn dpad__btn--left"
-    (click)="emitMove(Direction.LEFT)"
+    (click)="emitMove('LEFT')"
     [disabled]="disabled()"
     aria-label="Move Left"
     title="Left (A / ←)"
@@ -22,7 +22,7 @@
   <button
     type="button"
     class="dpad__btn dpad__btn--down"
-    (click)="emitMove(Direction.DOWN)"
+    (click)="emitMove('DOWN')"
     [disabled]="disabled()"
     aria-label="Move Down"
     title="Down (S / ↓)"
@@ -32,7 +32,7 @@
   <button
     type="button"
     class="dpad__btn dpad__btn--right"
-    (click)="emitMove(Direction.RIGHT)"
+    (click)="emitMove('RIGHT')"
     [disabled]="disabled()"
     aria-label="Move Right"
     title="Right (D / →)"

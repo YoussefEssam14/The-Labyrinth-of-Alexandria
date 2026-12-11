@@ -2,9 +2,10 @@ import { computed, inject, Injectable, signal } from "@angular/core";
 import { Observable, ReplaySubject, finalize } from "rxjs";
 import { GameApiService } from "../api/services/game-api.service";
 import { GameEventBusService } from "../events/game-event-bus.service";
-import { GameStateDto, HudDto, StartGameRequestDto } from "../api/dtos";
+import { GameStateDto, HudDto, MoveRequestDto, StartGameRequestDto } from "../api/dtos";
 import { Direction } from "../../shared/models";
 import { MoveResponseDto } from "../api/dtos/move.response.dto";
+const MAZE_ID_STORAGE_PREFIX = 'labyrinth_maze_id_';
 
 /**
  * @brief Facade service for game state management.
@@ -25,6 +26,9 @@ import { MoveResponseDto } from "../api/dtos/move.response.dto";
 export class GameFacadeService {
     private readonly api = inject(GameApiService);
     private readonly eventBus = inject(GameEventBusService);
+
+    /** Catalogue id of the maze used by the current game (not part of GameStateDto). */
+    readonly mazeId = signal<number | null>(null);
 
     readonly game = signal<GameStateDto | null>(null);
     readonly loading = signal<boolean>(false);
@@ -47,6 +51,7 @@ export class GameFacadeService {
         this.loading.set(true);
         this.game.set(null);
         this.hud.set(null);
+        this.mazeId.set(null);
 
         const started = new ReplaySubject<GameStateDto>(1);
 
@@ -56,6 +61,8 @@ export class GameFacadeService {
                 next: game => {
                     this.game.set(game);
                     this.getHud();
+                    this.mazeId.set(request.mazeId);
+                    this.saveMazeId(game.gameId, request.mazeId);
                     started.next(game);
                     started.complete();
                 },
@@ -103,6 +110,7 @@ export class GameFacadeService {
         this.loading.set(true);
         this.game.set(null);
         this.hud.set(null);
+        this.mazeId.set(null);
 
         const loaded = new ReplaySubject<GameStateDto>(1);
 
@@ -112,6 +120,7 @@ export class GameFacadeService {
             next : game => {
                 this.game.set(game);
                 this.getHud();
+                this.mazeId.set(this.readMazeId(game.gameId));
                 loaded.next(game);
                 loaded.complete();
             },
@@ -131,16 +140,16 @@ export class GameFacadeService {
      * Only executes if a game is active and in progress, and not currently loading.
      * Publishes any events returned from the server to the event bus.
      */
-    move(direction:Direction):void{
+    move(direction: Direction):void{
         const currentGame = this.game();
         if(currentGame == null || !this.canMove())return;
         this.error.set(null);
         this.loading.set(true);
-        this.api.move(currentGame.gameId,{direction})
+        this.api.move(currentGame.gameId, { direction })
         .pipe(finalize(()=>this.loading.set(false)))
         .subscribe({
             next: (response : MoveResponseDto)=>{
-                this.game.set(response.gameState);
+                this.game.set(response.state);
                 this.eventBus.publishMany(response.events);
             },
             error: ()=> this.error.set(`The move was not accepted . Plz try again`)
@@ -163,7 +172,10 @@ export class GameFacadeService {
             .pipe(finalize(()=>this.loading.set(false)))
             .subscribe({
                 next: (game) => {
+                    const mazeId = this.mazeId();
                     this.game.set(game);
+                    this.removeMazeId(currentGame.gameId);
+                    if (mazeId !== null) this.saveMazeId(game.gameId, mazeId);
                     this.getHud();
                 },
                 error: () => {
@@ -192,10 +204,31 @@ export class GameFacadeService {
                 next: () => {
                     this.game.set(null);
                     this.hud.set(null);
+                    this.removeMazeId(currentGame.gameId);
+                    this.mazeId.set(null);
                 },
                 error: () => {
                     this.error.set('Could not delete the game');
                 }
             });
+    }
+
+    private saveMazeId(gameId: string, mazeId: number): void {
+        if (!Number.isInteger(mazeId)) return;
+        try { localStorage.setItem(MAZE_ID_STORAGE_PREFIX + gameId, String(mazeId)); } catch {}
+    }
+
+    private readMazeId(gameId: string): number | null {
+        try {
+            const raw = localStorage.getItem(MAZE_ID_STORAGE_PREFIX + gameId);
+            const id = raw == null ? NaN : Number(raw);
+            return Number.isInteger(id) ? id : null;
+        } catch {
+            return null;
+        }
+    }
+
+    private removeMazeId(gameId: string): void {
+        try { localStorage.removeItem(MAZE_ID_STORAGE_PREFIX + gameId); } catch {}
     }
 }

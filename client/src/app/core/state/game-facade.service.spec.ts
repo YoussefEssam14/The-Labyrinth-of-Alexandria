@@ -60,7 +60,7 @@ describe('GameFacadeService', () => {
             startGame: vi.fn().mockReturnValue(of(game)),
             getGame: vi.fn().mockReturnValue(of(game)),
             move: vi.fn().mockReturnValue(
-                of({ gameState: game, events: [] } as MoveResponseDto),
+                of({ state: game, events: [] } as MoveResponseDto),
             ),
             getHud: vi.fn().mockReturnValue(of(hud)),
             restart: vi.fn().mockReturnValue(of(game)),
@@ -245,7 +245,7 @@ describe('GameFacadeService', () => {
             const updatedGame = createGame();
             const events = [{ type: 'GEM_COLLECTED' }];
             const response = {
-                gameState: updatedGame,
+                state: updatedGame,
                 events,
             } as unknown as MoveResponseDto;
             const direction = 'RIGHT' as Direction;

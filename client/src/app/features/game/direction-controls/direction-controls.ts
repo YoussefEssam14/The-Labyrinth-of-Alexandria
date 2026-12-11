@@ -4,18 +4,18 @@ import { AudioService } from '../../../core/audio/audio.service';
 import { Direction } from '../../../shared/models';
 
 const KEY_TO_DIRECTION: Record<string, Direction> = {
-  ArrowUp: Direction.UP,
-  ArrowDown: Direction.DOWN,
-  ArrowLeft: Direction.LEFT,
-  ArrowRight: Direction.RIGHT,
-  w: Direction.UP,
-  W: Direction.UP,
-  s: Direction.DOWN,
-  S: Direction.DOWN,
-  a: Direction.LEFT,
-  A: Direction.LEFT,
-  d: Direction.RIGHT,
-  D: Direction.RIGHT,
+  ArrowUp: 'UP',
+  ArrowDown: 'DOWN',
+  ArrowLeft: 'LEFT',
+  ArrowRight: 'RIGHT',
+  w: 'UP',
+  W: 'UP',
+  s: 'DOWN',
+  S: 'DOWN',
+  a: 'LEFT',
+  A: 'LEFT',
+  d: 'RIGHT',
+  D: 'RIGHT',
 };
 
 const EDITABLE_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
@@ -37,8 +37,6 @@ export class DirectionControls {
   // --- Inputs & outputs (contract) ------------------------------------------
   readonly disabled = input(false);
   readonly move = output<Direction>();
-
-  protected readonly Direction = Direction;
 
   @HostListener('window:keydown', ['$event'])
   protected onKeyDown(event: KeyboardEvent): void {
