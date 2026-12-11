@@ -1,14 +1,15 @@
 package com.alexu.cse223.labyrinth.domain.events;
 
+import com.alexu.cse223.labyrinth.domain.model.Hero;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 
-public class HudSnapshot {
-    private int lives;
-    private Position position;
-    private int turn;
-    private int gemsCollected;
-    private String levelId;
-    private double exitBearingDegrees;
+public final class HudSnapshot {
+    private final int lives;
+    private final Position position;
+    private final int turn;
+    private final int gemsCollected;
+    private final String levelId;
+    private final double exitBearingDegrees;
 
     /**
      * Creates a turn-{@code 0} HUD snapshot with {@code 0} gems collected.
@@ -47,21 +48,12 @@ public class HudSnapshot {
     }
 
     /**
-     * Returns remaining hero lives displayed in the HUD ({@code [0, 5]}).
+     * Returns remaining hero lives displayed in the HUD (0, {@link Hero#MAX_LIVES}).
      *
      * @return remaining lives
      */
     public int getLives() {
         return lives;
-    }
-
-    /**
-     * Updates remaining hero lives in the HUD projection.
-     *
-     * @param lives remaining lives
-     */
-    public void setLives(int lives) {
-        this.lives = lives;
     }
 
     /**
@@ -74,30 +66,12 @@ public class HudSnapshot {
     }
 
     /**
-     * Updates the hero's grid coordinate in the HUD projection.
-     *
-     * @param position current {@link Position}
-     */
-    public void setPosition(Position position) {
-        this.position = position;
-    }
-
-    /**
      * Returns the current turn number shown in the HUD.
      *
      * @return turn count
      */
     public int getTurn() {
         return turn;
-    }
-
-    /**
-     * Updates the turn number shown in the HUD.
-     *
-     * @param turn turn count
-     */
-    public void setTurn(int turn) {
-        this.turn = turn;
     }
 
     /**
@@ -110,15 +84,6 @@ public class HudSnapshot {
     }
 
     /**
-     * Updates collected gem count in the HUD projection.
-     *
-     * @param gemsCollected collected gem count
-     */
-    public void setGemsCollected(int gemsCollected) {
-        this.gemsCollected = gemsCollected;
-    }
-
-    /**
      * Returns the active difficulty level identifier shown in the HUD.
      *
      * @return level ID
@@ -128,29 +93,11 @@ public class HudSnapshot {
     }
 
     /**
-     * Sets the active difficulty level identifier shown in the HUD.
-     *
-     * @param levelId level ID
-     */
-    public void setLevelId(String levelId) {
-        this.levelId = levelId;
-    }
-
-    /**
      * Returns the compass bearing in degrees from the hero toward the nearest exit.
      *
      * @return exit bearing in degrees
      */
     public double getExitBearingDegrees() {
         return exitBearingDegrees;
-    }
-
-    /**
-     * Sets the compass bearing in degrees toward the nearest exit.
-     *
-     * @param exitBearingDegrees exit bearing in degrees
-     */
-    public void setExitBearingDegrees(double exitBearingDegrees) {
-        this.exitBearingDegrees = exitBearingDegrees;
     }
 }
