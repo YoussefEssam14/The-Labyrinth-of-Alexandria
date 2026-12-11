@@ -13,23 +13,32 @@ import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 
 public class ShortestPathChaseStrategy implements EnemyMovementStrategy {
+    private final RandomWalkStrategy fallback;
+
+    public ShortestPathChaseStrategy() {
+        this(new RandomWalkStrategy());
+    }
+
+    public ShortestPathChaseStrategy(RandomWalkStrategy fallback) {
+        this.fallback = fallback;
+    }
 
     /**
      * Computes the next step along a shortest path from the enemy to the hero using BFS (HARD level).
      * Never enters walls, wells, loopholes, or cells occupied by another enemy. If the hero is
-     * already at the enemy's position or unreachable, returns the enemy's current position.
+     * already at the enemy's position or unreachable, delegates to the fallback strategy.
      *
      * @param enemy  enemy to move
      * @param state  current game state
-     * @param random random source (unused by deterministic BFS)
-     * @return first {@link Position} on a shortest legal path toward the hero, or current position if unreachable
+     * @param random random source passed to the fallback strategy when needed
+     * @return first {@link Position} on a shortest legal path toward the hero, or the fallback strategy's position if unreachable
      */
     @Override
     public Position nextPosition(Enemy enemy, GameState state, RandomSource random) {
         Position start = enemy.getPosition();
         Position target = state.getHero().getPosition();
         if (start.equals(target)) {
-            return start;
+            return fallback.nextPosition(enemy, state, random);
         }
 
         Maze maze = state.getMaze();
@@ -57,7 +66,7 @@ public class ShortestPathChaseStrategy implements EnemyMovementStrategy {
         }
 
         if (!parent.containsKey(target)) {
-            return start;
+            return fallback.nextPosition(enemy, state, random);
         }
 
         Position step = target;
