@@ -163,7 +163,6 @@ class GameFacadeTest {
 
     private static GameConfig defaultConfig(int mazeId, String levelId) {
         GameConfig config = new GameConfig();
-        config.setPlayerName("Tester");
         config.setMazeId(mazeId);
         config.setLevelId(levelId);
         config.setSeed(42L);

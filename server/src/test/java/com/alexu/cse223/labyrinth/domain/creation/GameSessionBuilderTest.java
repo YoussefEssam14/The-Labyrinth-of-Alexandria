@@ -34,7 +34,6 @@ class GameSessionBuilderTest {
 
     private GameConfig validConfig() {
         GameConfig config = new GameConfig();
-        config.setPlayerName("Player1");
         config.setMazeId(1);
         config.setLevelId("EASY");
         config.setSeed(7L);

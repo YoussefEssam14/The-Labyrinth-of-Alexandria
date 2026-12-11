@@ -66,7 +66,7 @@ class GamesControllerTest {
 
     @Test
     void startGameCreatesSessionWithExplicitAndDefaultOptions() throws Exception {
-        String id1 = startTrackedGame("{\"playerName\":\"Aria\",\"mazeId\":1,\"level\":\"EASY\",\"seed\":42}");
+        String id1 = startTrackedGame("{\"mazeId\":1,\"level\":\"EASY\",\"seed\":42}");
 
         mockMvc.perform(get("/api/games/" + id1))
                 .andExpect(status().isOk())
@@ -79,21 +79,21 @@ class GamesControllerTest {
                 .andExpect(jsonPath("$.hud.lives").value(3))
                 .andExpect(jsonPath("$.score").isEmpty());
 
-        // Nullable playerName and seed should also succeed.
-        startTrackedGame("{\"playerName\":null,\"mazeId\":2,\"level\":\"MEDIUM\",\"seed\":null}");
+        // Nullable seed should also succeed.
+        startTrackedGame("{\"mazeId\":2,\"level\":\"MEDIUM\",\"seed\":null}");
     }
 
     @Test
     void startGameHandlesMissingMazeInvalidLevelAndMalformedJson() throws Exception {
         mockMvc.perform(post("/api/games")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"playerName\":\"Aria\",\"mazeId\":999,\"level\":\"EASY\",\"seed\":1}"))
+                        .content("{\"mazeId\":999,\"level\":\"EASY\",\"seed\":1}"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
 
         mockMvc.perform(post("/api/games")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"playerName\":\"Aria\",\"mazeId\":1,\"level\":\"IMPOSSIBLE\",\"seed\":1}"))
+                        .content("{\"mazeId\":1,\"level\":\"IMPOSSIBLE\",\"seed\":1}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
 
@@ -106,7 +106,7 @@ class GamesControllerTest {
 
     @Test
     void getGameAndHudReturnStateAnd404WhenMissing() throws Exception {
-        String id = startTrackedGame("{\"playerName\":\"Aria\",\"mazeId\":1,\"level\":\"EASY\",\"seed\":7}");
+        String id = startTrackedGame("{\"mazeId\":1,\"level\":\"EASY\",\"seed\":7}");
 
         mockMvc.perform(get("/api/games/" + id + "/hud"))
                 .andExpect(status().isOk())
@@ -126,7 +126,7 @@ class GamesControllerTest {
 
     @Test
     void moveHandlesValidMoveWall400AndMissing404() throws Exception {
-        String id = startTrackedGame("{\"playerName\":\"Aria\",\"mazeId\":1,\"level\":\"EASY\",\"seed\":9}");
+        String id = startTrackedGame("{\"mazeId\":1,\"level\":\"EASY\",\"seed\":9}");
 
         mockMvc.perform(post("/api/games/" + id + "/moves")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -203,7 +203,7 @@ class GamesControllerTest {
 
     @Test
     void restartAndDeleteManageSessionLifecycle() throws Exception {
-        String originalId = startTrackedGame("{\"playerName\":\"Aria\",\"mazeId\":1,\"level\":\"HARD\",\"seed\":5}");
+        String originalId = startTrackedGame("{\"mazeId\":1,\"level\":\"HARD\",\"seed\":5}");
 
         MvcResult restartResult = mockMvc.perform(post("/api/games/" + originalId + "/restart"))
                 .andExpect(status().isOk())
@@ -257,7 +257,6 @@ class GamesControllerTest {
                 .build();
 
         GameConfig config = new GameConfig();
-        config.setPlayerName("Tester");
         config.setMazeId(1);
         config.setLevelId("EASY");
         config.setSeed(101L);
