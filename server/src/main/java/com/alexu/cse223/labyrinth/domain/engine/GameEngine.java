@@ -6,7 +6,6 @@ import java.util.Objects;
 
 import com.alexu.cse223.labyrinth.domain.events.GameEndedEvent;
 import com.alexu.cse223.labyrinth.domain.events.GameEvent;
-import com.alexu.cse223.labyrinth.domain.events.GameEventPublisher;
 import com.alexu.cse223.labyrinth.domain.events.GemCollectedEvent;
 import com.alexu.cse223.labyrinth.domain.events.HeroMovedEvent;
 import com.alexu.cse223.labyrinth.domain.events.LifeLossCause;
@@ -29,7 +28,6 @@ import com.alexu.cse223.labyrinth.domain.strategy.EnemyMovementStrategy;
 public class GameEngine {
     private final EnemyMovementStrategy strategy;
     private final GemSpawner spawner;
-    private final GameEventPublisher publisher;
     private final RandomSource random;
 
     /**
@@ -38,18 +36,12 @@ public class GameEngine {
      *
      * @param strategy  non-null {@link EnemyMovementStrategy} governing enemy movement
      * @param spawner   non-null {@link GemSpawner} controlling probabilistic gem spawns
-     * @param publisher non-null {@link GameEventPublisher} associated with the engine
      * @param random    non-null {@link RandomSource} supplying deterministic or pseudorandom rolls
      * @throws NullPointerException if any argument is {@code null}
      */
-    public GameEngine(
-            EnemyMovementStrategy strategy,
-            GemSpawner spawner,
-            GameEventPublisher publisher,
-            RandomSource random) {
+    public GameEngine(EnemyMovementStrategy strategy, GemSpawner spawner, RandomSource random) {
         this.strategy = Objects.requireNonNull(strategy, "strategy must not be null");
         this.spawner = Objects.requireNonNull(spawner, "spawner must not be null");
-        this.publisher = Objects.requireNonNull(publisher, "publisher must not be null");
         this.random = Objects.requireNonNull(random, "random must not be null");
     }
 

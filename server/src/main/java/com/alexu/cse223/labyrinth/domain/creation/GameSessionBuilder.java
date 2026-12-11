@@ -101,7 +101,7 @@ public class GameSessionBuilder {
         publisher.subscribe(hud);
         publisher.subscribe(new GameEventLog());
 
-        GameEngine engine = new GameEngine(strategy, spawner, publisher, random);
+        GameEngine engine = new GameEngine(strategy, spawner, random);
         String id = UUID.randomUUID().toString();
 
         return new GameSession(id, config, state, engine, publisher, hud);
