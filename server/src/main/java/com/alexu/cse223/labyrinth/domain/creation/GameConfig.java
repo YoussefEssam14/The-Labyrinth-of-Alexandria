@@ -1,7 +1,6 @@
 package com.alexu.cse223.labyrinth.domain.creation;
 
 public class GameConfig {
-    private String playerName;
     private int mazeId;
     private String levelId;
     private long seed;
@@ -9,23 +8,6 @@ public class GameConfig {
     private int maxGems = 3;
     private int enemyCount = 2;
 
-    /**
-     * Returns the display name of the player starting the session.
-     *
-     * @return player name
-     */
-    public String getPlayerName() {
-        return playerName;
-    }
-
-    /**
-     * Sets the display name of the player starting the session.
-     *
-     * @param playerName player name
-     */
-    public void setPlayerName(String playerName) {
-        this.playerName = playerName;
-    }
 
     /**
      * Returns the catalogue identifier of the selected maze.

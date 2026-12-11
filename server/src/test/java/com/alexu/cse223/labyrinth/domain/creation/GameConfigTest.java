@@ -19,7 +19,6 @@ class GameConfigTest {
     @Test
     void settersStoreValidValuesAndRejectInvalidBounds() {
         GameConfig config = new GameConfig();
-        config.setPlayerName("Eslam");
         config.setMazeId(1);
         config.setLevelId("MEDIUM");
         config.setSeed(12345L);
@@ -27,7 +26,6 @@ class GameConfigTest {
         config.setMaxGems(5);
         config.setEnemyCount(4);
 
-        assertEquals("Eslam", config.getPlayerName());
         assertEquals(1, config.getMazeId());
         assertEquals("MEDIUM", config.getLevelId());
         assertEquals(12345L, config.getSeed());

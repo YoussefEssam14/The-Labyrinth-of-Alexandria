@@ -23,7 +23,6 @@ import com.alexu.cse223.labyrinth.domain.creation.CellContentFactory;
 import com.alexu.cse223.labyrinth.domain.creation.MazeBuilder;
 import com.alexu.cse223.labyrinth.domain.events.GameEndedEvent;
 import com.alexu.cse223.labyrinth.domain.events.GameEvent;
-import com.alexu.cse223.labyrinth.domain.events.GameEventPublisher;
 import com.alexu.cse223.labyrinth.domain.events.GemCollectedEvent;
 import com.alexu.cse223.labyrinth.domain.events.HeroMovedEvent;
 import com.alexu.cse223.labyrinth.domain.events.LifeLostEvent;
@@ -52,28 +51,24 @@ class GameEngineTest {
     private RandomSource random;
 
     private CellContentFactory factory;
-    private GameEventPublisher publisher;
     private GemSpawner noSpawnSpawner;
     private GameEngine engine;
 
     @BeforeEach
     void setUp() {
         factory = new CellContentFactory();
-        publisher = new GameEventPublisher();
         noSpawnSpawner = new GemSpawner(0.0, 3, factory);
-        engine = new GameEngine(strategy, noSpawnSpawner, publisher, random);
+        engine = new GameEngine(strategy, noSpawnSpawner, random);
     }
 
     @Test
     void constructorRejectsNullArguments() {
         assertThrows(NullPointerException.class,
-                () -> new GameEngine(null, noSpawnSpawner, publisher, random));
+                () -> new GameEngine(null, noSpawnSpawner, random));
         assertThrows(NullPointerException.class,
-                () -> new GameEngine(strategy, null, publisher, random));
+                () -> new GameEngine(strategy, null, random));
         assertThrows(NullPointerException.class,
-                () -> new GameEngine(strategy, noSpawnSpawner, null, random));
-        assertThrows(NullPointerException.class,
-                () -> new GameEngine(strategy, noSpawnSpawner, publisher, null));
+                () -> new GameEngine(strategy, noSpawnSpawner, null));
     }
 
     @Test
@@ -137,7 +132,7 @@ class GameEngineTest {
         when(random.nextInt(anyInt())).thenReturn(0);
 
         GemSpawner alwaysSpawn = new GemSpawner(1.0, 2, factory);
-        GameEngine spawningEngine = new GameEngine(strategy, alwaysSpawn, publisher, random);
+        GameEngine spawningEngine = new GameEngine(strategy, alwaysSpawn, random);
 
         List<GameEvent> events = spawningEngine.playTurn(GAME_ID, state, Direction.RIGHT);
 

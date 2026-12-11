@@ -8,11 +8,11 @@ public class Maze {
     public static final int MIN_DIMENSION = 8;
     public static final int MAX_DIMENSION = 40;
 
-    private int width;
-    private int height;
-    private Cell[][] cells;
-    private Position entrance;
-    private List<Position> exits;
+    private final int width;
+    private final int height;
+    private final Cell[][] cells;
+    private final Position entrance;
+    private final List<Position> exits;
 
     public Maze(int width, int height, Cell[][] cells, Position entrance, List<Position> exits) {
         if (width < 8 || width > 40 || height < 8 || height > 40) {

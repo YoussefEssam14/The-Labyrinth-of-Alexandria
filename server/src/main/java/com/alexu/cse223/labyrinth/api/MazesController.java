@@ -52,7 +52,7 @@ public class MazesController {
      * @param id unique numeric maze identifier
      * @return full {@link MazeDto} layout
      */
-    @GetMapping({"/maze/{id}", "/mazes/{id}"}) // allow both until we decide on one
+    @GetMapping("/mazes/{id}")
     public MazeDto getMaze(@PathVariable int id) {
         Maze maze = service.getMaze(id);
         return new MazeDto(maze.getWidth(), maze.getHeight(), maze.getCells(), maze.getEntrance(), maze.getExits());

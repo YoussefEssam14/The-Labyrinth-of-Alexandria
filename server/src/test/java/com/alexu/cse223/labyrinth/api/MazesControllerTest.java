@@ -46,7 +46,7 @@ class MazesControllerTest {
     }
 
     @Test
-    void getMazeReturnsFullLayoutForBothRoutes() throws Exception {
+    void getMazeReturnsFullLayout() throws Exception {
         mockMvc.perform(get("/api/mazes/1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.width").value(12))
@@ -57,7 +57,7 @@ class MazesControllerTest {
                 .andExpect(jsonPath("$.exits[0].x").value(10))
                 .andExpect(jsonPath("$.exits[0].y").value(10));
 
-        mockMvc.perform(get("/api/maze/2"))
+        mockMvc.perform(get("/api/mazes/2"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.width").value(14))
                 .andExpect(jsonPath("$.height").value(12))

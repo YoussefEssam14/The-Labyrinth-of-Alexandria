@@ -1,8 +1,6 @@
 package com.alexu.cse223.labyrinth.domain.model;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -16,7 +14,6 @@ class HeroTest {
         assertEquals(entrance, hero.getPosition());
         assertEquals(3, hero.getLives());
         assertEquals(0, hero.getGemsCollected());
-        assertFalse(hero.isArrivedByLoophole());
     }
 
     @Test
@@ -42,17 +39,14 @@ class HeroTest {
     }
 
     @Test
-    void loseLifeDecrementsRespawnsAtEntranceClearsLoopholeFlagAndClampsAtZero() {
+    void loseLifeDecrementsRespawnsAtEntranceAndClampsAtZero() {
         Position entrance = new Position(1, 1);
         Hero hero = new Hero(entrance);
         hero.moveTo(new Position(4, 4));
-        hero.setArrivedByLoophole(true);
-        assertTrue(hero.isArrivedByLoophole());
 
         hero.loseLife(entrance);
         assertEquals(2, hero.getLives());
         assertEquals(entrance, hero.getPosition());
-        assertFalse(hero.isArrivedByLoophole());
 
         hero.loseLife(entrance); // 1
         hero.loseLife(entrance); // 0

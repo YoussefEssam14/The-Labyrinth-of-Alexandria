@@ -53,15 +53,12 @@ public class GamesController {
     /**
      * Starts a new game session from the supplied configuration payload.
      *
-     * @param requestDto request payload specifying player name, maze ID, difficulty level, and optional seed
+     * @param requestDto request payload specifying maze ID, difficulty level, and optional seed
      * @return initial {@link GameStateDto} of the created session
      */
     @PostMapping
     public GameStateDto startGame(@RequestBody StartGameRequestDto requestDto) {
         GameConfig config = new GameConfig();
-        if (requestDto.playerName() != null){
-            config.setPlayerName(requestDto.playerName());
-        }
         config.setMazeId(requestDto.mazeId());
         config.setLevelId(requestDto.level());
         if (requestDto.seed() == null) {

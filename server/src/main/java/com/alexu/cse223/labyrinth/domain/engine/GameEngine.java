@@ -3,10 +3,10 @@ package com.alexu.cse223.labyrinth.domain.engine;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import com.alexu.cse223.labyrinth.domain.events.GameEndedEvent;
 import com.alexu.cse223.labyrinth.domain.events.GameEvent;
-import com.alexu.cse223.labyrinth.domain.events.GameEventPublisher;
 import com.alexu.cse223.labyrinth.domain.events.GemCollectedEvent;
 import com.alexu.cse223.labyrinth.domain.events.HeroMovedEvent;
 import com.alexu.cse223.labyrinth.domain.events.LifeLossCause;
@@ -29,7 +29,6 @@ import com.alexu.cse223.labyrinth.domain.strategy.EnemyMovementStrategy;
 public class GameEngine {
     private final EnemyMovementStrategy strategy;
     private final GemSpawner spawner;
-    private final GameEventPublisher publisher;
     private final RandomSource random;
 
     /**
@@ -38,18 +37,12 @@ public class GameEngine {
      *
      * @param strategy  non-null {@link EnemyMovementStrategy} governing enemy movement
      * @param spawner   non-null {@link GemSpawner} controlling probabilistic gem spawns
-     * @param publisher non-null {@link GameEventPublisher} associated with the engine
      * @param random    non-null {@link RandomSource} supplying deterministic or pseudorandom rolls
      * @throws NullPointerException if any argument is {@code null}
      */
-    public GameEngine(
-            EnemyMovementStrategy strategy,
-            GemSpawner spawner,
-            GameEventPublisher publisher,
-            RandomSource random) {
+    public GameEngine(EnemyMovementStrategy strategy, GemSpawner spawner, RandomSource random) {
         this.strategy = Objects.requireNonNull(strategy, "strategy must not be null");
         this.spawner = Objects.requireNonNull(spawner, "spawner must not be null");
-        this.publisher = Objects.requireNonNull(publisher, "publisher must not be null");
         this.random = Objects.requireNonNull(random, "random must not be null");
     }
 
@@ -126,14 +119,12 @@ public class GameEngine {
                         gameId, state.getTurn(), initialPosition, teleportingPosition));
                 break;
             default:
-                for (Gem gem : state.getGems()) {
-                    if (gem.getPosition().equals(initialPosition)) {
-                        state.getGems().remove(gem);
+                Optional<Gem> gem = state.gemAt(initialPosition);
+                if (!gem.isEmpty()) {
+                    state.getGems().remove(gem.get());
                         state.getHero().collectGem();
                         turnEvents.add(new GemCollectedEvent(
                                 gameId, state.getTurn(), initialPosition, state.getHero().getLives()));
-                        break;
-                    }
                 }
                 solveCollisions(gameId, state, turnEvents);
                 break;
@@ -147,16 +138,13 @@ public class GameEngine {
     }
 
     private void solveCollisions(String gameId, GameState state, List<GameEvent> turnEvents) {
-        for (Enemy enemy : state.getEnemies()) {
-            if (enemy.getPosition().equals(state.getHero().getPosition())) {
-                state.getHero().loseLife(state.getMaze().getEntrance());
-                turnEvents.add(new LifeLostEvent(
-                        gameId, state.getTurn(), LifeLossCause.ENEMY_CONTACT, state.getHero().getLives()));
-                if (state.getHero().getLives() <= 0) {
-                    state.setStatus(GameStatus.LOST);
-                    turnEvents.add(new GameEndedEvent(gameId, state.getTurn(), GameStatus.LOST, state.score()));
-                }
-                break;
+        if (!state.enemyAt(state.getHero().getPosition()).isEmpty()) {
+            state.getHero().loseLife(state.getMaze().getEntrance());
+            turnEvents.add(new LifeLostEvent(
+                    gameId, state.getTurn(), LifeLossCause.ENEMY_CONTACT, state.getHero().getLives()));
+            if (state.getHero().getLives() <= 0) {
+                state.setStatus(GameStatus.LOST);
+                turnEvents.add(new GameEndedEvent(gameId, state.getTurn(), GameStatus.LOST, state.score()));
             }
         }
     }

@@ -10,6 +10,21 @@ public class HudProjector implements GameObserver {
     private final HudSnapshot snapshot;
 
     /**
+     * Creates a HUD projector for the given maze and initializes the starting HUD snapshot,
+     * including the initial bearing toward the nearest exit.
+     *
+     * @param maze            the maze layout used to locate exits and compute bearings
+     * @param initialLives    the hero's starting number of lives
+     * @param initialPosition the hero's starting position in the maze
+     * @param levelId         the identifier of the active difficulty level
+     * @throws NullPointerException if {@code maze} is {@code null}
+     */
+    public HudProjector(Maze maze, int initialLives, Position initialPosition, String levelId) {
+        this.maze = Objects.requireNonNull(maze, "maze must not be null");
+        this.snapshot = new HudSnapshot(initialLives, initialPosition, levelId, bearingToNearestExit(initialPosition));
+    }
+
+    /**
      * Creates a projector that updates {@code snapshot} in place from incoming events,
      * using {@code maze} for entrance respawns and nearest-exit bearings.
      * Assumes {@code maze} has a valid entrance and at least one exit.

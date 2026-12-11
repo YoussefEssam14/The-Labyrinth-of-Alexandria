@@ -37,7 +37,6 @@ class GameRegistryTest {
                 .tile(new Position(7, 7), CellType.EXIT)
                 .build();
         GameConfig config = new GameConfig();
-        config.setPlayerName("Player1");
         config.setMazeId(1);
         config.setLevelId("EASY");
         config.setSeed(1L);

@@ -7,17 +7,15 @@ public class Hero {
     private Position position;
     private int lives;
     private int gemsCollected;
-    private boolean arrivedByLoophole;
 
     public Hero(Position entrance) {
         this.position = entrance;
         this.lives = INITIAL_LIVES;
         this.gemsCollected = 0;
-        this.arrivedByLoophole = false;
     }
 
     /**
-     * Decrements lives (clamped at 0), respawns the hero at {@code entrance}, and clears {@code arrivedByLoophole}.
+     * Decrements lives (clamped at 0) and respawns the hero at {@code entrance}
      *
      * @param entrance maze entrance {@link Position} to respawn at
      */
@@ -26,7 +24,6 @@ public class Hero {
             lives--;
         }
         this.position = entrance;
-        this.arrivedByLoophole = false;
     }
 
     /**
@@ -73,24 +70,5 @@ public class Hero {
      */
     public int getGemsCollected() {
         return gemsCollected;
-    }
-
-    /**
-     * Indicates whether the hero arrived at the current cell via loophole teleportation,
-     * preventing immediate re-triggering of the paired loophole.
-     *
-     * @return {@code true} if arrived via loophole on this turn
-     */
-    public boolean isArrivedByLoophole() {
-        return arrivedByLoophole;
-    }
-
-    /**
-     * Sets whether the hero arrived at the current cell via loophole teleportation.
-     *
-     * @param arrivedByLoophole {@code true} after teleporting, {@code false} otherwise
-     */
-    public void setArrivedByLoophole(boolean arrivedByLoophole) {
-        this.arrivedByLoophole = arrivedByLoophole;
     }
 }
