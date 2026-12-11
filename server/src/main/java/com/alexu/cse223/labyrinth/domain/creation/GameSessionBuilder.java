@@ -12,7 +12,6 @@ import com.alexu.cse223.labyrinth.domain.engine.SeededRandomSource;
 import com.alexu.cse223.labyrinth.domain.events.GameEventLog;
 import com.alexu.cse223.labyrinth.domain.events.GameEventPublisher;
 import com.alexu.cse223.labyrinth.domain.events.HudProjector;
-import com.alexu.cse223.labyrinth.domain.events.HudSnapshot;
 import com.alexu.cse223.labyrinth.domain.model.Enemy;
 import com.alexu.cse223.labyrinth.domain.model.GameState;
 import com.alexu.cse223.labyrinth.domain.model.Hero;
@@ -91,13 +90,7 @@ public class GameSessionBuilder {
         GemSpawner spawner = new GemSpawner(config.getGemProbability(), config.getMaxGems(), factory);
         GameEventPublisher publisher = new GameEventPublisher();
 
-        HudSnapshot initialHud = new HudSnapshot(
-                hero.getLives(),
-                hero.getPosition(),
-                config.getLevelId(),
-                0.0);
-
-        HudProjector hud = new HudProjector(maze, initialHud);
+        HudProjector hud = new HudProjector(maze, hero.getLives(), hero.getPosition(), config.getLevelId());
         publisher.subscribe(hud);
         publisher.subscribe(new GameEventLog());
 
