@@ -1,0 +1,42 @@
+<div class="dpad" role="group" aria-label="Movement controls">
+  <button
+    type="button"
+    class="dpad__btn dpad__btn--up"
+    (click)="emitMove(Direction.UP)"
+    [disabled]="disabled()"
+    aria-label="Move Up"
+    title="Up (W / ↑)"
+  >
+    ▲
+  </button>
+  <button
+    type="button"
+    class="dpad__btn dpad__btn--left"
+    (click)="emitMove(Direction.LEFT)"
+    [disabled]="disabled()"
+    aria-label="Move Left"
+    title="Left (A / ←)"
+  >
+    ◀
+  </button>
+  <button
+    type="button"
+    class="dpad__btn dpad__btn--down"
+    (click)="emitMove(Direction.DOWN)"
+    [disabled]="disabled()"
+    aria-label="Move Down"
+    title="Down (S / ↓)"
+  >
+    ▼
+  </button>
+  <button
+    type="button"
+    class="dpad__btn dpad__btn--right"
+    (click)="emitMove(Direction.RIGHT)"
+    [disabled]="disabled()"
+    aria-label="Move Right"
+    title="Right (D / →)"
+  >
+    ▶
+  </button>
+</div>

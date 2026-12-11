@@ -1,0 +1,147 @@
+:host {
+  display: block;
+}
+
+.hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.85rem 1.25rem;
+  background: rgba(18, 15, 12, 0.92);
+  border: 1px solid rgba(212, 175, 55, 0.38);
+  border-radius: 10px;
+  color: #f3ead8;
+  font-family: 'Cinzel', Georgia, serif;
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.hud--damage {
+  background: rgba(140, 24, 24, 0.85);
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.7);
+}
+
+.hud--gem {
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.65);
+}
+
+.hud--portal {
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.65);
+}
+
+.hud__group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.hud__label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #b8a98a;
+}
+
+.hud__value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.hud__value--gem {
+  color: #fbbf24;
+}
+
+.hud__gem-icon {
+  width: 24px;
+  height: 24px;
+  display: inline-block;
+  background-repeat: no-repeat;
+}
+
+.hud__hearts {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.hud__heart {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  opacity: 0.65;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.hud__heart--filled {
+  opacity: 1;
+}
+
+.hud__badge {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(212, 175, 55, 0.18);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  color: #facc15;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.hud__sound-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.hud__sound-btn {
+  width: 30px;
+  height: 30px;
+  padding: 2px;
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+}
+
+.hud__sound-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.hud__sfx-btn {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  border-radius: 6px;
+  background: rgba(212, 175, 55, 0.15);
+  color: #facc15;
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hud__sfx-btn--off {
+  background: transparent;
+  color: #b8a98a;
+}
+
+.hud__compass-group {
+  margin-left: auto;
+  align-items: center;
+}
+
+.hud__compass {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid rgba(212, 175, 55, 0.5);
+  background-repeat: no-repeat;
+}

@@ -1,0 +1,56 @@
+:host {
+  display: block;
+}
+
+.dpad {
+  display: grid;
+  grid-template-areas:
+    '. up .'
+    'left down right';
+  gap: 0.45rem;
+}
+
+.dpad__btn {
+  width: 50px;
+  height: 50px;
+  border-radius: 8px;
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  background: rgba(24, 19, 14, 0.9);
+  color: #f3ead8;
+  font-size: 1rem;
+  cursor: pointer;
+  transition:
+    transform 0.1s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.dpad__btn:hover:not(:disabled) {
+  border-color: #facc15;
+  background: rgba(212, 175, 55, 0.18);
+}
+
+.dpad__btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.dpad__btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.dpad__btn--up {
+  grid-area: up;
+}
+
+.dpad__btn--left {
+  grid-area: left;
+}
+
+.dpad__btn--down {
+  grid-area: down;
+}
+
+.dpad__btn--right {
+  grid-area: right;
+}
