@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WebConfig.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">The Labyrinth of Alexandria - Server</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.config</a> &gt; <span class="el_source">WebConfig.java</span></div><h1>WebConfig.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.config;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.core.io.support.ResourcePatternResolver;
+import org.springframework.util.StringUtils;
+import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+import com.alexu.cse223.labyrinth.adapter.JsonMazeAdapter;
+import com.alexu.cse223.labyrinth.adapter.LegacyTextMazeAdapter;
+import com.alexu.cse223.labyrinth.domain.strategy.LevelRegistry;
+import com.alexu.cse223.labyrinth.facade.GameFacade;
+import com.alexu.cse223.labyrinth.repository.GameRegistry;
+
+/**
+ * Spring Web and application wiring configuration: enables CORS for the Angular client and
+ * exposes {@link GameRegistry}, {@link LevelRegistry}, and {@link GameFacade} beans populated
+ * with classpath maze definitions.
+ */
+@Configuration
+<span class="fc" id="L31">public class WebConfig implements WebMvcConfigurer {</span>
+    private static final String API_PATH_PATTERN = &quot;/api/**&quot;;
+    private static final String FRONTEND_ORIGIN = &quot;http://localhost:4200&quot;;
+    private static final String JSON_MAZES_PATTERN = &quot;classpath*:mazes/*.json&quot;;
+    private static final String TXT_MAZES_PATTERN = &quot;classpath*:mazes/*.txt&quot;;
+
+    /**
+     * Configures Cross-Origin Resource Sharing (CORS) for REST endpoints under {@code /api/**}.
+     *
+     * @param registry Spring {@link CorsRegistry} to configure
+     */
+    @Override
+    public void addCorsMappings(CorsRegistry registry) {
+<span class="fc" id="L44">        registry.addMapping(API_PATH_PATTERN)</span>
+<span class="fc" id="L45">                .allowedOrigins(FRONTEND_ORIGIN)</span>
+<span class="fc" id="L46">                .allowedMethods(&quot;GET&quot;, &quot;POST&quot;, &quot;DELETE&quot;, &quot;OPTIONS&quot;)</span>
+<span class="fc" id="L47">                .allowedHeaders(&quot;*&quot;);</span>
+<span class="fc" id="L48">    }</span>
+
+    /**
+     * Exposes the singleton {@link GameRegistry} and populates its maze catalogue from classpath
+     * {@code .json} and {@code .txt} resources under {@code mazes/}.
+     *
+     * @return populated {@link GameRegistry} singleton instance
+     * @throws IOException if reading a classpath maze resource fails
+     */
+    @Bean
+    public GameRegistry gameRegistry() throws IOException {
+<span class="fc" id="L59">        GameRegistry registry = GameRegistry.getInstance();</span>
+<span class="fc" id="L60">        ResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();</span>
+
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        for (Resource resource : resolver.getResources(JSON_MAZES_PATTERN)) {</span>
+<span class="fc" id="L63">            registry.registerMaze(new JsonMazeAdapter(resource.getContentAsString(StandardCharsets.UTF_8)));</span>
+        }
+
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        for (Resource resource : resolver.getResources(TXT_MAZES_PATTERN)) {</span>
+<span class="fc" id="L67">            registerTextMaze(registry, resource);</span>
+        }
+
+<span class="fc" id="L70">        return registry;</span>
+    }
+
+    /**
+     * Creates the {@link LevelRegistry} pre-populated with default difficulty strategies.
+     *
+     * @return configured {@link LevelRegistry}
+     */
+    @Bean
+    public LevelRegistry levelRegistry() {
+<span class="fc" id="L80">        return new LevelRegistry();</span>
+    }
+
+    /**
+     * Creates the application {@link GameFacade} wired with the maze/session registry and
+     * difficulty registry.
+     *
+     * @param registry shared {@link GameRegistry}
+     * @param levels   difficulty {@link LevelRegistry}
+     * @return configured {@link GameFacade}
+     */
+    @Bean
+    public GameFacade gameFacade(GameRegistry registry, LevelRegistry levels) {
+<span class="fc" id="L93">        return new GameFacade(registry, levels);</span>
+    }
+
+    private void registerTextMaze(GameRegistry registry, Resource resource) throws IOException {
+<span class="fc" id="L97">        String filename = resource.getFilename();</span>
+<span class="fc" id="L98">        String baseName = StringUtils.stripFilenameExtension(filename);</span>
+<span class="pc bpc" id="L99" title="2 of 4 branches missed.">        if (baseName == null || !baseName.contains(&quot;-&quot;)) {</span>
+<span class="nc" id="L100">            throw new IllegalArgumentException(&quot;Text maze filename must follow '&lt;id&gt;-&lt;name&gt;.txt': &quot; + filename);</span>
+        }
+<span class="fc" id="L102">        String[] parts = baseName.split(&quot;-&quot;, 2);</span>
+<span class="fc" id="L103">        int mazeId = Integer.parseInt(parts[0].trim());</span>
+<span class="fc" id="L104">        String mazeName = formatMazeName(parts[1]);</span>
+<span class="fc" id="L105">        List&lt;String&gt; lines = resource.getContentAsString(StandardCharsets.UTF_8).lines().toList();</span>
+<span class="fc" id="L106">        registry.registerMaze(new LegacyTextMazeAdapter(mazeId, mazeName, lines));</span>
+<span class="fc" id="L107">    }</span>
+
+    private String formatMazeName(String rawName) {
+<span class="fc" id="L110">        String cleaned = rawName.replace('-', ' ').replace('_', ' ').trim();</span>
+<span class="pc bpc" id="L111" title="1 of 2 branches missed.">        if (cleaned.isEmpty()) {</span>
+<span class="nc" id="L112">            throw new IllegalArgumentException(&quot;Maze name must not be blank&quot;);</span>
+        }
+<span class="fc" id="L114">        return Arrays.stream(cleaned.split(&quot;\\s+&quot;))</span>
+<span class="fc" id="L115">                .map(word -&gt; Character.toUpperCase(word.charAt(0))</span>
+<span class="fc" id="L116">                        + word.substring(1).toLowerCase(Locale.ROOT))</span>
+<span class="fc" id="L117">                .collect(Collectors.joining(&quot; &quot;));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

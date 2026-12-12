@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MazeBuilder.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">The Labyrinth of Alexandria - Server</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.creation</a> &gt; <span class="el_source">MazeBuilder.java</span></div><h1>MazeBuilder.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.creation;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+import com.alexu.cse223.labyrinth.domain.model.Cell;
+import com.alexu.cse223.labyrinth.domain.model.CellType;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+
+/**
+ * Fluent builder that constructs and validates a {@link Maze} from grid dimensions,
+ * {@link CellType} tile placements, and paired loophole portals.
+ */
+<span class="fc" id="L19">public class MazeBuilder {</span>
+    private int width;
+    private int height;
+    private CellType[][] tiles;
+<span class="fc" id="L23">    private final List&lt;Position[]&gt; loopholePairs = new ArrayList&lt;&gt;();</span>
+
+    /**
+     * Sets the maze dimensions and initializes every cell to
+     * {@link CellType#FLOOR}.
+     *
+     * @param w grid width in cells, must be in [{@link Maze#MIN_DIMENSION}, {@link Maze#MAX_DIMENSION}]
+     * @param h grid height in cells, must be in [{@link Maze#MIN_DIMENSION}, {@link Maze#MAX_DIMENSION}]
+     * @return this builder for chaining
+     * @throws IllegalArgumentException if {@code w} or {@code h} is outside
+     *                                  [{@link Maze#MIN_DIMENSION}, {@link Maze#MAX_DIMENSION}]
+     */
+    public MazeBuilder size(int w, int h) {
+<span class="fc bfc" id="L36" title="All 4 branches covered.">        if (w &lt; Maze.MIN_DIMENSION || w &gt; Maze.MAX_DIMENSION</span>
+<span class="fc bfc" id="L37" title="All 4 branches covered.">                || h &lt; Maze.MIN_DIMENSION || h &gt; Maze.MAX_DIMENSION) {</span>
+<span class="fc" id="L38">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L39">                    &quot;width and height must be between [&quot; + Maze.MIN_DIMENSION + &quot;, &quot; + Maze.MAX_DIMENSION + &quot;]&quot;);</span>
+        }
+
+<span class="fc" id="L42">        this.width = w;</span>
+<span class="fc" id="L43">        this.height = h;</span>
+<span class="fc" id="L44">        this.tiles = new CellType[h][w];</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">        for (int y = 0; y &lt; h; y++) {</span>
+<span class="fc" id="L46">            Arrays.fill(this.tiles[y], CellType.FLOOR);</span>
+        }
+        // just in case the maze builder was reused
+<span class="fc" id="L49">        this.loopholePairs.clear();</span>
+<span class="fc" id="L50">        return this;</span>
+    }
+
+    /**
+     * Sets the tile type at coordinate {@code p}.
+     *
+     * @param p grid coordinate within {@code [0, width) x [0, height)}
+     * @param t non-null {@link CellType} to place at {@code p}
+     * @return this builder for chaining
+     * @throws IllegalStateException     if {@link #size(int, int)} has not been
+     *                                   called yet
+     * @throws IndexOutOfBoundsException if {@code p} is outside maze bounds
+     * @throws NullPointerException      if {@code p} or {@code t} is {@code null}
+     */
+    public MazeBuilder tile(Position p, CellType t) {
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (tiles == null) {</span>
+<span class="fc" id="L66">            throw new IllegalStateException(&quot;Call size(w, h) before setting tiles&quot;);</span>
+        }
+<span class="fc" id="L68">        Objects.requireNonNull(p, &quot;p must not be null&quot;);</span>
+<span class="fc" id="L69">        Objects.requireNonNull(t, &quot;t must not be null&quot;);</span>
+<span class="pc bpc" id="L70" title="1 of 8 branches missed.">        if (p.getX() &lt; 0 || p.getX() &gt;= width || p.getY() &lt; 0 || p.getY() &gt;= height) {</span>
+<span class="fc" id="L71">            throw new IndexOutOfBoundsException(&quot;Position out of maze bounds: &quot; + p);</span>
+        }
+
+<span class="fc" id="L74">        tiles[p.getY()][p.getX()] = t;</span>
+<span class="fc" id="L75">        return this;</span>
+    }
+
+    /**
+     * Marks {@code a} and {@code b} as {@link CellType#LOOPHOLE} cells and pairs
+     * them as mutual portal targets.
+     *
+     * @param a first loophole {@link Position}
+     * @param b second loophole {@link Position}, must differ from {@code a}
+     * @return this builder for chaining
+     * @throws IllegalStateException     if {@link #size(int, int)} has not been
+     *                                   called yet
+     * @throws IllegalArgumentException  if {@code a} equals {@code b}
+     * @throws IndexOutOfBoundsException if {@code a} or {@code b} is outside maze
+     *                                   bounds
+     * @throws NullPointerException      if {@code a} or {@code b} is {@code null}
+     */
+    public MazeBuilder pairLoopholes(Position a, Position b) {
+<span class="fc bfc" id="L93" title="All 2 branches covered.">        if (tiles == null) {</span>
+<span class="fc" id="L94">            throw new IllegalStateException(&quot;Call size(w, h) before pairing loopholes&quot;);</span>
+        }
+<span class="fc" id="L96">        Objects.requireNonNull(a, &quot;a must not be null&quot;);</span>
+<span class="fc" id="L97">        Objects.requireNonNull(b, &quot;b must not be null&quot;);</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        if (a.equals(b)) {</span>
+<span class="fc" id="L99">            throw new IllegalArgumentException(&quot;Loophole endpoints must be distinct: &quot; + a);</span>
+        }
+<span class="fc" id="L101">        tile(a, CellType.LOOPHOLE);</span>
+<span class="fc" id="L102">        tile(b, CellType.LOOPHOLE);</span>
+<span class="fc" id="L103">        loopholePairs.add(new Position[] { a, b });</span>
+<span class="fc" id="L104">        return this;</span>
+    }
+
+    /**
+     * Assembles the {@link Maze} from the configured tiles and loophole pairs.
+     *
+     * @return constructed {@link Maze} instance
+     * @throws IllegalStateException    if {@link #size(int, int)} has not been
+     *                                  called yet
+     * @throws IllegalArgumentException if there is not exactly one entrance or no
+     *                                  exits
+     */
+    public Maze build() {
+<span class="fc bfc" id="L117" title="All 2 branches covered.">        if (tiles == null) {</span>
+<span class="fc" id="L118">            throw new IllegalStateException(&quot;Call size(w, h) before building the maze&quot;);</span>
+        }
+
+<span class="fc" id="L121">        Map&lt;Position, Position&gt; partners = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">        for (Position[] pair : loopholePairs) {</span>
+<span class="fc" id="L123">            partners.put(pair[0], pair[1]);</span>
+<span class="fc" id="L124">            partners.put(pair[1], pair[0]);</span>
+        }
+
+<span class="fc" id="L127">        Cell[][] grid = new Cell[height][width];</span>
+<span class="fc" id="L128">        Position entrance = null;</span>
+<span class="fc" id="L129">        List&lt;Position&gt; exits = new ArrayList&lt;&gt;();</span>
+
+<span class="fc bfc" id="L131" title="All 2 branches covered.">        for (int y = 0; y &lt; height; y++) {</span>
+<span class="fc bfc" id="L132" title="All 2 branches covered.">            for (int x = 0; x &lt; width; x++) {</span>
+<span class="fc" id="L133">                CellType type = tiles[y][x];</span>
+<span class="fc" id="L134">                Position pos = new Position(x, y);</span>
+
+<span class="fc bfc" id="L136" title="All 2 branches covered.">                if (type == CellType.ENTRANCE) {</span>
+<span class="fc" id="L137">                    entrance = pos;</span>
+<span class="fc bfc" id="L138" title="All 2 branches covered.">                } else if (type == CellType.EXIT) {</span>
+<span class="fc" id="L139">                    exits.add(pos);</span>
+                }
+
+<span class="fc" id="L142">                Cell cell = new Cell(type);</span>
+<span class="fc" id="L143">                cell.setPartner(partners.get(pos));</span>
+<span class="fc" id="L144">                grid[y][x] = cell;</span>
+            }
+        }
+
+<span class="fc" id="L148">        Maze maze = new Maze(width, height, grid, entrance, exits);</span>
+<span class="fc" id="L149">        MazeValidator.validate(maze);</span>
+<span class="fc" id="L150">        return maze;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

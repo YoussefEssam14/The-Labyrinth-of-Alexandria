@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameFacade.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">The Labyrinth of Alexandria - Server</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.facade</a> &gt; <span class="el_source">GameFacade.java</span></div><h1>GameFacade.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.facade;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Objects;
+
+import com.alexu.cse223.labyrinth.adapter.MazeSource;
+import com.alexu.cse223.labyrinth.domain.creation.GameConfig;
+import com.alexu.cse223.labyrinth.domain.creation.GameSessionBuilder;
+import com.alexu.cse223.labyrinth.domain.engine.GameSession;
+import com.alexu.cse223.labyrinth.domain.events.GameEvent;
+import com.alexu.cse223.labyrinth.domain.events.HudSnapshot;
+import com.alexu.cse223.labyrinth.domain.model.Direction;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.MazeSummary;
+import com.alexu.cse223.labyrinth.domain.strategy.EnemyMovementStrategy;
+import com.alexu.cse223.labyrinth.domain.strategy.LevelRegistry;
+import com.alexu.cse223.labyrinth.repository.GameRegistry;
+
+/**
+ * Application facade coordinating game session creation, turn execution,
+ * state queries, and maze retrieval across the repository and domain layers.
+ */
+public final class GameFacade {
+    private final GameRegistry registry;
+    private final LevelRegistry levels;
+
+    /**
+     * Constructs a facade backed by the given session/maze registry and difficulty registry.
+     *
+     * @param registry repository storing active sessions and registered maze sources
+     * @param levels   registry mapping difficulty level IDs to enemy movement strategies
+     * @throws NullPointerException if {@code registry} or {@code levels} is {@code null}
+     */
+<span class="fc" id="L36">    public GameFacade(GameRegistry registry, LevelRegistry levels) {</span>
+<span class="fc" id="L37">        this.registry = Objects.requireNonNull(registry, &quot;registry must not be null&quot;);</span>
+<span class="fc" id="L38">        this.levels = Objects.requireNonNull(levels, &quot;levels must not be null&quot;);</span>
+<span class="fc" id="L39">    }</span>
+
+    /**
+     * Returns lightweight summaries for all registered mazes.
+     *
+     * @return unmodifiable list of available {@link MazeSummary} entries
+     */
+    public List&lt;MazeSummary&gt; listMazes() {
+<span class="fc" id="L47">        List&lt;MazeSummary&gt; mazes = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        for (int mazeId : registry.mazeIds()) {</span>
+<span class="fc" id="L49">            mazes.add(requireSource(mazeId).metadata());</span>
+        }
+<span class="fc" id="L51">        return List.copyOf(mazes);</span>
+    }
+
+    /**
+     * Creates, stores, and returns the initial snapshot of a new game session.
+     *
+     * @param config session configuration specifying maze ID, level ID, and optional seed
+     * @return initial {@link GameSnapshot} of the started session
+     * @throws NullPointerException   if {@code config} is {@code null}
+     * @throws NoSuchElementException if no maze exists for {@code config.getMazeId()}
+     */
+    public GameSnapshot startGame(GameConfig config) {
+<span class="fc" id="L63">        Objects.requireNonNull(config, &quot;config must not be null&quot;);</span>
+<span class="fc" id="L64">        Maze maze = requireSource(config.getMazeId()).load();</span>
+<span class="fc" id="L65">        EnemyMovementStrategy strategy = levels.strategyFor(config.getLevelId());</span>
+<span class="fc" id="L66">        GameSession session = new GameSessionBuilder().config(config).maze(maze).strategy(strategy).build();</span>
+<span class="fc" id="L67">        registry.save(session);</span>
+<span class="fc" id="L68">        return new GameSnapshot(session);</span>
+    }
+
+    /**
+     * Loads and returns the maze grid associated with {@code mazeId}.
+     *
+     * @param mazeId unique identifier of the registered maze
+     * @return loaded {@link Maze}
+     * @throws NoSuchElementException if no maze exists for {@code mazeId}
+     */
+    public Maze getMaze(int mazeId) {
+<span class="fc" id="L79">        return requireSource(mazeId).load();</span>
+    }
+
+    /**
+     * Advances the specified game session by one turn in {@code direction}.
+     *
+     * @param gameId    unique identifier of the target game session
+     * @param direction movement direction chosen for the hero
+     * @return {@link TurnOutcome} containing the post-turn snapshot and emitted events
+     * @throws NoSuchElementException if no session exists for {@code gameId}
+     */
+    public TurnOutcome move(String gameId, Direction direction) {
+<span class="fc" id="L91">        GameSession session = requireSession(gameId);</span>
+<span class="fc" id="L92">        List&lt;GameEvent&gt; events = session.play(direction);</span>
+<span class="fc" id="L93">        return new TurnOutcome(new GameSnapshot(session), events);</span>
+    }
+
+    /**
+     * Retrieves the current HUD projection for an existing game session.
+     *
+     * @param gameId unique identifier of the target game session
+     * @return current {@link HudSnapshot}
+     * @throws NoSuchElementException if no session exists for {@code gameId}
+     */
+    public HudSnapshot getHud(String gameId) {
+<span class="fc" id="L104">        return requireSession(gameId).getHudProjector().snapshot();</span>
+    }
+
+    /**
+     * Retrieves the current state snapshot of an existing game session.
+     *
+     * @param gameId unique identifier of the target game session
+     * @return current {@link GameSnapshot}
+     * @throws NoSuchElementException if no session exists for {@code gameId}
+     */
+    public GameSnapshot getGame(String gameId) {
+<span class="fc" id="L115">        return new GameSnapshot(requireSession(gameId));</span>
+    }
+
+    /**
+     * Starts a fresh session using the configuration of an existing game and removes the old session.
+     *
+     * @param gameId unique identifier of the session to restart
+     * @return initial {@link GameSnapshot} of the restarted session
+     * @throws NoSuchElementException if no session exists for {@code gameId}
+     */
+    public GameSnapshot restart(String gameId) {
+<span class="fc" id="L126">        GameSnapshot restarted = startGame(requireSession(gameId).getConfig());</span>
+<span class="fc" id="L127">        registry.delete(gameId);</span>
+<span class="fc" id="L128">        return restarted;</span>
+    }
+
+    /**
+     * Removes a game session from the registry if present.
+     *
+     * @param gameId unique identifier of the session to delete
+     */
+    public void deleteGame(String gameId) {
+<span class="fc" id="L137">        registry.delete(gameId);</span>
+<span class="fc" id="L138">    }</span>
+
+    /**
+     * Returns all available difficulty level identifiers in progression order.
+     *
+     * @return unmodifiable list of registered level IDs
+     */
+    public List&lt;String&gt; listLevels() {
+<span class="fc" id="L146">        return levels.registeredLevels();</span>
+    }
+
+    private GameSession requireSession(String gameId) {
+<span class="fc" id="L150">        return registry.findById(gameId)</span>
+<span class="fc" id="L151">                .orElseThrow(() -&gt; new NoSuchElementException(&quot;Game session not found: &quot; + gameId));</span>
+    }
+
+    private MazeSource requireSource(int mazeId) {
+<span class="fc" id="L155">        return registry.maze(mazeId)</span>
+<span class="fc" id="L156">                .orElseThrow(() -&gt; new NoSuchElementException(&quot;Maze not found: &quot; + mazeId));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

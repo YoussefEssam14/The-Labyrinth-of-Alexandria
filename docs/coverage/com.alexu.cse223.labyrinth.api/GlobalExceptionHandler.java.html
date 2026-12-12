@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GlobalExceptionHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">The Labyrinth of Alexandria - Server</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.api</a> &gt; <span class="el_source">GlobalExceptionHandler.java</span></div><h1>GlobalExceptionHandler.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.api;
+
+import java.util.NoSuchElementException;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
+import com.alexu.cse223.labyrinth.api.dto.ErrorDto;
+
+/**
+ * Centralized REST exception handler translating domain and request exceptions into structured
+ * {@link ErrorDto} HTTP responses.
+ */
+@RestControllerAdvice
+<span class="fc" id="L19">public class GlobalExceptionHandler {</span>
+
+    /**
+     * Maps missing resource exceptions to HTTP {@code 404 Not Found}.
+     *
+     * @param ex exception thrown when a game session or maze cannot be found
+     * @return structured {@link ErrorDto} with status {@code 404}
+     */
+    @ExceptionHandler(NoSuchElementException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ErrorDto handleNotFound(NoSuchElementException ex) {
+<span class="fc" id="L30">        return buildError(HttpStatus.NOT_FOUND, ex.getMessage());</span>
+    }
+
+    /**
+     * Maps invalid domain argument or illegal move exceptions to HTTP {@code 400 Bad Request}.
+     *
+     * @param ex exception thrown on invalid input or blocked move
+     * @return structured {@link ErrorDto} with status {@code 400}
+     */
+    @ExceptionHandler(IllegalArgumentException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorDto handleBadRequest(IllegalArgumentException ex) {
+<span class="fc" id="L42">        return buildError(HttpStatus.BAD_REQUEST, ex.getMessage());</span>
+    }
+
+    /**
+     * Maps malformed JSON payloads and invalid path/query parameter types to HTTP {@code 400 Bad Request}.
+     *
+     * @param ex exception thrown during HTTP message deserialization or parameter binding
+     * @return structured {@link ErrorDto} with status {@code 400}
+     */
+    @ExceptionHandler({
+        HttpMessageNotReadableException.class,
+        MethodArgumentTypeMismatchException.class
+    })
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorDto handleMalformedRequest(Exception ex) {
+<span class="fc" id="L57">        return buildError(HttpStatus.BAD_REQUEST, &quot;Malformed request payload or parameter&quot;);</span>
+    }
+
+    /**
+     * Maps state conflict exceptions (such as moving in a finished game) to HTTP {@code 409 Conflict}.
+     *
+     * @param ex exception thrown when an operation conflicts with the current session state
+     * @return structured {@link ErrorDto} with status {@code 409}
+     */
+    @ExceptionHandler(IllegalStateException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ErrorDto handleConflict(IllegalStateException ex) {
+<span class="fc" id="L69">        return buildError(HttpStatus.CONFLICT, ex.getMessage());</span>
+    }
+
+    /**
+     * Fallback handler mapping unhandled exceptions to HTTP {@code 500 Internal Server Error}.
+     *
+     * @param ex unexpected exception
+     * @return structured {@link ErrorDto} with status {@code 500}
+     */
+    @ExceptionHandler(Exception.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public ErrorDto handleUnexpected(Exception ex) {
+<span class="fc" id="L81">        return buildError(HttpStatus.INTERNAL_SERVER_ERROR, &quot;An unexpected error occurred&quot;);</span>
+    }
+
+    private ErrorDto buildError(HttpStatus status, String message) {
+<span class="fc bfc" id="L85" title="All 4 branches covered.">        String resolvedMessage = (message != null &amp;&amp; !message.isBlank()) ? message : status.getReasonPhrase();</span>
+<span class="fc" id="L86">        return new ErrorDto(status.value(), status.getReasonPhrase(), resolvedMessage);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
