@@ -6,6 +6,12 @@ public class Position {
     private final int x;
     private final int y;
 
+    /**
+     * Creates an immutable grid coordinate at {@code (x, y)}.
+     *
+     * @param x zero-based column index
+     * @param y zero-based row index
+     */
     public Position(int x, int y) {
         this.x = x;
         this.y = y;

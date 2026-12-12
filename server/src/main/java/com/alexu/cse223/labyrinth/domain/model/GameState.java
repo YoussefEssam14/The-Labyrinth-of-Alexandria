@@ -15,6 +15,14 @@ public class GameState {
     private GameStatus status;
     private final Instant startedAt;
 
+    /**
+     * Creates a new game state in {@link GameStatus#IN_PROGRESS} at turn {@code 0}
+     * with no active gems and a defensive copy of {@code enemies}.
+     *
+     * @param maze    the {@link Maze} grid being played
+     * @param hero    the player-controlled {@link Hero}
+     * @param enemies initial list of patrolling {@link Enemy} instances
+     */
     public GameState(Maze maze, Hero hero, List<Enemy> enemies) {
         this.maze = maze;
         this.hero = hero;

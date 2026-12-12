@@ -8,6 +8,15 @@ public class Score {
     private final int livesRemaining;
     private final Duration elapsed;
 
+    /**
+     * Creates an immutable end-of-game score summary from final performance metrics.
+     *
+     * @param gemsCollected  total gems collected before the game ended
+     * @param turns          total valid turns taken before the game ended
+     * @param livesRemaining remaining hero lives ({@code 0} on loss, {@code 1} to
+     *                       {@value Hero#MAX_LIVES} on win)
+     * @param elapsed        wall-clock {@link Duration} elapsed from game start to game end
+     */
     public Score(int gemsCollected, int turns, int livesRemaining, Duration elapsed) {
         this.gemsCollected = gemsCollected;
         this.turns = turns;

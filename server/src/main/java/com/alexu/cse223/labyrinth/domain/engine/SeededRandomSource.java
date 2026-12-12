@@ -15,11 +15,17 @@ public class SeededRandomSource implements RandomSource {
         this.random = new Random(seed);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public double nextDouble() {
         return random.nextDouble();
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public int nextInt(int bound) {
         return random.nextInt(bound);

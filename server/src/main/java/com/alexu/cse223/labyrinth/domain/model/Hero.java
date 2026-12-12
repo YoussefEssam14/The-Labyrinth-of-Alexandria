@@ -8,6 +8,12 @@ public class Hero {
     private int lives;
     private int gemsCollected;
 
+    /**
+     * Creates a hero at the maze entrance with {@value #INITIAL_LIVES} starting lives
+     * and {@code 0} collected gems.
+     *
+     * @param entrance starting maze entrance {@link Position}
+     */
     public Hero(Position entrance) {
         this.position = entrance;
         this.lives = INITIAL_LIVES;

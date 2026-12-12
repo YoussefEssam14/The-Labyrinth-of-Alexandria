@@ -4,6 +4,12 @@ public class Gem {
     private final int id;
     private final Position position;
 
+    /**
+     * Creates a collectible gem with the given identifier at a floor coordinate.
+     *
+     * @param id       numeric identifier of this gem
+     * @param position floor {@link Position} where this gem is placed
+     */
     public Gem(int id, Position position) {
         this.id = id;
         this.position = position;

@@ -3,7 +3,12 @@ package com.alexu.cse223.labyrinth.domain.model;
 public class Cell {
     private final CellType type;
     private Position partner;
-
+    
+    /**
+     * Creates a cell of the given {@link CellType} with no paired loophole destination.
+     *
+     * @param type tile category governing movement and turn effects on this cell
+     */
     public Cell(CellType type) {
         this.type = type;
     }

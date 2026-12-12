@@ -4,6 +4,12 @@ public class Enemy {
     private final int id;
     private Position position;
 
+    /**
+     * Creates an enemy with the given identifier at an initial grid coordinate.
+     *
+     * @param id       numeric identifier of this enemy within the session
+     * @param position starting grid {@link Position}
+     */
     public Enemy(int id, Position position) {
         this.id = id;
         this.position = position;
