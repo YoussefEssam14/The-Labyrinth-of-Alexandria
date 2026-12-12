@@ -1,5 +1,9 @@
 package com.alexu.cse223.labyrinth.domain.engine;
 
+/**
+ * Abstraction over pseudorandom number generation used by the game engine, spawners, and
+ * movement strategies to support deterministic replay.
+ */
 public interface RandomSource {
 
     /**

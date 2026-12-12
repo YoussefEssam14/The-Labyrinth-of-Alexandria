@@ -6,6 +6,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Mutable runtime state of an active game session, tracking the {@link Maze}, {@link Hero},
+ * patrolling {@link Enemy} instances, active {@link Gem}s, turn count, {@link GameStatus},
+ * and elapsed session duration.
+ */
 public class GameState {
     private final Maze maze;
     private final Hero hero;

@@ -4,6 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
+/**
+ * Two-dimensional labyrinth grid of {@link Cell} tiles with dimensions in
+ * [{@value #MIN_DIMENSION}, {@value #MAX_DIMENSION}], defining the hero entrance,
+ * exit {@link Position}s, and spatial query helpers.
+ */
 public class Maze {
     public static final int MIN_DIMENSION = 8;
     public static final int MAX_DIMENSION = 40;
@@ -30,7 +35,7 @@ public class Maze {
      *                                  {@code exits} is {@code null} or empty
      */
     public Maze(int width, int height, Cell[][] cells, Position entrance, List<Position> exits) {
-        if (width < MAX_DIMENSION || width > MAX_DIMENSION || height < MIN_DIMENSION || height > MAX_DIMENSION) {
+        if (width < MIN_DIMENSION || width > MAX_DIMENSION || height < MIN_DIMENSION || height > MAX_DIMENSION) {
             throw new IllegalArgumentException("Maze dimensions must be between " + MIN_DIMENSION + " and " + MAX_DIMENSION);
         }
 

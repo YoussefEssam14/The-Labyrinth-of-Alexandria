@@ -2,6 +2,10 @@ package com.alexu.cse223.labyrinth.domain.model;
 
 import java.time.Duration;
 
+/**
+ * Immutable performance summary of a game session, recording gems collected, valid turns
+ * taken, remaining hero lives, and elapsed wall-clock {@link Duration}.
+ */
 public class Score {
     private final int gemsCollected;
     private final int turns;

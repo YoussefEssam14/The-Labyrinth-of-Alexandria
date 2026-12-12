@@ -4,6 +4,10 @@ import java.util.Optional;
 
 import com.alexu.cse223.labyrinth.domain.engine.GameSession;
 
+/**
+ * Repository contract for storing, retrieving, and removing active {@link GameSession}
+ * instances by session ID.
+ */
 public interface GameRepository {
 
     /**

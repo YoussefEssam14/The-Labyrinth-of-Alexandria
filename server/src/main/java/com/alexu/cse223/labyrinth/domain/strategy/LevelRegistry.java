@@ -7,6 +7,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * Thread-safe registry mapping case-insensitive difficulty level identifiers to
+ * {@link EnemyMovementStrategy} implementations.
+ */
 public class LevelRegistry {
     private final Map<String, EnemyMovementStrategy> strategies = new ConcurrentHashMap<>();
 

@@ -12,6 +12,10 @@ import com.alexu.cse223.labyrinth.domain.model.Direction;
 import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 
+/**
+ * Stateless validator that verifies {@link Maze} structural invariants and path reachability
+ * from the entrance to every exit.
+ */
 public class MazeValidator {
 
     /**

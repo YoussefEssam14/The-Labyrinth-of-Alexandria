@@ -1,5 +1,8 @@
 package com.alexu.cse223.labyrinth.domain.events;
 
+/**
+ * Contract for immutable domain events emitted during a turn in a game session.
+ */
 public interface GameEvent {
 
     /**

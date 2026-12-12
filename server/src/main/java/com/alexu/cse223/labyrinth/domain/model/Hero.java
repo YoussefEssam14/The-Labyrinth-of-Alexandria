@@ -1,5 +1,9 @@
 package com.alexu.cse223.labyrinth.domain.model;
 
+/**
+ * Player-controlled hero entity in a game session, tracking current grid {@link Position},
+ * remaining lives (capped at {@value #MAX_LIVES}), and collected gem count.
+ */
 public class Hero {
     public static final int MAX_LIVES = 5;
     private static final int INITIAL_LIVES = 3;

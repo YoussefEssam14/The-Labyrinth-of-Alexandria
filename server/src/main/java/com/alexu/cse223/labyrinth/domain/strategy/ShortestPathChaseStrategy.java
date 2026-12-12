@@ -13,6 +13,11 @@ import com.alexu.cse223.labyrinth.domain.model.GameState;
 import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 
+/**
+ * {@link EnemyMovementStrategy} that uses breadth-first search to step along a shortest legal
+ * path toward the hero, falling back to {@link RandomWalkStrategy} when the hero is unreachable
+ * or already at the enemy's position.
+ */
 public class ShortestPathChaseStrategy implements EnemyMovementStrategy {
     private final RandomWalkStrategy fallback;
 

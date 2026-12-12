@@ -2,6 +2,10 @@ package com.alexu.cse223.labyrinth.domain.engine;
 
 import java.util.Random;
 
+/**
+ * Deterministic {@link RandomSource} implementation backed by a seeded {@link Random}
+ * generator.
+ */
 public class SeededRandomSource implements RandomSource {
     private final Random random;
 

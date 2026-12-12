@@ -1,5 +1,9 @@
 package com.alexu.cse223.labyrinth.domain.model;
 
+/**
+ * Patrolling enemy entity in a game session, identified by a unique numeric ID and tracking its
+ * current grid {@link Position}.
+ */
 public class Enemy {
     private final int id;
     private Position position;

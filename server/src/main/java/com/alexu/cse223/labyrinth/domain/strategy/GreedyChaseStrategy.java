@@ -9,6 +9,11 @@ import com.alexu.cse223.labyrinth.domain.model.GameState;
 import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 
+/**
+ * {@link EnemyMovementStrategy} that moves one step to greedily minimize Manhattan distance
+ * to the hero within a configured sensing radius, falling back to {@link RandomWalkStrategy}
+ * otherwise.
+ */
 public class GreedyChaseStrategy implements EnemyMovementStrategy {
     public static final int DEFAULT_SENSING_RADIUS = 6;
 

@@ -3,6 +3,11 @@ package com.alexu.cse223.labyrinth.domain.events;
 import com.alexu.cse223.labyrinth.domain.model.Hero;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 
+/**
+ * Immutable point-in-time snapshot of heads-up display (HUD) state projected by
+ * {@link HudProjector}, capturing remaining hero lives, current {@link Position}, turn count,
+ * collected gems, active level identifier, and compass bearing toward the nearest exit.
+ */
 public final class HudSnapshot {
     private final int lives;
     private final Position position;

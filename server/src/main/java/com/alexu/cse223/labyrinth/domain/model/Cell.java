@@ -1,5 +1,9 @@
 package com.alexu.cse223.labyrinth.domain.model;
 
+/**
+ * Single grid tile in a {@link Maze}, holding its {@link CellType} and an optional paired
+ * destination {@link Position} when configured as a {@link CellType#LOOPHOLE}.
+ */
 public class Cell {
     private final CellType type;
     private Position partner;

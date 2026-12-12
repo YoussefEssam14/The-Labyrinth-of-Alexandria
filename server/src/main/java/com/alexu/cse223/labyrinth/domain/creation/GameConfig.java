@@ -1,5 +1,9 @@
 package com.alexu.cse223.labyrinth.domain.creation;
 
+/**
+ * Immutable configuration value object specifying the maze, difficulty level, RNG seed,
+ * and entity-spawning parameters for a game session.
+ */
 public final class GameConfig {
     private final int mazeId;
     private final String levelId;
