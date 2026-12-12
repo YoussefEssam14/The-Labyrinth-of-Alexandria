@@ -7,7 +7,7 @@ import com.alexu.cse223.labyrinth.domain.model.Position;
 
 public class HudProjector implements GameObserver {
     private final Maze maze;
-    private final HudSnapshot snapshot;
+    private HudSnapshot snapshot;
 
     /**
      * Creates a HUD projector for the given maze and initializes the starting HUD snapshot,
@@ -39,11 +39,11 @@ public class HudProjector implements GameObserver {
     }
 
     /**
-     * Updates {@code snapshot} from an already-resolved event without re-checking game rules.
-     * Advances {@code turn} on every event; moves and teleports update {@code position} and
+     * Projects a new {@link HudSnapshot} from an already-resolved event without re-checking game rules.
+     * Updates {@code turn} to the event's turn; moves and teleports update {@code position} and
      * exit bearing; gem pickups apply capped {@code livesAfter} and increment gems; life loss
      * resets {@code position} to the entrance even at {@code 0} lives; terminal or unknown
-     * events leave other fields unchanged.
+     * events preserve all other fields.
      *
      * @param event resolved domain event
      * @throws NullPointerException if {@code event} is {@code null}
@@ -51,32 +51,24 @@ public class HudProjector implements GameObserver {
     @Override
     public void onEvent(GameEvent event) {
         Objects.requireNonNull(event, "event must not be null");
-        snapshot.setTurn(event.turn());
 
         if (event instanceof HeroMovedEvent moved) {
-            Position pos = moved.to();
-            snapshot.setPosition(pos);
-            snapshot.setExitBearingDegrees(bearingToNearestExit(pos));
+            snapshot = new HudSnapshot(snapshot.getLives(), moved.to(), event.turn(), snapshot().getGemsCollected(),  snapshot.getLevelId(), bearingToNearestExit(moved.to()));
         } else if (event instanceof TeleportedThroughLoopholeEvent teleported) {
-            Position pos = teleported.to();
-            snapshot.setPosition(pos);
-            snapshot.setExitBearingDegrees(bearingToNearestExit(pos));
+            snapshot = new HudSnapshot(snapshot.getLives(), teleported.to(), event.turn(), snapshot().getGemsCollected(), snapshot.getLevelId(), bearingToNearestExit(teleported.to()));
         } else if (event instanceof GemCollectedEvent gemCollected) {
-            snapshot.setLives(gemCollected.livesAfter());
-            snapshot.setGemsCollected(snapshot.getGemsCollected() + 1);
+            snapshot = new HudSnapshot(gemCollected.livesAfter(), snapshot.getPosition(), event.turn(), snapshot().getGemsCollected() + 1, snapshot().getLevelId(), snapshot.getExitBearingDegrees());
         } else if (event instanceof LifeLostEvent lifeLost) {
-            Position entrance = maze.getEntrance();
-            snapshot.setLives(lifeLost.livesRemaining());
-            snapshot.setPosition(entrance);
-            snapshot.setExitBearingDegrees(bearingToNearestExit(entrance));
+             snapshot = new HudSnapshot(lifeLost.livesRemaining(), maze.getEntrance(), event.turn(), snapshot().getGemsCollected(), snapshot().getLevelId(), bearingToNearestExit(maze.getEntrance()));
+        } else {
+            snapshot = new HudSnapshot(snapshot.getLives(), snapshot.getPosition(), event.turn(), snapshot().getGemsCollected(), snapshot().getLevelId(), snapshot.getExitBearingDegrees());
         }
     }
 
     /**
-     * Returns the live {@link HudSnapshot} maintained by this projector.
-     * External callers should treat it as read-only so HUD state stays synchronized with events.
+     * Returns the latest immutable {@link HudSnapshot} projected by this projector.
      *
-     * @return current projected {@link HudSnapshot}
+     * @return current {@link HudSnapshot}
      */
     public HudSnapshot snapshot() {
         return snapshot;

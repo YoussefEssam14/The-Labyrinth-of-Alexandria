@@ -1,13 +1,59 @@
 package com.alexu.cse223.labyrinth.domain.creation;
 
-public class GameConfig {
-    private int mazeId;
-    private String levelId;
-    private long seed;
-    private double gemProbability = 0.15;
-    private int maxGems = 3;
-    private int enemyCount = 2;
+public final class GameConfig {
+    private final int mazeId;
+    private final String levelId;
+    private final long seed;
+    private final double gemProbability;
+    private final int maxGems;
+    private final int enemyCount;
 
+    /**
+     * Creates a game configuration with default spawning parameters
+     * ({@code gemProbability = 0.15}, {@code maxGems = 3}, {@code enemyCount = 2}).
+     *
+     * @param mazeId  catalogue identifier of the selected maze
+     * @param levelId difficulty level identifier (e.g., {@code "EASY"}, {@code "MEDIUM"}, {@code "HARD"})
+     * @param seed    RNG seed for deterministic replay
+     * @throws IllegalArgumentException if {@code levelId} is {@code null} or blank
+     */
+    public GameConfig(int mazeId, String levelId, long seed) {
+        this(mazeId, levelId, seed, 0.15, 3, 2);
+    }
+
+    /**
+     * Creates a game configuration with explicit values for all session parameters.
+     *
+     * @param mazeId         catalogue identifier of the selected maze
+     * @param levelId        difficulty level identifier (e.g., {@code "EASY"}, {@code "MEDIUM"}, {@code "HARD"})
+     * @param seed           RNG seed for deterministic replay
+     * @param gemProbability per-turn gem spawn probability in {@code [0.0, 1.0]}
+     * @param maxGems        maximum concurrent gems allowed on the board ({@code >= 0})
+     * @param enemyCount     number of patrolling enemies to spawn ({@code >= 2})
+     * @throws IllegalArgumentException if {@code levelId} is {@code null} or blank,
+     *                                  {@code gemProbability} is outside {@code [0.0, 1.0]},
+     *                                  {@code maxGems < 0}, or {@code enemyCount < 2}
+     */
+    public GameConfig(int mazeId, String levelId, long seed, double gemProbability, int maxGems, int enemyCount) {
+        if (levelId == null || levelId.isBlank()) {
+            throw new IllegalArgumentException("levelId must not be null or blank");
+        }
+        if (Double.isNaN(gemProbability) || gemProbability < 0.0 || gemProbability > 1.0) {
+            throw new IllegalArgumentException("gemProbability must be in [0.0, 1.0]");
+        }
+        if (maxGems < 0) {
+            throw new IllegalArgumentException("maxGems must be >= 0");
+        }
+        if (enemyCount < 2) {
+            throw new IllegalArgumentException("enemyCount must be >= 2");
+        }
+        this.mazeId = mazeId;
+        this.levelId = levelId;
+        this.seed = seed;
+        this.gemProbability = gemProbability;
+        this.maxGems = maxGems;
+        this.enemyCount = enemyCount;
+    }
 
     /**
      * Returns the catalogue identifier of the selected maze.
@@ -19,30 +65,12 @@ public class GameConfig {
     }
 
     /**
-     * Sets the catalogue identifier of the maze to load.
-     *
-     * @param mazeId maze ID
-     */
-    public void setMazeId(int mazeId) {
-        this.mazeId = mazeId;
-    }
-
-    /**
      * Returns the difficulty level key used to resolve the enemy movement strategy.
      *
      * @return level ID (e.g., {@code "EASY"}, {@code "MEDIUM"}, {@code "HARD"})
      */
     public String getLevelId() {
         return levelId;
-    }
-
-    /**
-     * Sets the difficulty level key governing enemy movement.
-     *
-     * @param levelId level ID
-     */
-    public void setLevelId(String levelId) {
-        this.levelId = levelId;
     }
 
     /**
@@ -56,35 +84,12 @@ public class GameConfig {
     }
 
     /**
-     * Sets the RNG seed for deterministic replay.
-     *
-     * @param seed RNG seed
-     */
-    public void setSeed(long seed) {
-        this.seed = seed;
-    }
-
-    /**
      * Returns per-turn gem spawn probability {@code p} in {@code [0.0, 1.0]}.
      *
      * @return gem spawn probability
      */
     public double getGemProbability() {
         return gemProbability;
-    }
-
-    /**
-     * Sets per-turn gem spawn probability {@code p}.
-     *
-     * @param gemProbability probability in {@code [0.0, 1.0]}
-     * @throws IllegalArgumentException if {@code gemProbability} is outside
-     *                                  {@code [0.0, 1.0]}
-     */
-    public void setGemProbability(double gemProbability) {
-        if (gemProbability < 0.0 || gemProbability > 1.0) {
-            throw new IllegalArgumentException("gemProbability must be between 0.0 and 1.0");
-        }
-        this.gemProbability = gemProbability;
     }
 
     /**
@@ -97,37 +102,11 @@ public class GameConfig {
     }
 
     /**
-     * Sets maximum number of concurrent gems {@code G} allowed on the board.
-     *
-     * @param maxGems non-negative gem cap
-     * @throws IllegalArgumentException if {@code maxGems < 0}
-     */
-    public void setMaxGems(int maxGems) {
-        if (maxGems < 0) {
-            throw new IllegalArgumentException("maxGems must be non-negative");
-        }
-        this.maxGems = maxGems;
-    }
-
-    /**
      * Returns number of patrolling enemies to spawn (at least 2 per spec).
      *
      * @return enemy count
      */
     public int getEnemyCount() {
         return enemyCount;
-    }
-
-    /**
-     * Sets number of patrolling enemies to spawn.
-     *
-     * @param enemyCount enemy count (at least 2)
-     * @throws IllegalArgumentException if {@code enemyCount < 2}
-     */
-    public void setEnemyCount(int enemyCount) {
-        if (enemyCount < 2) {
-            throw new IllegalArgumentException("enemyCount must be at least 2");
-        }
-        this.enemyCount = enemyCount;
     }
 }
