@@ -239,21 +239,6 @@
   gap: 14px;
 }
 
-.heart {
-  box-sizing: border-box;
-  width: 44px;
-  height: 44px;
-  padding: 10px;
-  border-radius: 50%;
-  color: #eadfc0;
-  background: radial-gradient(circle at 50% 35%, #8f6a2b 0%, #5a3f17 78%);
-  box-shadow:
-    inset 0 0 0 3px #3e2a0e,
-    inset 0 0 0 4px rgba(226, 196, 122, 0.65),
-    inset 0 -3px 5px rgba(0, 0, 0, 0.4),
-    0 3px 6px rgba(0, 0, 0, 0.6);
-}
-
 .lives-count {
   margin-left: 14px;
   font-weight: 600;
@@ -503,21 +488,6 @@
   background-image: url('/assets/expedition-ui/back-pressed.png');
 }
 
-/* Retry: same layout as the Back button, with its own artwork states. */
-.btn--retry,
-.btn--retry:hover {
-  background: url('/assets/ui/buttons/retry_button_normal.png') center / 100% 100% no-repeat;
-  color: transparent;
-}
-
-.btn--retry:hover {
-  background-image: url('/assets/ui/buttons/retry_button_hover.png');
-}
-
-.btn--retry:active {
-  background-image: url('/assets/ui/buttons/retry_button_pressed.png');
-}
-
 .heart {
   display: block;
   width: 44px;
@@ -534,4 +504,9 @@
 /* Retain the original panel width and the original maze/grid sizing behavior. */
 .setup-panel {
   width: min(600px, 100%);
+}
+
+/* ---- Four hard-coded theme expeditions ---------------------------------- */
+.row--mazes {
+  align-items: center;
 }

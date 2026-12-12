@@ -1,339 +1,366 @@
-import { Component, OnInit, computed, inject, signal, effect, untracked, HostListener } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  effect,
+  HostListener,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
 import { GameFacadeService } from '../../core/state/game-facade.service';
 import { GameEventBusService } from '../../core/events/game-event-bus.service';
 import { AudioService } from '../../core/audio/audio.service';
 import { MazeApiService } from '../../core/api/services/maze-api.service';
-import { Direction, Position } from '../../shared/models';
-import { MazeDto } from '../../core/api/dtos';
+import { Direction, MAX_HERO_LIVES, Position } from '../../shared/models';
+import { EventDto, MazeDto, MazeSummaryDto } from '../../core/api/dtos';
 import { EndScreen } from './end-screen/end-screen';
-import { MazeBoard, Facing } from './maze-board/maze-board';
-import { SpritesheetService } from '../../core/assets/spritesheet.service';
+import { Hud } from './hud/hud';
+import { Facing, MazeBoard } from './maze-board/maze-board';
+import { describeLifeLoss } from './life-loss';
+import { backgroundForMazeName, themeForMazeName } from '../../core/assets/maze-theme';
+
+/** Title shown on the name plaque (swap for a server-provided name when one exists). */
+const MAZE_TITLE = 'The Catacombs of Kom el-Shoqafa';
+
+type ToastKind = 'success' | 'warning' | 'info';
+type ToastIcon = 'gem' | 'heart' | 'scroll';
 
 interface Toast {
   id: number;
-  type: 'success' | 'warning' | 'info';
+  kind: ToastKind;
+  icon: ToastIcon;
   message: string;
 }
 
 /**
- * Game Component
- * 
- * Professional UX/UI gameplay screen
- * Features: Real-time HUD updates, toast notifications, event system integration
+ * @brief Gameplay screen, pharaonic theme only.
+ *
+ * The component owns presentation state only (pause, toasts, elapsed time,
+ * facing). Positions, lives, gems and turns come from the server through
+ * {@link GameFacadeService}; nothing here decides what a move means.
  */
 @Component({
   selector: 'app-game',
   standalone: true,
-  imports: [CommonModule, EndScreen, MazeBoard],
+  imports: [EndScreen, Hud, MazeBoard],
   templateUrl: './game.html',
-  styleUrl: './game.css'
+  styleUrl: './game.css',
 })
 export class GameComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly facade = inject(GameFacadeService);
   private readonly eventBus = inject(GameEventBusService);
-  private readonly audio = inject(AudioService);
+  protected readonly audio = inject(AudioService);
   private readonly mazeApi = inject(MazeApiService);
-  private readonly sprites = inject(SpritesheetService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  // UI State
+  /** Static pharaonic UI chrome; theme art is resolved from the active maze. */
+  protected readonly ui = {
+    livesPanel: 'assets/pharaonic/ui/lives-panel.png',
+    heartFull: 'assets/pharaonic/ui/heart-full.png',
+    heartEmpty: 'assets/pharaonic/ui/heart-empty.png',
+    compass: 'assets/pharaonic/ui/compass.png',
+    compassNeedle: 'assets/pharaonic/ui/compass-needle.png',
+  } as const;
+
+  // ---- UI state ----------------------------------------------------------
   protected readonly isPaused = signal(false);
-  protected readonly compassRotation = signal(0);
   protected readonly maze = signal<MazeDto | null>(null);
+  protected readonly mazeName = signal<string | null>(null);
   protected readonly currentFacing = signal<Facing>('down');
   protected readonly activeToasts = signal<Toast[]>([]);
+  /** Short flags that trigger one-shot CSS feedback on the panels. */
+  protected readonly hurt = signal(false);
+  protected readonly gemFlash = signal(false);
+  protected readonly elapsedSeconds = signal(0);
+
+  // Computed theme based on maze name
+  protected readonly mazeTheme = computed(() => themeForMazeName(this.mazeName()));
+  protected readonly mazeBackground = computed(() => backgroundForMazeName(this.mazeName()));
+
   private loadedMazeId: number | null = null;
   private toastIdCounter = 0;
 
-  // Game state from facade
+  // ---- Server state ------------------------------------------------------
   protected readonly game = this.facade.game;
+  protected readonly mazeId = computed(() => this.facade.mazeId());
+
   protected readonly isGameOver = computed(() => {
     const status = this.game()?.status;
     return status === 'WON' || status === 'LOST';
   });
-  
   protected readonly gameStatus = computed(() => this.game()?.status ?? 'IN_PROGRESS');
+  protected readonly isLost = computed(() => this.game()?.status === 'LOST');
+
+  protected readonly activeTheme = computed(() => themeForMazeName(this.mazeName()));
+  protected readonly mazeTitle = computed(() => this.mazeName() ?? MAZE_TITLE);
+  /** Per-theme full-screen frame behind the board. */
+  protected readonly stageBackground = computed(
+    () => `url(${backgroundForMazeName(this.mazeName())})`,
+  );
+  protected readonly livesLeft = computed(() => Math.max(0, this.game()?.hud?.lives ?? 3));
+  /**
+   * One entry per heart slot; true = full. The plaque shows a stable five-slot
+   * row and any lives beyond that overflow into a `+N` badge.
+   */
+  protected readonly hearts = computed(() => {
+    const left = Math.min(MAX_HERO_LIVES, this.livesLeft());
+    return Array.from({ length: MAX_HERO_LIVES }, (_, i) => i < left);
+  });
+  protected readonly extraLives = computed(() => Math.max(0, this.livesLeft() - MAX_HERO_LIVES));
+
+  protected readonly gemsCollected = computed(() => this.game()?.hud?.gemsCollected ?? 0);
+  protected readonly enemies = computed(() => this.game()?.enemies ?? []);
+  protected readonly gems = computed(() => this.game()?.gems ?? []);
+  /** Every gem on the board must be collected, so the goal is what is left plus what is held. */
+  protected readonly gemsRequired = computed(() => this.gems().length + this.gemsCollected());
+  protected readonly turnNumber = computed(() => this.game()?.hud?.turn ?? 0);
+  protected readonly levelId = computed(() => this.game()?.levelId ?? 'EASY');
+
+  protected readonly heroPosition = computed(
+    (): Position => this.game()?.hud?.position ?? this.game()?.hero.position ?? { x: 0, y: 0 },
+  );
+
+  /** Needle art points up; the server bearing is 0° = east, 90° = south. */
+  protected readonly compassRotation = computed(() => {
+    const bearing = this.game()?.hud?.exitBearingDegrees ?? 0;
+    return (((bearing + 90) % 360) + 360) % 360;
+  });
+
   protected readonly finalScore = computed(() => {
     const game = this.game();
-    if (!game || !game.score) return 0;
-    return game.score.gemsCollected * 10 + game.score.livesRemaining * 50;
+    if (!game) return 0;
+    const gems = game.score?.gemsCollected ?? game.hud?.gemsCollected ?? 0;
+    const lives = game.score?.livesRemaining ?? game.hud?.lives ?? 0;
+    const turns = game.score?.turns ?? game.hud?.turn ?? 0;
+    return gems * 100 + lives * 250 + Math.max(0, 1000 - turns * 5);
   });
 
-  // HUD data
-  protected readonly lives = computed(() => {
-    const maxLives = 3;
-    const hud = this.game()?.hud;
-    const currentLives = hud?.lives ?? 3;
-    return Array(maxLives).fill(false).map((_, i) => i < currentLives);
+  protected readonly timeText = computed(() => {
+    const total = this.elapsedSeconds();
+    const mm = Math.floor(total / 60);
+    const ss = total % 60;
+    return `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
   });
 
-  protected readonly gemsCollected = computed(() => {
-    const hud = this.game()?.hud;
-    return hud?.gemsCollected ?? 0;
+  protected readonly endStats = computed(() => {
+    const game = this.game();
+    const score = game?.score;
+    return {
+      gems: score?.gemsCollected ?? game?.hud?.gemsCollected ?? 0,
+      turns: score?.turns ?? game?.hud?.turn ?? 0,
+      lives: score?.livesRemaining ?? game?.hud?.lives ?? 0,
+      time: this.timeText(),
+    };
   });
 
-  protected readonly turnNumber = computed(() => {
-    const hud = this.game()?.hud;
-    return hud?.turn ?? 0;
-  });
-
-  protected readonly heroPosition = computed((): Position => {
-    return this.game()?.hero.position ?? { x: 0, y: 0 };
-  });
-
-  protected readonly enemies = computed(() => {
-    return this.game()?.enemies ?? [];
-  });
-
-  protected readonly gems = computed(() => {
-    return this.game()?.gems ?? [];
-  });
-
-  protected readonly levelId = computed(() => {
-    return this.game()?.levelId ?? 'EASY';
-  });
-
-  protected readonly isLost = computed(() => {
-    return this.game()?.status === 'LOST';
-  });
-
-  // Maze ID comes from the facade (stored during startGame/loadGame)
-  protected readonly mazeId = computed(() => this.facade.mazeId());
-
-  protected readonly gemsRequired = computed(() => {
-    // All gems on the board need to be collected
-    return this.gems().length + this.gemsCollected();
-  });
-
-  // Sprite-sheet driven HUD icons (heart row: frame 0 full, frame 1 empty)
-  protected readonly heartFull = this.sprites.style('heart', 0);
-  protected readonly heartEmpty = this.sprites.style('heart', 1);
-  protected readonly gemIcon = this.sprites.style('gem');
-
-  // Parchment minimap, derived from the maze the board already loaded
-  protected readonly miniWalls = computed(() => {
-    const m = this.maze();
-    if (!m) return [] as Position[];
-    const out: Position[] = [];
-    m.cells.forEach((row, y) => row.forEach((c, x) => { if (c === 'WALL') out.push({ x, y }); }));
-    return out;
-  });
-  protected readonly miniExit = computed((): Position | null => this.findCell('EXIT'));
-  protected readonly miniEntrance = computed((): Position | null => this.findCell('ENTRANCE'));
+  // ---- Parchment minimap (derived from the maze the board already loaded) --
+  protected readonly miniWalls = computed(() => this.findCells('WALL'));
   protected readonly miniWells = computed(() => this.findCells('WELL'));
-
-  private findCells(type: string): Position[] {
-    const m = this.maze();
-    const out: Position[] = [];
-    m?.cells.forEach((row, y) => row.forEach((c, x) => { if (c === type) out.push({ x, y }); }));
-    return out;
-  }
-  private findCell(type: string): Position | null {
-    return this.findCells(type)[0] ?? null;
-  }
+  protected readonly miniExit = computed((): Position | null => this.findCells('EXIT')[0] ?? null);
 
   constructor() {
-    // Listen to game events for audio feedback and notifications
-    this.eventBus.event$
-      .pipe(takeUntilDestroyed())
-      .subscribe((event) => {
-        this.handleGameEvent(event);
-      });
+    this.eventBus.event$.pipe(takeUntilDestroyed()).subscribe((event) => this.handleGameEvent(event));
 
-    // Update compass based on recent movement
-    effect(() => {
-      const pos = this.heroPosition();
-      untracked(() => {
-        this.updateCompass();
-      });
-    });
-
-    // Fetch maze when mazeId changes
+    // Fetch the maze grid whenever the selected catalogue id changes.
     effect(() => {
       const mazeId = this.mazeId();
-            if (mazeId === null || mazeId === this.loadedMazeId) return;
-      untracked(() => this.fetchMaze(mazeId));
+      if (mazeId === null || mazeId === this.loadedMazeId) return;
+      untracked(() => {
+        this.fetchMazeSummary(mazeId);
+        this.fetchMaze(mazeId);
+      });
     });
+
+    // Keep the URL pointed at the live session; restart creates a new game id.
+    // A new id also restarts the clock.
+    let lastGameId: string | null = null;
+    effect(() => {
+      const gameId = this.game()?.gameId;
+      if (!gameId) return;
+      untracked(() => {
+        if (gameId !== lastGameId) {
+          lastGameId = gameId;
+          this.elapsedSeconds.set(0);
+        }
+        if (this.route.snapshot.queryParamMap.get('id') !== gameId) {
+          void this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: { id: gameId },
+            queryParamsHandling: 'merge',
+            replaceUrl: true,
+          });
+        }
+      });
+    });
+
+    // One tick per second while the game is actually being played.
+    const timer = setInterval(() => {
+      if (this.game() && !this.isPaused() && !this.isGameOver()) {
+        this.elapsedSeconds.update((s) => s + 1);
+      }
+    }, 1000);
+    this.destroyRef.onDestroy(() => clearInterval(timer));
   }
 
   ngOnInit(): void {
     const gameId = this.route.snapshot.queryParamMap.get('id');
-    
-    console.log('[GameComponent] ngOnInit:', { gameId, currentGame: this.facade.game()?.gameId });
-    
     if (!gameId) {
-      this.router.navigate(['/setup']);
+      void this.router.navigate(['/setup']);
       return;
     }
-
     if (this.facade.game()?.gameId !== gameId) {
-      console.log('[GameComponent] Loading game:', gameId);
       this.facade.loadGame(gameId).subscribe({
         error: (err) => {
           console.error('Failed to load game:', err);
-          this.router.navigate(['/']);
-        }
+          void this.router.navigate(['/']);
+        },
       });
-    } else {
-      console.log('[GameComponent] Game already loaded');
     }
   }
 
-  private handleGameEvent(event: any): void {
-    switch (event.type) {
-      case 'GEM_COLLECTED':
-        this.audio.playSfx('gem-collect');
-        this.showToast('success', '💎 Gem collected! +10 points');
-        break;
-      
-      case 'LIFE_LOST':
-        this.audio.playSfx('life-loss');
-        const livesLeft = event.livesRemaining ?? 0;
-        this.showToast('warning', `❤️ Life lost! ${livesLeft} remaining`);
-        break;
-      
-      case 'TELEPORTED_THROUGH_LOOPHOLE':
-        this.showToast('info', '🌀 Teleported through loophole!');
-        break;
-      
-      case 'GAME_ENDED':
-        const isVictory = event.status === 'WON';
-        if (isVictory) {
-          this.showToast('success', '🎉 Victory! You escaped the labyrinth!');
-        } else {
-          this.showToast('warning', '💀 Defeat! The labyrinth claims another soul...');
-        }
-        break;
-    }
-  }
-
-  private showToast(type: 'success' | 'warning' | 'info', message: string): void {
-    const toast: Toast = {
-      id: this.toastIdCounter++,
-      type,
-      message
-    };
-    
-    this.activeToasts.update(toasts => [...toasts, toast]);
-    
-    setTimeout(() => {
-      this.activeToasts.update(toasts => toasts.filter(t => t.id !== toast.id));
-    }, 4000);
-  }
-
+  // ---- Input -------------------------------------------------------------
   @HostListener('document:keydown', ['$event'])
   protected onKeydown(event: KeyboardEvent): void {
-    if (this.isPaused() || this.isGameOver()) return;
-
+    if (event.repeat) return; // one cell per press
     const target = event.target;
-    if (target instanceof HTMLElement && target.closest('input, textarea, select')) {
+    if (target instanceof HTMLElement && target.closest('input, textarea, select')) return;
+
+    if (event.key === 'Escape' || event.key === 'p' || event.key === 'P') {
+      if (this.isGameOver()) return;
+      event.preventDefault();
+      this.togglePause();
       return;
     }
+    if (this.isPaused() || this.isGameOver()) return;
 
-    const direction = this.getDirectionFromKey(event.key);
+    const direction = this.directionFromKey(event.key);
     if (direction) {
       event.preventDefault();
       this.move(direction);
     }
-
-    if (event.key === 'Escape' || event.key === 'p' || event.key === 'P') {
-      event.preventDefault();
-      this.togglePause();
-    }
   }
 
-  private getDirectionFromKey(key: string): Direction | null {
-    const keyMap: Partial<Record<string, Direction>> = {
-      ArrowUp: 'UP',
-      ArrowDown: 'DOWN',
-      ArrowLeft: 'LEFT',
-      ArrowRight: 'RIGHT',
-      w: 'UP',
-      W: 'UP',
-      a: 'LEFT',
-      A: 'LEFT',
-      s: 'DOWN',
-      S: 'DOWN',
-      d: 'RIGHT',
-      D: 'RIGHT',
+  private directionFromKey(key: string): Direction | null {
+    const map: Record<string, Direction> = {
+      ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT',
+      w: 'UP', W: 'UP', a: 'LEFT', A: 'LEFT', s: 'DOWN', S: 'DOWN', d: 'RIGHT', D: 'RIGHT',
     };
-    return keyMap[key] ?? null;
+    return map[key] ?? null;
   }
 
   protected move(direction: Direction): void {
     if (!this.facade.canMove()) return;
-
-    this.updateCompassForDirection(direction);
-    this.updateFacing(direction);
+    const facing: Record<Direction, Facing> = { UP: 'up', DOWN: 'down', LEFT: 'left', RIGHT: 'right' };
+    this.currentFacing.set(facing[direction] ?? 'down');
     this.facade.move(direction);
   }
 
-  private updateFacing(direction: Direction): void {
-    const facingMap: Record<Direction, Facing> = {
-      'UP': 'up',
-      'DOWN': 'down',
-      'LEFT': 'left',
-      'RIGHT': 'right',
-    };
-    this.currentFacing.set(facingMap[direction] ?? 'down');
-  }
-
-  private fetchMaze(mazeId: number): void {
-    console.log('[GameComponent] Fetching maze:', mazeId);
-    this.mazeApi.getMazeById(mazeId).subscribe({
-      next: (maze) => {
-        console.log('[GameComponent] Maze loaded successfully:', {
-          id: mazeId,
-          width: maze.width,
-          height: maze.height,
-          cellsCount: maze.cells.length
-        });
-        this.loadedMazeId = mazeId;
-        this.maze.set(maze);
-      },
-      error: (err) => {
-        console.error('[GameComponent] Failed to load maze:', err);
-      }
-    });
-  }
-
+  // ---- Actions -----------------------------------------------------------
   protected togglePause(): void {
-    this.isPaused.update(paused => !paused);
-    if (this.isPaused()) {
-      this.audio.playSfx('ui-blip');
-    }
+    this.isPaused.update((p) => !p);
+    if (this.isPaused()) this.audio.playSfx('ui-blip');
   }
 
   protected restart(): void {
     this.audio.playSfx('ui-blip');
+    this.isPaused.set(false);
     this.facade.restart();
   }
 
   protected exitToMenu(): void {
     this.audio.playSfx('ui-blip');
-    this.router.navigate(['/']);
+    void this.router.navigate(['/']);
   }
 
-  private updateCompass(): void {
-    const wobble = (Math.random() - 0.5) * 5;
-    this.compassRotation.set(wobble);
+  // ---- Events & toasts ---------------------------------------------------
+  private handleGameEvent(event: EventDto): void {
+    const data = event.data ?? {};
+    switch (event.type) {
+      case 'GEM_COLLECTED':
+        this.audio.playSfx('gem-collect');
+        this.pulse(this.gemFlash);
+        this.showToast('success', 'gem', 'Gem collected! +10 points');
+        break;
+      case 'LIFE_LOST':
+        this.audio.playSfx('life-loss');
+        this.pulse(this.hurt);
+        this.showToast(
+          'warning',
+          'heart',
+          describeLifeLoss(data['cause'], Number(data['livesRemaining'] ?? 0)),
+        );
+        break;
+      case 'TELEPORTED_THROUGH_LOOPHOLE':
+        this.showToast('info', 'scroll', 'Teleported through a secret passage!');
+        break;
+      case 'GAME_ENDED':
+        if (data['status'] === 'WON') {
+          this.showToast('success', 'gem', 'Victory! You escaped the labyrinth!');
+        } else {
+          this.showToast('warning', 'heart', 'Defeat! The labyrinth claims another soul…');
+        }
+        break;
+    }
   }
 
-  private updateCompassForDirection(direction: Direction): void {
-    const rotations: Record<Direction, number> = {
-      'UP': 0,
-      'RIGHT': 90,
-      'DOWN': 180,
-      'LEFT': 270,
-    };
-    
-    const targetRotation = rotations[direction] ?? 0;
-    this.compassRotation.set(targetRotation);
-    
-    setTimeout(() => this.updateCompass(), 600);
+  private pulse(flag: { set(value: boolean): void }): void {
+    flag.set(false);
+    // Re-arm on the next frame so the CSS animation restarts on back-to-back events.
+    requestAnimationFrame(() => {
+      flag.set(true);
+      setTimeout(() => flag.set(false), 650);
+    });
+  }
+
+  private showToast(kind: ToastKind, icon: ToastIcon, message: string): void {
+    const toast: Toast = { id: this.toastIdCounter++, kind, icon, message };
+    this.activeToasts.update((t) => [...t, toast]);
+    setTimeout(() => this.activeToasts.update((t) => t.filter((x) => x.id !== toast.id)), 4000);
+  }
+
+  // ---- Maze loading ------------------------------------------------------
+  private fetchMazeSummary(mazeId: number): void {
+    // Fetch all mazes and find the one with this ID to get its name
+    this.mazeApi.getAllMazes().subscribe({
+      next: (mazes) => {
+        const mazeSummary = mazes.find(m => m.id === mazeId);
+        if (mazeSummary) {
+          console.log('[GameComponent] Maze name:', mazeSummary.name, '-> theme:', themeForMazeName(mazeSummary.name));
+          this.mazeName.set(mazeSummary.name);
+        } else {
+          this.mazeName.set(null);
+        }
+      },
+      error: (err) => {
+        console.error('[GameComponent] Failed to fetch maze summary:', err);
+        this.mazeName.set(null);
+      }
+    });
+  }
+
+  private fetchMaze(mazeId: number): void {
+    this.mazeApi.getMazeById(mazeId).subscribe({
+      next: (maze) => {
+        this.loadedMazeId = mazeId;
+        this.maze.set(maze);
+      },
+      error: (err) => console.error('[GameComponent] Failed to load maze:', err),
+    });
+  }
+
+  private findCells(type: string): Position[] {
+    const out: Position[] = [];
+    this.maze()?.cells.forEach((row, y) =>
+      row.forEach((cell, x) => {
+        if (cell === type) out.push({ x, y });
+      }),
+    );
+    return out;
   }
 }

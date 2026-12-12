@@ -1,167 +1,341 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { EnemyDto, GemDto, MazeDto } from '../../../core/api/dtos';
-import { SpriteName } from '../../../core/assets/labyrinth-atlas';
-import { SpriteStyle, SpritesheetService } from '../../../core/assets/spritesheet.service';
 import { CellType, Position } from '../../../shared/models';
-export type Facing = 'up' | 'down' | 'left' | 'right';
-export type BoardTheme = 'classic' | 'pharaonic' | 'greek' | 'library';
+import { EnemyDto, GemDto, MazeDto } from '../../../core/api/dtos';
+import { MazeTheme } from '../../../core/assets/sprite.types';
+import {
+  CharacterRole,
+  MazeSpritesService,
+  MazeStyle,
+  TileKind,
+} from '../../../core/assets/maze-sprites.service';
 
-/** Painted tiles cut from the reference gameplay art (public/assets/ui). */
-type UiTile =
-  | 'wall' | 'floor' | 'floor_rocks_a' | 'floor_rocks_b' | 'floor_rocks_c'
-  | 'entrance' | 'exit' | 'well' | 'loophole';
-
-const FLOORS: UiTile[] = ['floor', 'floor_rocks_a', 'floor', 'floor', 'floor_rocks_b', 'floor', 'floor_rocks_c', 'floor'];
-
-const uiTile = (name: UiTile): SpriteStyle => ({
-  'background-image': `url(/assets/ui/tile_${name}.png)`,
-  'background-size': '100% 100%',
-  'background-repeat': 'no-repeat',
-});
+export type Facing = 'down' | 'up' | 'left' | 'right';
+type Occupant = 'hero' | 'enemy' | 'gem' | null;
+type SpriteAnim = 'bob' | 'gem' | null;
 
 interface BoardCell {
   x: number;
   y: number;
   type: CellType;
-  tile: SpriteStyle;
-  occupant: 'hero' | 'enemy' | 'gem' | null;
-  sprite: SpriteStyle | null;
+  tile: MazeStyle;
+  occupant: Occupant;
+  sprite?: MazeStyle;
+  anim: SpriteAnim;
+  flip: boolean;
 }
 
-/** The painted hero has one side view; "left" is the same row mirrored by `.sprite--flip`. */
-const HERO_SPRITE: Record<Facing, SpriteName> = {
-  up: 'hero_idle',
-  down: 'hero_idle',
-  left: 'hero_idle',
-  right: 'hero_idle',
+/** Difficulty changes which of the three enemy illustrations leads the patrol. */
+const ENEMY_ORDER: Record<string, CharacterRole[]> = {
+  EASY: ['enemy-1', 'enemy-2', 'enemy-3'],
+  MEDIUM: ['enemy-2', 'enemy-3', 'enemy-1'],
+  HARD: ['enemy-3', 'enemy-2', 'enemy-1'],
 };
 
-/** Which monster skin guards a maze, by difficulty (random walk -> greedy chase -> shortest path). */
-const ENEMY_SKIN: Record<string, SpriteName> = {
-  EASY: 'mummy',
-  MEDIUM: 'anubis_guard',
-  HARD: 'ghost_pharaoh',
-};
+function tileKind(type: CellType): TileKind {
+  switch (type) {
+    case 'WALL':
+      return 'wall';
+    case 'WELL':
+      return 'well';
+    case 'ENTRANCE':
+      return 'entrance';
+    case 'EXIT':
+      return 'exit';
+    case 'LOOPHOLE':
+      return 'loophole';
+    default:
+      return 'floor';
+  }
+}
 
 /**
- * @brief Draws the maze grid and everything standing on it.
+ * @brief Renders the maze grid, hero, enemies and gems.
  *
- * Pure view: it receives positions from the server state and renders them
- * with the spritesheet. It makes no decision about what a move means.
- * Cells are read as cells[y][x].
+ * The component is a pure view: it receives the server state and paints it
+ * with the selected theme's `board/` sprites. It never decides what a move
+ * means. Cells are read as cells[y][x].
  */
 @Component({
   selector: 'app-maze-board',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  // Exposed on the host so the parent can size the board to fit its container.
-  host: { '[style.--cols]': 'maze().width', '[style.--rows]': 'maze().height' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
       class="board"
       role="grid"
-      [attr.aria-label]="'Maze, ' + maze().width + ' by ' + maze().height"
+      aria-label="Maze board"
+      [style.--cols]="cols()"
+      [style.--rows]="rows()"
+      [style.--accent]="accent()"
     >
-      @for (cell of cells(); track $index) {
-        <div class="cell" role="gridcell" [style]="cell.tile" [attr.aria-label]="describe(cell)">
-          @if (cell.sprite) {
+      @for (cell of cells(); track cell.y * cols() + cell.x) {
+        <div
+          class="cell"
+          [class.cell--wall]="cell.type === 'WALL'"
+          [class.cell--well]="cell.type === 'WELL'"
+          [class.cell--entrance]="cell.type === 'ENTRANCE'"
+          [class.cell--exit]="cell.type === 'EXIT'"
+          [class.cell--loophole]="cell.type === 'LOOPHOLE'"
+          [class.cell--hero]="cell.occupant === 'hero'"
+          role="gridcell"
+          [attr.aria-label]="describe(cell)"
+        >
+          <span class="tile" [style]="cell.tile"></span>
+          @if (cell.sprite; as spriteStyle) {
             <span
               class="sprite"
-              [class.sprite--flip]="cell.occupant === 'hero' && facing() === 'left'"
-              [style]="cell.sprite"
-            ></span>
+              [class.sprite--bob]="cell.anim === 'bob'"
+              [class.sprite--gem]="cell.anim === 'gem'"
+              [class.sprite--flip]="cell.flip"
+              [class.sprite--dead]="cell.occupant === 'hero' && lost()"
+            >
+              <span class="sprite-art" [style]="spriteStyle"></span>
+            </span>
           }
         </div>
       }
     </div>
   `,
-  styles: `
-    :host { display: block; }
-    .board {
-      display: grid;
-      grid-template-columns: repeat(var(--cols), 1fr);
-      aspect-ratio: var(--cols) / var(--rows);
-      width: 100%;
-      image-rendering: auto;
-    }
-    .cell {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 1;
-      background-size: cover;
-      background-position: center;
-      background-repeat: no-repeat;
-    }
-    .sprite { position: absolute; inset: -8% -4% 4% -4%; pointer-events: none; filter: drop-shadow(0 3px 2px rgba(0,0,0,.55)); }
-    .sprite--flip { transform: scaleX(-1); }
-  `,
+  styles: [
+    `
+      :host {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        height: 100%;
+      }
+      .board {
+        display: grid;
+        grid-template-columns: repeat(var(--cols, 12), 1fr);
+        grid-template-rows: repeat(var(--rows, 12), 1fr);
+        aspect-ratio: var(--cols, 12) / var(--rows, 12);
+        width: min(100%, 70vh);
+        max-height: 100%;
+        border: 3px solid var(--accent, #7d5b28);
+        border-radius: 4px;
+        box-shadow:
+          0 0 0 2px #120d08,
+          0 18px 46px rgba(0, 0, 0, 0.8),
+          inset 0 0 34px rgba(0, 0, 0, 0.5);
+        background: #1a130c;
+        user-select: none;
+      }
+      .cell {
+        position: relative;
+        overflow: hidden;
+      }
+      .tile {
+        position: absolute;
+        inset: 0;
+        background-position: center;
+        background-repeat: no-repeat;
+        pointer-events: none;
+      }
+      .cell--wall .tile {
+        filter: brightness(0.92) saturate(0.92);
+      }
+      .cell--wall::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        box-shadow:
+          inset 0 -5px 7px rgba(0, 0, 0, 0.28),
+          inset 0 5px 0 rgba(255, 255, 255, 0.05);
+        pointer-events: none;
+      }
+      .cell--exit .tile {
+        animation: exit-pulse 2.2s ease-in-out infinite;
+      }
+      .cell--loophole .tile {
+        filter: drop-shadow(0 0 6px rgba(96, 226, 255, 0.55));
+      }
+      .cell--well .tile {
+        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
+      }
+      .cell--hero {
+        z-index: 1;
+      }
+      .cell--hero .tile {
+        filter: brightness(1.14) saturate(1.08);
+      }
+      /* Soft golden ring under the hero marks the current cell. */
+      .cell--hero::before {
+        content: '';
+        position: absolute;
+        inset: 7%;
+        z-index: 1;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle at 50% 56%,
+          rgba(255, 226, 140, 0.42),
+          rgba(255, 192, 70, 0.14) 55%,
+          transparent 72%
+        );
+        box-shadow:
+          inset 0 0 0 2px rgba(255, 232, 158, 0.68),
+          0 0 14px rgba(255, 198, 80, 0.55);
+        animation: hero-cell-pulse 2.1s ease-in-out infinite;
+        pointer-events: none;
+      }
+      /* Pulsing gold frame makes the occupied cell readable at a glance. */
+      .cell--hero::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        border: 2px solid rgba(255, 220, 120, 0.9);
+        border-radius: 2px;
+        box-shadow:
+          inset 0 0 14px rgba(255, 200, 80, 0.55),
+          0 0 10px rgba(255, 200, 80, 0.45);
+        animation: hero-cell-ring 2.1s ease-in-out infinite;
+        pointer-events: none;
+      }
+      .sprite {
+        position: absolute;
+        inset: 1%;
+        z-index: 2;
+        pointer-events: none;
+        filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.6));
+      }
+      .sprite-art {
+        position: absolute;
+        inset: 0;
+        background-position: center;
+        background-repeat: no-repeat;
+        background-size: contain;
+      }
+      .sprite--flip .sprite-art {
+        transform: scaleX(-1);
+      }
+      .sprite--bob {
+        animation: board-bob 2.6s ease-in-out infinite;
+      }
+      .sprite--gem {
+        inset: 12%;
+        animation: board-gem 1.4s ease-in-out infinite;
+      }
+      .sprite--dead {
+        animation: none;
+        filter: grayscale(0.85) brightness(0.6);
+      }
+      @keyframes board-bob {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-3%);
+        }
+      }
+      @keyframes board-gem {
+        0%,
+        100% {
+          transform: scale(0.94) translateY(0);
+        }
+        50% {
+          transform: scale(1.06) translateY(-4%);
+        }
+      }
+      @keyframes exit-pulse {
+        0%,
+        100% {
+          filter: brightness(1);
+        }
+        50% {
+          filter: brightness(1.25) drop-shadow(0 0 10px rgba(255, 214, 110, 0.65));
+        }
+      }
+      @keyframes hero-cell-pulse {
+        0%,
+        100% {
+          opacity: 0.6;
+          transform: scale(0.94);
+        }
+        50% {
+          opacity: 1;
+          transform: scale(1.03);
+        }
+      }
+      @keyframes hero-cell-ring {
+        0%,
+        100% {
+          opacity: 0.55;
+          box-shadow:
+            inset 0 0 8px rgba(255, 200, 80, 0.35),
+            0 0 6px rgba(255, 200, 80, 0.25);
+        }
+        50% {
+          opacity: 1;
+          box-shadow:
+            inset 0 0 18px rgba(255, 210, 95, 0.7),
+            0 0 12px rgba(255, 200, 80, 0.55);
+        }
+      }
+    `,
+  ],
 })
 export class MazeBoard {
-  private readonly sprites = inject(SpritesheetService);
+  private readonly sprites = inject(MazeSpritesService);
 
   readonly maze = input.required<MazeDto>();
+  readonly theme = input<MazeTheme>('pharaonic');
   readonly hero = input.required<Position>();
   readonly enemies = input<EnemyDto[]>([]);
   readonly gems = input<GemDto[]>([]);
   readonly facing = input<Facing>('down');
-  readonly theme = input<BoardTheme>('pharaonic');
-  /** Difficulty id from the server (EASY | MEDIUM | HARD); picks the enemy skin. */
   readonly level = input<string>('EASY');
-  /** True once the game is lost: the hero plays the death animation. */
-  readonly lost = input(false);
+  readonly lost = input<boolean>(false);
 
-  /** Deterministic floor variation so rocks stay put between renders. */
-  private floorTile(x: number, y: number): UiTile {
-    return FLOORS[(x * 7919 + y * 6553 + x * y) % FLOORS.length];
-  }
+  protected readonly cols = computed(() => this.maze().width);
+  protected readonly rows = computed(() => this.maze().height);
+  protected readonly accent = computed(() => this.sprites.accentColor(this.theme()));
 
-  /** Tiles change only with the maze or theme, so they are built separately from occupants. */
-  private readonly tiles = computed<SpriteStyle[][]>(() => {
+  protected readonly cells = computed((): BoardCell[] => {
     const maze = this.maze();
-
-    return maze.cells.map((row, y) =>
-      row.map((type, x): SpriteStyle => {
-        switch (type) {
-          case 'WALL': return uiTile('wall');
-          case 'ENTRANCE': return uiTile('entrance');
-          case 'EXIT': return uiTile('exit');
-          case 'WELL': return uiTile('well');
-          case 'LOOPHOLE': return uiTile('loophole');
-          default: return uiTile(this.floorTile(x, y));
-        }
-      }),
-    );
-  });
-
-  protected readonly cells = computed<BoardCell[]>(() => {
-    const maze = this.maze();
-    const tiles = this.tiles();
+    const theme = this.theme();
     const hero = this.hero();
-    
-    const key = (p: Position) => `${p.x},${p.y}`;
-    const enemyAt = new Set(this.enemies().map((e) => key(e.position)));
-    const gemAt = new Set(this.gems().map((g) => key(g.position)));
-    const heroSprite = this.sprites.style(this.lost() ? 'hero_die' : HERO_SPRITE[this.facing()]);
-    const guardian = this.sprites.style(ENEMY_SKIN[this.level().toUpperCase()] ?? 'mummy');
-    const gem = this.sprites.style('gem');
+    const facing = this.facing();
+    const level = this.level().toUpperCase();
+    const enemyOrder = ENEMY_ORDER[level] ?? ENEMY_ORDER['EASY'];
+
+    const enemyIndex = new Map<string, number>();
+    this.enemies().forEach((enemy, index) =>
+      enemyIndex.set(`${enemy.position.x},${enemy.position.y}`, index),
+    );
+
+    const gemIndex = new Map<string, number>();
+    this.gems().forEach((gem, index) => gemIndex.set(`${gem.position.x},${gem.position.y}`, index));
 
     const result: BoardCell[] = [];
     for (let y = 0; y < maze.height; y++) {
       for (let x = 0; x < maze.width; x++) {
-        const here = `${x},${y}`;
-        let occupant: BoardCell['occupant'] = null;
-        let sprite: SpriteStyle | null = null;
+        const key = `${x},${y}`;
+        const type = maze.cells[y][x];
+        const tile = this.sprites.tileStyle(theme, tileKind(type));
+
+        let occupant: Occupant = null;
+        let sprite: MazeStyle | undefined;
+        let anim: SpriteAnim = null;
+        let flip = false;
+
         if (hero.x === x && hero.y === y) {
           occupant = 'hero';
-          sprite = heroSprite;
-        } else if (enemyAt.has(here)) {
+          sprite = this.sprites.characterStyle(theme, 'hero');
+          anim = 'bob';
+          flip = facing === 'left';
+        } else if (enemyIndex.has(key)) {
           occupant = 'enemy';
-          sprite = guardian;
-        } else if (gemAt.has(here)) {
+          const role = enemyOrder[enemyIndex.get(key)! % enemyOrder.length] ?? 'enemy-1';
+          sprite = this.sprites.characterStyle(theme, role);
+          anim = 'bob';
+        } else if (gemIndex.has(key)) {
           occupant = 'gem';
-          sprite = gem;
+          sprite = this.sprites.gemStyle(theme);
+          anim = 'gem';
         }
-        result.push({ x, y, type: maze.cells[y][x], tile: tiles[y][x], occupant, sprite });
+
+        result.push({ x, y, type, tile, occupant, sprite, anim, flip });
       }
     }
     return result;

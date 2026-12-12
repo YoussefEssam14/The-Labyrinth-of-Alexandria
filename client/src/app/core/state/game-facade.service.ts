@@ -120,7 +120,14 @@ export class GameFacadeService {
             next : game => {
                 this.game.set(game);
                 this.getHud();
-                this.mazeId.set(this.readMazeId(game.gameId));
+                // Sessions created before ids were tracked (or opened on another
+                // device) have no stored theme; default to the first expedition.
+                const storedMazeId = this.readMazeId(game.gameId);
+                const mazeId = storedMazeId ?? 1;
+                this.mazeId.set(mazeId);
+                if (storedMazeId === null) {
+                    this.saveMazeId(game.gameId, mazeId);
+                }
                 loaded.next(game);
                 loaded.complete();
             },
