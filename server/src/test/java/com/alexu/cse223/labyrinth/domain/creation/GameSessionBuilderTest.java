@@ -33,12 +33,7 @@ class GameSessionBuilderTest {
     }
 
     private GameConfig validConfig() {
-        GameConfig config = new GameConfig();
-        config.setMazeId(1);
-        config.setLevelId("EASY");
-        config.setSeed(7L);
-        config.setEnemyCount(3);
-        return config;
+        return new GameConfig(1, "EASY", 7L, 0.15, 3, 3);
     }
 
     @Test

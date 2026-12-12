@@ -162,11 +162,7 @@ class GameFacadeTest {
     }
 
     private static GameConfig defaultConfig(int mazeId, String levelId) {
-        GameConfig config = new GameConfig();
-        config.setMazeId(mazeId);
-        config.setLevelId(levelId);
-        config.setSeed(42L);
-        return config;
+        return new GameConfig(mazeId, levelId, 42L);
     }
 
     private static Maze buildTestMaze() {
