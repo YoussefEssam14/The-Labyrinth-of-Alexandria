@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import * as THREE from 'three';
 import { GLTFLoader, GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { EnemyDto, GemDto, MazeDto } from '../../../core/api/dtos';
 import { MazeTheme } from '../../../core/assets/sprite.types';
@@ -65,14 +66,20 @@ interface BurstParticle {
 }
 
 const MODEL_PATHS = {
-  hero: 'assets/models/hero.glb',
-  minion: 'assets/models/enemy-minion.glb',
-  warrior: 'assets/models/enemy-warrior.glb',
-  mage: 'assets/models/enemy-mage.glb',
+  hero: 'assets/models/candidates/queen-rigged.glb',
+  minion: 'assets/models/candidates/spartan-warrior.glb',
+  warrior: 'assets/models/candidates/mummy-rigged.glb',
+  mage: 'assets/models/candidates/skeleton-warrior-rigged.glb',
   torch: 'assets/models/torch-mounted.glb',
   doorway: 'assets/models/wall-doorway.glb',
   pillar: 'assets/models/pillar.glb',
   shelf: 'assets/models/shelf-candles.glb',
+} as const;
+
+const BIPED_CLIP_PATHS = {
+  Idle: 'assets/models/candidates/m_idle_neutral_01.glb',
+  Walking_A: 'assets/models/candidates/m_walk_neutral_01.glb',
+  Running_A: 'assets/models/candidates/m_run_neutral_01.glb',
 } as const;
 
 const HIDDEN_HERO_NODES = new Set(['1H_Crossbow', '2H_Crossbow', 'Throwable', 'Knife_Offhand']);
@@ -119,9 +126,14 @@ export class MazeBoard3d implements AfterViewInit {
   private readonly viewportRef = viewChild.required<ElementRef<HTMLDivElement>>('viewport');
   private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
 
-  private readonly loader = new GLTFLoader();
+  private readonly loader = (() => {
+    const l = new GLTFLoader();
+    l.setMeshoptDecoder(MeshoptDecoder);
+    return l;
+  })();
   private readonly textureLoader = new THREE.TextureLoader();
   private readonly modelCache = new Map<string, Promise<GLTF>>();
+  private bipedClipsPromise: Promise<THREE.AnimationClip[]> | null = null;
 
   private renderer: THREE.WebGLRenderer | null = null;
   private scene = new THREE.Scene();
@@ -353,6 +365,22 @@ export class MazeBoard3d implements AfterViewInit {
     return wrapper;
   }
 
+  private loadBipedClips(): Promise<THREE.AnimationClip[]> {
+    if (!this.bipedClipsPromise) {
+      this.bipedClipsPromise = Promise.all(
+        Object.entries(BIPED_CLIP_PATHS).map(async ([clipName, path]) => {
+          const gltf = await this.loadGltf(path);
+          const src = gltf.animations[0];
+          if (!src) return null;
+          const cloned = src.clone();
+          cloned.name = clipName;
+          return cloned;
+        }),
+      ).then((clips) => clips.filter((c): c is THREE.AnimationClip => c !== null));
+    }
+    return this.bipedClipsPromise;
+  }
+
   private buildAnimatedActor(
     sourceGltf: GLTF,
     targetHeight: number,
@@ -396,7 +424,20 @@ export class MazeBoard3d implements AfterViewInit {
       isMoving: false,
     };
 
-    this.switchClip(actor, clips.has('Idle') ? 'Idle' : (sourceGltf.animations[0]?.name ?? ''), 0);
+    if (clips.size === 0) {
+      void this.loadBipedClips().then((sharedClips) => {
+        if (this.destroyed) return;
+        for (const clip of sharedClips) {
+          actor.clips.set(clip.name, actor.mixer.clipAction(clip));
+        }
+        if (actor.clips.has('Idle')) {
+          this.switchClip(actor, 'Idle', 0);
+        }
+      });
+    } else {
+      const initialClip = clips.has('Idle') ? 'Idle' : (sourceGltf.animations[0]?.name ?? '');
+      this.switchClip(actor, initialClip, 0);
+    }
     return actor;
   }
 
@@ -1323,9 +1364,38 @@ export class MazeBoard3d implements AfterViewInit {
 
     actor.isMoving = dist > 0.08;
     if (this.clockSeconds >= actor.oneShotUntil && !this.lost() && !this.won()) {
-      const fallbackIdle = actor.clips.has(idleClip) ? idleClip : 'Idle';
-      const targetClip = actor.isMoving && actor.clips.has(moveClip) ? moveClip : fallbackIdle;
-      this.switchClip(actor, targetClip, 0.12);
+      const idleCandidates = [idleClip, 'Idle', 'Idle_A'];
+      const moveCandidates = [moveClip, 'Walking_A', 'Running_A', 'walk', 'run'];
+      const resolvedIdle = idleCandidates.find((c) => actor.clips.has(c));
+      const resolvedMove = moveCandidates.find((c) => actor.clips.has(c));
+
+      if (actor.isMoving && resolvedMove) {
+        const action = actor.clips.get(resolvedMove);
+        if (action) action.paused = false;
+        this.switchClip(actor, resolvedMove, 0.12);
+      } else if (resolvedIdle) {
+        const action = actor.clips.get(resolvedIdle);
+        if (action) action.paused = false;
+        this.switchClip(actor, resolvedIdle, 0.12);
+      } else if (resolvedMove) {
+        // Models with only walk/run clips (e.g. Grab3D): evaluate frame 0 of walk without crossfade
+        // so Armature scale is preserved and mid-stride poses never freeze.
+        if (actor.activeClip !== '__idle_pose__') {
+          const standClip = actor.clips.has('walk') ? 'walk' : resolvedMove;
+          const action = actor.clips.get(standClip);
+          actor.mixer.stopAllAction();
+          if (action) {
+            action.reset();
+            action.time = 0;
+            action.enabled = true;
+            action.setEffectiveWeight(1);
+            action.paused = true;
+            action.play();
+            actor.mixer.update(0);
+          }
+          actor.activeClip = '__idle_pose__';
+        }
+      }
     }
   }
 

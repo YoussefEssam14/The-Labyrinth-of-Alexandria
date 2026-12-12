@@ -1,12 +1,22 @@
 3D Character and Dungeon Models Attribution
 ==========================================
 
-All .glb models in this directory are from KayKit Game Assets by Kay Lousberg
-and are licensed under CC0 1.0 Universal (Public Domain):
+Dungeon Props (CC0 1.0 Universal — KayKit Game Assets by Kay Lousberg):
+- torch-mounted.glb, wall-doorway.glb, pillar.glb, shelf-candles.glb:
+  https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0
 
+Active Character Models:
+- candidates/queen-rigged.glb (Hero — Desert Queen, CC0 1.0):
+  https://grab3d.com/models/characters/queen/
+- candidates/mummy-rigged.glb (Enemy Warrior — Mummy, CC0 1.0):
+  https://grab3d.com/models/creatures/mummy/
+- candidates/skeleton-warrior-rigged.glb (Enemy Mage — Skeleton Warrior, CC0 1.0):
+  https://grab3d.com/models/characters/skeleton-warrior/
+- candidates/spartan-warrior.glb + m_idle_neutral_01.glb, m_walk_neutral_01.glb, m_run_neutral_01.glb (Enemy Minion — Spartan Warrior & Biped clips, MIT):
+  https://models.codelove.in/models/warriors-spartan-warrior/
+
+Fallback / Original KayKit Character Models (CC0 1.0):
 - hero.glb (Rogue_Hooded.glb):
   https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0
 - enemy-minion.glb, enemy-warrior.glb, enemy-mage.glb:
   https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0
-- torch-mounted.glb, wall-doorway.glb, pillar.glb, shelf-candles.glb:
-  https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0
