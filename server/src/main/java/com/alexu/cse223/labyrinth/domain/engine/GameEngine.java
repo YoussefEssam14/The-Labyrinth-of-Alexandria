@@ -75,7 +75,7 @@ public class GameEngine {
         }
 
         moveEnemies(state);
-        solveCollisions(gameId, state, turnEvents);
+        resolveCollisions(gameId, state, turnEvents);
         if (state.getStatus() != GameStatus.IN_PROGRESS) {
             return turnEvents;
         }
@@ -126,7 +126,7 @@ public class GameEngine {
                         turnEvents.add(new GemCollectedEvent(
                                 gameId, state.getTurn(), initialPosition, state.getHero().getLives()));
                 }
-                solveCollisions(gameId, state, turnEvents);
+                resolveCollisions(gameId, state, turnEvents);
                 break;
         }
     }
@@ -137,7 +137,7 @@ public class GameEngine {
         }
     }
 
-    private void solveCollisions(String gameId, GameState state, List<GameEvent> turnEvents) {
+    private void resolveCollisions(String gameId, GameState state, List<GameEvent> turnEvents) {
         if (!state.enemyAt(state.getHero().getPosition()).isEmpty()) {
             state.getHero().loseLife(state.getMaze().getEntrance());
             turnEvents.add(new LifeLostEvent(
