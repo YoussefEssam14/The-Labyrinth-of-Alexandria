@@ -1,0 +1,12 @@
+3D Character and Dungeon Models Attribution
+==========================================
+
+All .glb models in this directory are from KayKit Game Assets by Kay Lousberg
+and are licensed under CC0 1.0 Universal (Public Domain):
+
+- hero.glb (Rogue_Hooded.glb):
+  https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0
+- enemy-minion.glb, enemy-warrior.glb, enemy-mage.glb:
+  https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0
+- torch-mounted.glb, wall-doorway.glb, pillar.glb, shelf-candles.glb:
+  https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0

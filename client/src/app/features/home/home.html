@@ -10,15 +10,15 @@
     <div class="vignette" aria-hidden="true"></div>
 
     <nav class="menu" aria-label="Main Menu">
-      <button type="button" class="btn btn--new" (click)="startNewExpedition()">
+      <button type="button" class="btn btn--new" aria-label="New Game" (click)="startNewExpedition()">
         <span class="sr-only">NEW GAME</span>
       </button>
 
-      <button type="button" class="btn btn--continue" (click)="openContinueDialog()">
+      <button type="button" class="btn btn--continue" aria-label="Continue" (click)="openContinueDialog()">
         <span class="sr-only">CONTINUE</span>
       </button>
 
-      <button type="button" class="btn btn--options" (click)="openOptions()">
+      <button type="button" class="btn btn--options" aria-label="Options" (click)="openOptions()">
         <span class="sr-only">OPTIONS</span>
       </button>
     </nav>
