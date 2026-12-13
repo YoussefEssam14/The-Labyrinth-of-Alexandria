@@ -10,6 +10,10 @@ import com.alexu.cse223.labyrinth.domain.model.GameState;
 import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 
+/**
+ * {@link EnemyMovementStrategy} that selects a legal neighboring tile uniformly at random,
+ * keeping the enemy stationary if boxed in.
+ */
 public class RandomWalkStrategy implements EnemyMovementStrategy {
 
     /**

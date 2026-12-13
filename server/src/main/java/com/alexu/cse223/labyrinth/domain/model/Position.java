@@ -2,10 +2,21 @@ package com.alexu.cse223.labyrinth.domain.model;
 
 import java.util.Objects;
 
+/**
+ * Immutable two-dimensional grid coordinate {@code (x, y)} representing zero-based column
+ * and row indices in a {@link Maze}, supporting directional stepping and Manhattan distance
+ * calculations.
+ */
 public class Position {
     private final int x;
     private final int y;
 
+    /**
+     * Creates an immutable grid coordinate at {@code (x, y)}.
+     *
+     * @param x zero-based column index
+     * @param y zero-based row index
+     */
     public Position(int x, int y) {
         this.x = x;
         this.y = y;

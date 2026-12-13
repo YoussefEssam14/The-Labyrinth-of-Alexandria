@@ -22,6 +22,11 @@ import com.alexu.cse223.labyrinth.domain.strategy.LevelRegistry;
 import com.alexu.cse223.labyrinth.facade.GameFacade;
 import com.alexu.cse223.labyrinth.repository.GameRegistry;
 
+/**
+ * Spring Web and application wiring configuration: enables CORS for the Angular client and
+ * exposes {@link GameRegistry}, {@link LevelRegistry}, and {@link GameFacade} beans populated
+ * with classpath maze definitions.
+ */
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
     private static final String API_PATH_PATTERN = "/api/**";
@@ -29,6 +34,11 @@ public class WebConfig implements WebMvcConfigurer {
     private static final String JSON_MAZES_PATTERN = "classpath*:mazes/*.json";
     private static final String TXT_MAZES_PATTERN = "classpath*:mazes/*.txt";
 
+    /**
+     * Configures Cross-Origin Resource Sharing (CORS) for REST endpoints under {@code /api/**}.
+     *
+     * @param registry Spring {@link CorsRegistry} to configure
+     */
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping(API_PATH_PATTERN)
@@ -37,6 +47,13 @@ public class WebConfig implements WebMvcConfigurer {
                 .allowedHeaders("*");
     }
 
+    /**
+     * Exposes the singleton {@link GameRegistry} and populates its maze catalogue from classpath
+     * {@code .json} and {@code .txt} resources under {@code mazes/}.
+     *
+     * @return populated {@link GameRegistry} singleton instance
+     * @throws IOException if reading a classpath maze resource fails
+     */
     @Bean
     public GameRegistry gameRegistry() throws IOException {
         GameRegistry registry = GameRegistry.getInstance();
@@ -53,11 +70,24 @@ public class WebConfig implements WebMvcConfigurer {
         return registry;
     }
 
+    /**
+     * Creates the {@link LevelRegistry} pre-populated with default difficulty strategies.
+     *
+     * @return configured {@link LevelRegistry}
+     */
     @Bean
     public LevelRegistry levelRegistry() {
         return new LevelRegistry();
     }
 
+    /**
+     * Creates the application {@link GameFacade} wired with the maze/session registry and
+     * difficulty registry.
+     *
+     * @param registry shared {@link GameRegistry}
+     * @param levels   difficulty {@link LevelRegistry}
+     * @return configured {@link GameFacade}
+     */
     @Bean
     public GameFacade gameFacade(GameRegistry registry, LevelRegistry levels) {
         return new GameFacade(registry, levels);

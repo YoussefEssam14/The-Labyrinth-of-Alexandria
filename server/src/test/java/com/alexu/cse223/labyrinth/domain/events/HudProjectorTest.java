@@ -80,6 +80,7 @@ class HudProjectorTest {
 
         Position destination = new Position(2, 2);
         projector.onEvent(new TeleportedThroughLoopholeEvent("g1", 5, new Position(1, 1), destination));
+        snapshot = projector.snapshot();
 
         assertEquals(5, snapshot.getTurn());
         assertEquals(destination, snapshot.getPosition());
@@ -94,6 +95,7 @@ class HudProjectorTest {
         HudProjector projector = new HudProjector(maze, snapshot);
 
         projector.onEvent(new GemCollectedEvent("g1", 3, currentPos, 4));
+        snapshot = projector.snapshot();
 
         assertEquals(3, snapshot.getTurn());
         assertEquals(4, snapshot.getLives());
@@ -111,6 +113,7 @@ class HudProjectorTest {
         HudProjector projector = new HudProjector(maze, snapshot);
 
         projector.onEvent(new LifeLostEvent("g1", 7, LifeLossCause.ENEMY_CONTACT, 2));
+        snapshot = projector.snapshot();
 
         assertEquals(7, snapshot.getTurn());
         assertEquals(2, snapshot.getLives());
@@ -128,6 +131,7 @@ class HudProjectorTest {
         HudProjector projector = new HudProjector(maze, snapshot);
 
         projector.onEvent(new LifeLostEvent("g1", 10, LifeLossCause.WELL, 0));
+        snapshot = projector.snapshot();
 
         assertEquals(10, snapshot.getTurn());
         assertEquals(0, snapshot.getLives());
@@ -143,6 +147,7 @@ class HudProjectorTest {
         HudProjector projector = new HudProjector(maze, snapshot);
 
         projector.onEvent(new GameEndedEvent("g1", 12, GameStatus.WON, null));
+        snapshot = projector.snapshot();
 
         assertEquals(12, snapshot.getTurn());
         assertEquals(2, snapshot.getLives());
@@ -158,6 +163,7 @@ class HudProjectorTest {
         HudProjector projector = new HudProjector(maze, snapshot);
 
         projector.onEvent(new UnknownEvent("g1", 2));
+        snapshot = projector.snapshot();
 
         assertEquals(2, snapshot.getTurn());
         assertEquals(3, snapshot.getLives());

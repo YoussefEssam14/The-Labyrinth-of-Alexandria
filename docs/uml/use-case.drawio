@@ -1,87 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <mxfile host="app.diagrams.net">
   <diagram id="use-case" name="Use-Case Diagram">
-    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="880" math="0" shadow="0">
+    <mxGraphModel dx="1233" dy="862" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1120" pageHeight="860" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-
-        <!-- Subject (system boundary) -->
-        <mxCell id="sys" value="The Labyrinth of Alexandria" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=1;spacingTop=6;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
-          <mxGeometry x="200" y="30" width="800" height="810" as="geometry" />
+        <mxCell id="sys" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=1;spacingTop=6;fillColor=#ffffff;strokeColor=#000000;" value="The Labyrinth of Alexandria" vertex="1">
+          <mxGeometry height="820" width="880" x="180" y="20" as="geometry" />
         </mxCell>
-
-        <mxCell id="player" value="Player" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
-          <mxGeometry x="70" y="370" width="40" height="80" as="geometry" />
+        <mxCell id="player" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;" value="Player" vertex="1">
+          <mxGeometry height="80" width="40" x="60" y="365" as="geometry" />
         </mxCell>
-
-        <!-- Left column: what the Player starts -->
-        <mxCell id="uc_start" value="Start Game" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
-          <mxGeometry x="260" y="80" width="160" height="60" as="geometry" />
+        <mxCell id="uc_start" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Start Game" vertex="1">
+          <mxGeometry height="60" width="160" x="245" y="65" as="geometry" />
         </mxCell>
-        <mxCell id="uc_turn" value="Play One Turn" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
-          <mxGeometry x="260" y="360" width="170" height="70" as="geometry" />
+        <mxCell id="uc_turn" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Play One Turn" vertex="1">
+          <mxGeometry height="70" width="170" x="240" y="355" as="geometry" />
         </mxCell>
-        <mxCell id="uc_hud" value="View HUD" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
-          <mxGeometry x="260" y="570" width="160" height="60" as="geometry" />
+        <mxCell id="uc_hud" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="View HUD" vertex="1">
+          <mxGeometry height="60" width="160" x="245" y="565" as="geometry" />
         </mxCell>
-        <mxCell id="uc_restart" value="Restart Game" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
-          <mxGeometry x="260" y="660" width="160" height="60" as="geometry" />
+        <mxCell id="uc_restart" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Restart Game" vertex="1">
+          <mxGeometry height="60" width="160" x="245" y="655" as="geometry" />
         </mxCell>
-        <mxCell id="uc_quit" value="Quit Game" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
-          <mxGeometry x="260" y="750" width="160" height="60" as="geometry" />
+        <mxCell id="uc_quit" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Quit Game" vertex="1">
+          <mxGeometry height="60" width="160" x="245" y="745" as="geometry" />
         </mxCell>
-
-        <!-- Middle column -->
-        <mxCell id="uc_choose" value="Choose Maze and Level" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
-          <mxGeometry x="530" y="80" width="170" height="60" as="geometry" />
+        <mxCell id="uc_choose" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Choose Maze and Level" vertex="1">
+          <mxGeometry height="60" width="175" x="545" y="65" as="geometry" />
         </mxCell>
-        <mxCell id="uc_enemy" value="Move Enemies" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
-          <mxGeometry x="540" y="200" width="150" height="55" as="geometry" />
+        <mxCell id="uc_enemy" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Move Enemies" vertex="1">
+          <mxGeometry height="55" width="155" x="555" y="160" as="geometry" />
         </mxCell>
-        <mxCell id="uc_loselife" value="Lose Life" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
-          <mxGeometry x="540" y="490" width="150" height="55" as="geometry" />
+        <mxCell id="uc_gem" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Collect Gem" vertex="1">
+          <mxGeometry height="55" width="155" x="555" y="255" as="geometry" />
         </mxCell>
-        <mxCell id="uc_win" value="Win Game" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
-          <mxGeometry x="540" y="600" width="150" height="55" as="geometry" />
+        <mxCell id="uc_loselife" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Lose Life" vertex="1">
+          <mxGeometry height="55" width="155" x="555" y="510" as="geometry" />
         </mxCell>
-
-        <!-- Right column -->
-        <mxCell id="uc_gem" value="Collect Gem" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
-          <mxGeometry x="800" y="250" width="160" height="55" as="geometry" />
+        <mxCell id="uc_win" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Win Game" vertex="1">
+          <mxGeometry height="55" width="155" x="555" y="625" as="geometry" />
         </mxCell>
-        <mxCell id="uc_loophole" value="Teleport via Loophole" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
-          <mxGeometry x="800" y="330" width="160" height="55" as="geometry" />
+        <mxCell id="uc_gainlife" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Gain Life" vertex="1">
+          <mxGeometry height="55" width="155" x="865" y="255" as="geometry" />
         </mxCell>
-        <mxCell id="uc_spawn" value="Spawn Gem" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
-          <mxGeometry x="800" y="410" width="160" height="55" as="geometry" />
+        <mxCell id="uc_loophole" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Teleport via Loophole" vertex="1">
+          <mxGeometry height="55" width="165" x="860" y="340" as="geometry" />
         </mxCell>
-        <mxCell id="uc_lose" value="Lose Game" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
-          <mxGeometry x="800" y="490" width="160" height="55" as="geometry" />
+        <mxCell id="uc_spawn" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Spawn Gem" vertex="1">
+          <mxGeometry height="55" width="155" x="865" y="425" as="geometry" />
         </mxCell>
-        <mxCell id="uc_score" value="Show Score" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
-          <mxGeometry x="800" y="660" width="160" height="55" as="geometry" />
+        <mxCell id="uc_lose" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Lose Game" vertex="1">
+          <mxGeometry height="55" width="155" x="865" y="510" as="geometry" />
         </mxCell>
-
-        <!-- Associations -->
-        <mxCell id="a1" style="endArrow=none;html=1;strokeColor=#000000;" edge="1" parent="1" source="player" target="uc_start"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="a2" style="endArrow=none;html=1;strokeColor=#000000;" edge="1" parent="1" source="player" target="uc_turn"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="a3" style="endArrow=none;html=1;strokeColor=#000000;" edge="1" parent="1" source="player" target="uc_hud"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="a4" style="endArrow=none;html=1;strokeColor=#000000;" edge="1" parent="1" source="player" target="uc_restart"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="a5" style="endArrow=none;html=1;strokeColor=#000000;" edge="1" parent="1" source="player" target="uc_quit"><mxGeometry relative="1" as="geometry" /></mxCell>
-
-        <!-- include: base -> included -->
-        <mxCell id="i1" value="«include»" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="uc_start" target="uc_choose"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="i2" value="«include»" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="uc_turn" target="uc_enemy"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="i3" value="«include»" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="uc_win" target="uc_score"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="i4" value="«include»" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="uc_lose" target="uc_score"><mxGeometry relative="1" as="geometry" /></mxCell>
-
-        <!-- extend: extension -> base -->
-        <mxCell id="x1" value="«extend»" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="uc_gem" target="uc_turn"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="x2" value="«extend»" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="uc_loophole" target="uc_turn"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="x3" value="«extend»" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="uc_spawn" target="uc_turn"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="x4" value="«extend»" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="uc_loselife" target="uc_turn"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="x5" value="«extend»" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="uc_win" target="uc_turn"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="x6" value="«extend»" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1" source="uc_lose" target="uc_loselife"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="uc_score" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Show Score" vertex="1">
+          <mxGeometry height="55" width="155" x="865" y="675" as="geometry" />
+        </mxCell>
+        <mxCell id="a1" edge="1" parent="1" source="player" style="endArrow=none;html=1;strokeColor=#000000;" target="uc_start">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a2" edge="1" parent="1" source="player" style="endArrow=none;html=1;strokeColor=#000000;" target="uc_turn">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a3" edge="1" parent="1" source="player" style="endArrow=none;html=1;strokeColor=#000000;" target="uc_hud">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a4" edge="1" parent="1" source="player" style="endArrow=none;html=1;strokeColor=#000000;" target="uc_restart">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a5" edge="1" parent="1" source="player" style="endArrow=none;html=1;strokeColor=#000000;" target="uc_quit">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i1" edge="1" parent="1" source="uc_start" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" target="uc_choose" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i2" edge="1" parent="1" source="uc_turn" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" target="uc_enemy" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i3" edge="1" parent="1" source="uc_win" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" target="uc_score" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i4" edge="1" parent="1" source="uc_lose" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" target="uc_score" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x1" edge="1" parent="1" source="uc_gem" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" target="uc_turn" value="«extend»&lt;br/&gt;[hero on gem]">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x2" edge="1" parent="1" source="uc_loophole" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" target="uc_turn" value="«extend»&lt;br/&gt;[hero on loophole]">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x3" edge="1" parent="1" source="uc_spawn" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" target="uc_turn" value="«extend»&lt;br/&gt;[roll &amp;lt; p &amp;amp;&amp;amp; gems &amp;lt; maxGems]">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x4" edge="1" parent="1" source="uc_loselife" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" target="uc_turn" value="«extend»&lt;br/&gt;[well or enemy contact]">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x5" edge="1" parent="1" source="uc_win" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" target="uc_turn" value="«extend»&lt;br/&gt;[hero on exit]">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x6" edge="1" parent="1" source="uc_lose" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" target="uc_loselife" value="«extend»&lt;br/&gt;[lives == 0]">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x7" edge="1" parent="1" source="uc_gainlife" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;" target="uc_gem" value="«extend»&lt;br/&gt;[lives &amp;lt; MAX_LIVES]">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
       </root>
     </mxGraphModel>
   </diagram>

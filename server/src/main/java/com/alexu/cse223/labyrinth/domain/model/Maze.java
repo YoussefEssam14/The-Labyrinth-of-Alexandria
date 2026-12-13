@@ -4,19 +4,39 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
+/**
+ * Two-dimensional labyrinth grid of {@link Cell} tiles with dimensions in
+ * [{@value #MIN_DIMENSION}, {@value #MAX_DIMENSION}], defining the hero entrance,
+ * exit {@link Position}s, and spatial query helpers.
+ */
 public class Maze {
     public static final int MIN_DIMENSION = 8;
     public static final int MAX_DIMENSION = 40;
 
-    private int width;
-    private int height;
-    private Cell[][] cells;
-    private Position entrance;
-    private List<Position> exits;
+    private final int width;
+    private final int height;
+    private final Cell[][] cells;
+    private final Position entrance;
+    private final List<Position> exits;
 
+    /**
+     * Creates a maze with validated dimensions, a hero entrance, and an unmodifiable copy of
+     * {@code exits}.
+     *
+     * @param width    grid width in columns, between {@value #MIN_DIMENSION} and
+     *                 {@value #MAX_DIMENSION}
+     * @param height   grid height in rows, between {@value #MIN_DIMENSION} and
+     *                 {@value #MAX_DIMENSION}
+     * @param cells    row-major {@code [height][width]} grid of {@link Cell} tiles
+     * @param entrance starting and respawn {@link Position} for the hero
+     * @param exits    non-empty list of exit {@link Position} coordinates
+     * @throws IllegalArgumentException if {@code width} or {@code height} is outside
+     *                                  [{@value #MIN_DIMENSION}, {@value #MAX_DIMENSION}], or if
+     *                                  {@code exits} is {@code null} or empty
+     */
     public Maze(int width, int height, Cell[][] cells, Position entrance, List<Position> exits) {
-        if (width < 8 || width > 40 || height < 8 || height > 40) {
-            throw new IllegalArgumentException("Maze dimensions must be between 8 and 40");
+        if (width < MIN_DIMENSION || width > MAX_DIMENSION || height < MIN_DIMENSION || height > MAX_DIMENSION) {
+            throw new IllegalArgumentException("Maze dimensions must be between " + MIN_DIMENSION + " and " + MAX_DIMENSION);
         }
 
         if (exits == null || exits.isEmpty()) {

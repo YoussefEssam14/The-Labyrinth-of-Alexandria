@@ -4,6 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * Synchronous event dispatcher that maintains subscribed {@link GameObserver} instances and
+ * broadcasts resolved {@link GameEvent} notifications to them in registration order.
+ */
 public class GameEventPublisher {
     private final List<GameObserver> observers = new ArrayList<>();
 

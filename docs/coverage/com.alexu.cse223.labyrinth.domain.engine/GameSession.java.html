@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameSession.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">The Labyrinth of Alexandria - Server</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.engine</a> &gt; <span class="el_source">GameSession.java</span></div><h1>GameSession.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.engine;
+
+import java.util.List;
+import java.util.Objects;
+
+import com.alexu.cse223.labyrinth.domain.creation.GameConfig;
+import com.alexu.cse223.labyrinth.domain.events.GameEvent;
+import com.alexu.cse223.labyrinth.domain.events.GameEventPublisher;
+import com.alexu.cse223.labyrinth.domain.events.HudProjector;
+import com.alexu.cse223.labyrinth.domain.model.Direction;
+import com.alexu.cse223.labyrinth.domain.model.GameState;
+
+/**
+ * Aggregates the runtime state, rules engine, configuration, event publisher,
+ * and HUD projector for a single active or completed game session.
+ */
+public class GameSession {
+    private final String id;
+    private final GameConfig config;
+    private final GameState state;
+    private final GameEngine engine;
+    private final GameEventPublisher publisher;
+    private final HudProjector hudProjector;
+
+    /**
+     * Constructs a new game session binding its state to its execution engine and event pipeline.
+     *
+     * @param id           non-blank unique session identifier
+     * @param config       non-null {@link GameConfig} used to initialize this session
+     * @param state        non-null mutable {@link GameState} for this session
+     * @param engine       non-null {@link GameEngine} governing turn resolution
+     * @param publisher    non-null {@link GameEventPublisher} dispatching turn events to observers
+     * @param hudProjector non-null {@link HudProjector} maintaining the session's HUD snapshot
+     * @throws NullPointerException     if any argument is {@code null}
+     * @throws IllegalArgumentException if {@code id} is blank
+     */
+<span class="fc" id="L37">    public GameSession(</span>
+            String id,
+            GameConfig config,
+            GameState state,
+            GameEngine engine,
+            GameEventPublisher publisher,
+            HudProjector hudProjector) {
+<span class="fc" id="L44">        Objects.requireNonNull(id, &quot;id must not be null&quot;);</span>
+<span class="pc bpc" id="L45" title="1 of 2 branches missed.">        if (id.isBlank()) {</span>
+<span class="nc" id="L46">            throw new IllegalArgumentException(&quot;id must not be blank&quot;);</span>
+        }
+<span class="fc" id="L48">        this.id = id;</span>
+<span class="fc" id="L49">        this.config = Objects.requireNonNull(config, &quot;config must not be null&quot;);</span>
+<span class="fc" id="L50">        this.state = Objects.requireNonNull(state, &quot;state must not be null&quot;);</span>
+<span class="fc" id="L51">        this.engine = Objects.requireNonNull(engine, &quot;engine must not be null&quot;);</span>
+<span class="fc" id="L52">        this.publisher = Objects.requireNonNull(publisher, &quot;publisher must not be null&quot;);</span>
+<span class="fc" id="L53">        this.hudProjector = Objects.requireNonNull(hudProjector, &quot;hudProjector must not be null&quot;);</span>
+<span class="fc" id="L54">    }</span>
+
+    /**
+     * Advances the session by one turn in the specified {@link Direction} and publishes
+     * all resulting {@link GameEvent}s to subscribed observers.
+     *
+     * @param direction non-null movement {@link Direction} requested by the player
+     * @return an unmodifiable list of {@link GameEvent}s emitted during the turn
+     * @throws NullPointerException if {@code direction} is {@code null}
+     */
+    public List&lt;GameEvent&gt; play(Direction direction) {
+<span class="fc" id="L65">        Objects.requireNonNull(direction, &quot;direction must not be null&quot;);</span>
+<span class="fc" id="L66">        List&lt;GameEvent&gt; events = engine.playTurn(id, state, direction);</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">        for (GameEvent event : events) {</span>
+<span class="fc" id="L68">            publisher.publish(event);</span>
+        }
+<span class="fc" id="L70">        return List.copyOf(events);</span>
+    }
+
+    /**
+     * Returns the unique identifier of this game session.
+     *
+     * @return session identifier
+     */
+    public String getId() {
+<span class="fc" id="L79">        return id;</span>
+    }
+
+    /**
+     * Returns the configuration associated with this game session.
+     *
+     * @return session {@link GameConfig}
+     */
+    public GameConfig getConfig() {
+<span class="fc" id="L88">        return config;</span>
+    }
+
+    /**
+     * Returns the current mutable state of this game session.
+     *
+     * @return session {@link GameState}
+     */
+    public GameState getState() {
+<span class="fc" id="L97">        return state;</span>
+    }
+
+    /**
+     * Returns the event publisher dispatching domain events for this session.
+     *
+     * @return session {@link GameEventPublisher}
+     */
+    public GameEventPublisher getPublisher() {
+<span class="nc" id="L106">        return publisher;</span>
+    }
+
+    /**
+     * Returns the HUD projector tracking display state for this session.
+     *
+     * @return session {@link HudProjector}
+     */
+    public HudProjector getHudProjector() {
+<span class="fc" id="L115">        return hudProjector;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

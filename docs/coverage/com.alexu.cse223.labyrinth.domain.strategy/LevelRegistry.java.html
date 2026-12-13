@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LevelRegistry.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">The Labyrinth of Alexandria - Server</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.strategy</a> &gt; <span class="el_source">LevelRegistry.java</span></div><h1>LevelRegistry.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.strategy;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Thread-safe registry mapping case-insensitive difficulty level identifiers to
+ * {@link EnemyMovementStrategy} implementations.
+ */
+public class LevelRegistry {
+<span class="fc" id="L15">    private final Map&lt;String, EnemyMovementStrategy&gt; strategies = new ConcurrentHashMap&lt;&gt;();</span>
+
+    /**
+     * Creates a level registry pre-populated with the standard difficulty levels:
+     * {@code &quot;EASY&quot;} ({@link RandomWalkStrategy}), {@code &quot;MEDIUM&quot;}
+     * ({@link GreedyChaseStrategy}), and {@code &quot;HARD&quot;} ({@link ShortestPathChaseStrategy}).
+     */
+<span class="fc" id="L22">    public LevelRegistry() {</span>
+<span class="fc" id="L23">        register(&quot;EASY&quot;, new RandomWalkStrategy());</span>
+<span class="fc" id="L24">        register(&quot;MEDIUM&quot;, new GreedyChaseStrategy());</span>
+<span class="fc" id="L25">        register(&quot;HARD&quot;, new ShortestPathChaseStrategy());</span>
+<span class="fc" id="L26">    }</span>
+
+    /**
+     * Registers or replaces the {@link EnemyMovementStrategy} associated with {@code levelId}.
+     * Level identifiers are normalized to trimmed uppercase so lookups are case-insensitive.
+     *
+     * @param levelId non-blank difficulty level identifier (e.g., {@code &quot;EASY&quot;}, {@code &quot;NIGHTMARE&quot;})
+     * @param s       non-null movement strategy to bind to {@code levelId}
+     * @throws NullPointerException     if {@code levelId} or {@code s} is {@code null}
+     * @throws IllegalArgumentException if {@code levelId} is blank
+     */
+    public void register(String levelId, EnemyMovementStrategy s) {
+<span class="fc" id="L38">        Objects.requireNonNull(levelId, &quot;levelId must not be null&quot;);</span>
+<span class="fc" id="L39">        Objects.requireNonNull(s, &quot;strategy must not be null&quot;);</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        if (levelId.isBlank()) {</span>
+<span class="fc" id="L41">            throw new IllegalArgumentException(&quot;levelId must not be blank&quot;);</span>
+        }
+<span class="fc" id="L43">        strategies.put(normalize(levelId), s);</span>
+<span class="fc" id="L44">    }</span>
+
+    /**
+     * Resolves the registered {@link EnemyMovementStrategy} for {@code levelId} (case-insensitive).
+     *
+     * @param levelId difficulty level identifier to look up
+     * @return the registered {@link EnemyMovementStrategy}
+     * @throws IllegalArgumentException if {@code levelId} is null, blank, or not registered
+     */
+    public EnemyMovementStrategy strategyFor(String levelId) {
+<span class="fc bfc" id="L54" title="All 4 branches covered.">        if (levelId == null || levelId.isBlank()) {</span>
+<span class="fc" id="L55">            throw new IllegalArgumentException(&quot;levelId must not be null or blank&quot;);</span>
+        }
+<span class="fc" id="L57">        EnemyMovementStrategy strategy = strategies.get(normalize(levelId));</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (strategy == null) {</span>
+<span class="fc" id="L59">            throw new IllegalArgumentException(&quot;Unknown difficulty level: &quot; + levelId);</span>
+        }
+<span class="fc" id="L61">        return strategy;</span>
+    }
+
+    /**
+     * Returns an unmodifiable list of all registered difficulty level identifiers,
+     * ordered by standard difficulty progression followed by any custom levels alphabetically.
+     *
+     * @return unmodifiable list of normalized level IDs
+     */
+    public List&lt;String&gt; registeredLevels() {
+<span class="fc" id="L71">        List&lt;String&gt; defaultOrder = List.of(&quot;EASY&quot;, &quot;MEDIUM&quot;, &quot;HARD&quot;);</span>
+<span class="fc" id="L72">        return strategies.keySet().stream()</span>
+<span class="fc" id="L73">                .sorted(Comparator.comparingInt((String id) -&gt; {</span>
+<span class="fc" id="L74">                    int index = defaultOrder.indexOf(id);</span>
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">                    return index &gt;= 0 ? index : Integer.MAX_VALUE;</span>
+<span class="fc" id="L76">                }).thenComparing(Comparator.naturalOrder()))</span>
+<span class="fc" id="L77">                .toList();</span>
+    }
+
+    private static String normalize(String levelId) {
+<span class="fc" id="L81">        return levelId.trim().toUpperCase(Locale.ROOT);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

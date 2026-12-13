@@ -1,12 +1,14 @@
 package com.alexu.cse223.labyrinth.domain.strategy;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
 import com.alexu.cse223.labyrinth.domain.creation.MazeBuilder;
+import com.alexu.cse223.labyrinth.domain.engine.RandomSource;
 import com.alexu.cse223.labyrinth.domain.engine.SeededRandomSource;
 import com.alexu.cse223.labyrinth.domain.model.CellType;
 import com.alexu.cse223.labyrinth.domain.model.Enemy;
@@ -64,7 +66,7 @@ class ShortestPathChaseStrategyTest {
         }
 
         @Test
-        void staysPutWhenAlreadyAtHeroOrUnreachable() {
+        void fallsBackToRandomWalkWhenAlreadyAtHeroOrUnreachable() {
                 Maze openMaze = new MazeBuilder()
                                 .size(8, 8)
                                 .tile(new Position(1, 1), CellType.ENTRANCE)
@@ -73,12 +75,23 @@ class ShortestPathChaseStrategyTest {
                 Position samePos = new Position(1, 1);
                 Enemy atHero = new Enemy(1, samePos);
                 GameState sameState = new GameState(openMaze, new Hero(samePos), List.of(atHero));
+                RandomSource random = new SeededRandomSource(1L);
 
-                ShortestPathChaseStrategy strategy = new ShortestPathChaseStrategy();
-                assertEquals(samePos, strategy.nextPosition(atHero, sameState, new SeededRandomSource(1L)));
+                boolean[] called = {false, false};
 
-                // Place the hero on a LOOPHOLE (enemy-impassable) so BFS finds no path and the
-                // enemy stays put
+                Position fallbackChoice1 = new Position(1, 2);
+                RandomWalkStrategy fallback1 = new RandomWalkStrategy() {
+                        @Override
+                        public Position nextPosition(Enemy e, GameState s, RandomSource r) {
+                                called[0] = true;
+                                return fallbackChoice1;
+                        }
+                };
+
+                ShortestPathChaseStrategy strategy = new ShortestPathChaseStrategy(fallback1);
+                assertEquals(fallbackChoice1, strategy.nextPosition(atHero, sameState, random));
+
+
                 Maze mazeWithLoophole = new MazeBuilder()
                                 .size(8, 8)
                                 .tile(new Position(0, 0), CellType.ENTRANCE)
@@ -90,6 +103,19 @@ class ShortestPathChaseStrategyTest {
                 Enemy enemy = new Enemy(1, enemyPos);
                 GameState unreachableState = new GameState(mazeWithLoophole, heroOnLoophole, List.of(enemy));
 
-                assertEquals(enemyPos, strategy.nextPosition(enemy, unreachableState, new SeededRandomSource(1L)));
+                Position fallbackChoice2 = new Position(4, 3);
+                RandomWalkStrategy fallback2 = new RandomWalkStrategy() {
+                        @Override
+                        public Position nextPosition(Enemy e, GameState s, RandomSource r) {
+                                called[1] = true;
+                                return fallbackChoice2;
+                        }
+                };
+
+                strategy = new ShortestPathChaseStrategy(fallback2);
+                assertEquals(fallbackChoice2, strategy.nextPosition(enemy, unreachableState, new SeededRandomSource(1L)));
+
+                assertTrue(called[0]);
+                assertTrue(called[1]);
         }
 }

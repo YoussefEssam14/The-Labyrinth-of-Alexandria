@@ -5,6 +5,9 @@ import com.alexu.cse223.labyrinth.domain.model.Enemy;
 import com.alexu.cse223.labyrinth.domain.model.GameState;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 
+/**
+ * Strategy contract for determining an {@link Enemy}'s next grid {@link Position} during a turn.
+ */
 public interface EnemyMovementStrategy {
 
     /**

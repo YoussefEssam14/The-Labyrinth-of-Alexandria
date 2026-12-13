@@ -12,6 +12,10 @@ import com.alexu.cse223.labyrinth.domain.model.CellType;
 import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 
+/**
+ * Fluent builder that constructs and validates a {@link Maze} from grid dimensions,
+ * {@link CellType} tile placements, and paired loophole portals.
+ */
 public class MazeBuilder {
     private int width;
     private int height;
@@ -22,11 +26,11 @@ public class MazeBuilder {
      * Sets the maze dimensions and initializes every cell to
      * {@link CellType#FLOOR}.
      *
-     * @param w grid width in cells, must be in {@code [8, 40]}
-     * @param h grid height in cells, must be in {@code [8, 40]}
+     * @param w grid width in cells, must be in [{@link Maze#MIN_DIMENSION}, {@link Maze#MAX_DIMENSION}]
+     * @param h grid height in cells, must be in [{@link Maze#MIN_DIMENSION}, {@link Maze#MAX_DIMENSION}]
      * @return this builder for chaining
      * @throws IllegalArgumentException if {@code w} or {@code h} is outside
-     *                                  {@code [8, 40]}
+     *                                  [{@link Maze#MIN_DIMENSION}, {@link Maze#MAX_DIMENSION}]
      */
     public MazeBuilder size(int w, int h) {
         if (w < Maze.MIN_DIMENSION || w > Maze.MAX_DIMENSION

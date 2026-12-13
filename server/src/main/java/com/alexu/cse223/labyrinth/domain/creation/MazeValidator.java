@@ -12,11 +12,15 @@ import com.alexu.cse223.labyrinth.domain.model.Direction;
 import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 
+/**
+ * Stateless validator that verifies {@link Maze} structural invariants and path reachability
+ * from the entrance to every exit.
+ */
 public class MazeValidator {
 
     /**
      * Validates that {@code m} satisfies all structural and reachability rules:
-     * dimensions in {@code [8, 40]}, exactly one {@code ENTRANCE}, at least one
+     * dimensions in  [{@link Maze#MIN_DIMENSION}, {@link Maze#MAX_DIMENSION}], exactly one {@code ENTRANCE}, at least one
      * {@code EXIT}, mutually paired {@code LOOPHOLE} cells, and every {@code EXIT}
      * reachable from {@code ENTRANCE} through non-wall, non-well cells.
      *
@@ -27,8 +31,8 @@ public class MazeValidator {
      */
     public static void validate(Maze m) {
         Objects.requireNonNull(m, "Maze must not be null");
-        if (m.getHeight() < 8 || m.getHeight() > 40 || m.getWidth() < 8 || m.getWidth() > 40) {
-            throw new IllegalArgumentException("Width and Height must be in [8, 40]");
+        if (m.getHeight() < Maze.MIN_DIMENSION || m.getHeight() > Maze.MAX_DIMENSION || m.getWidth() < Maze.MIN_DIMENSION || m.getWidth() > Maze.MAX_DIMENSION) {
+            throw new IllegalArgumentException("Width and Height must be in [" + Maze.MIN_DIMENSION + "," + Maze.MAX_DIMENSION + "]");
         }
         if (m.getExits() == null || m.getExits().isEmpty()) {
             throw new IllegalArgumentException("At least one EXIT required");

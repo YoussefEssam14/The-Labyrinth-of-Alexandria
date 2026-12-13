@@ -2,6 +2,10 @@ package com.alexu.cse223.labyrinth.domain.engine;
 
 import java.util.Random;
 
+/**
+ * Deterministic {@link RandomSource} implementation backed by a seeded {@link Random}
+ * generator.
+ */
 public class SeededRandomSource implements RandomSource {
     private final Random random;
 
@@ -15,11 +19,17 @@ public class SeededRandomSource implements RandomSource {
         this.random = new Random(seed);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public double nextDouble() {
         return random.nextDouble();
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public int nextInt(int bound) {
         return random.nextInt(bound);

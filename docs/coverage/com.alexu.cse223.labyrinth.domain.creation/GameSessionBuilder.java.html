@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameSessionBuilder.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">The Labyrinth of Alexandria - Server</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.creation</a> &gt; <span class="el_source">GameSessionBuilder.java</span></div><h1>GameSessionBuilder.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.creation;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+
+import com.alexu.cse223.labyrinth.domain.engine.GameEngine;
+import com.alexu.cse223.labyrinth.domain.engine.GameSession;
+import com.alexu.cse223.labyrinth.domain.engine.GemSpawner;
+import com.alexu.cse223.labyrinth.domain.engine.RandomSource;
+import com.alexu.cse223.labyrinth.domain.engine.SeededRandomSource;
+import com.alexu.cse223.labyrinth.domain.events.GameEventLog;
+import com.alexu.cse223.labyrinth.domain.events.GameEventPublisher;
+import com.alexu.cse223.labyrinth.domain.events.HudProjector;
+import com.alexu.cse223.labyrinth.domain.model.Enemy;
+import com.alexu.cse223.labyrinth.domain.model.GameState;
+import com.alexu.cse223.labyrinth.domain.model.Hero;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.strategy.EnemyMovementStrategy;
+
+/**
+ * Fluent builder that assembles a fully wired {@link GameSession} from a {@link GameConfig},
+ * a validated {@link Maze}, and an {@link EnemyMovementStrategy}.
+ */
+<span class="fc" id="L25">public class GameSessionBuilder {</span>
+    private GameConfig config;
+    private Maze maze;
+    private EnemyMovementStrategy strategy;
+
+    /**
+     * Sets the game configuration (player name, level, seed, gem rate, enemy
+     * count).
+     *
+     * @param c non-null {@link GameConfig}
+     * @return this builder for chaining
+     * @throws NullPointerException if {@code c} is {@code null}
+     */
+    public GameSessionBuilder config(GameConfig c) {
+<span class="fc" id="L39">        Objects.requireNonNull(c, &quot;GameConfig must not be null&quot;);</span>
+<span class="fc" id="L40">        config = c;</span>
+<span class="fc" id="L41">        return this;</span>
+    }
+
+    /**
+     * Sets the validated {@link Maze} for the session.
+     *
+     * @param m non-null {@link Maze}
+     * @return this builder for chaining
+     * @throws NullPointerException if {@code m} is {@code null}
+     */
+    public GameSessionBuilder maze(Maze m) {
+<span class="fc" id="L52">        Objects.requireNonNull(m, &quot;Maze must not be null&quot;);</span>
+<span class="fc" id="L53">        maze = m;</span>
+<span class="fc" id="L54">        return this;</span>
+    }
+
+    /**
+     * Sets the enemy movement strategy selected for the session's difficulty level.
+     *
+     * @param s non-null {@link EnemyMovementStrategy}
+     * @return this builder for chaining
+     * @throws NullPointerException if {@code s} is {@code null}
+     */
+    public GameSessionBuilder strategy(EnemyMovementStrategy s) {
+<span class="fc" id="L65">        Objects.requireNonNull(s, &quot;EnemyMovementStrategy must not be null&quot;);</span>
+<span class="fc" id="L66">        strategy = s;</span>
+<span class="fc" id="L67">        return this;</span>
+    }
+
+    /**
+     * Assembles a ready-to-play {@link GameSession} with seeded randomness, spawned
+     * enemies,
+     * initial {@link com.alexu.cse223.labyrinth.domain.model.GameState}, event
+     * publisher,
+     * {@link com.alexu.cse223.labyrinth.domain.events.HudProjector}, and
+     * {@link com.alexu.cse223.labyrinth.domain.engine.GameEngine}.
+     *
+     * @return fully wired {@link GameSession}
+     * @throws IllegalStateException if {@code config}, {@code maze}, or
+     *                               {@code strategy} is missing
+     */
+    public GameSession build() {
+<span class="fc bfc" id="L83" title="All 6 branches covered.">        if (config == null || maze == null || strategy == null) {</span>
+<span class="fc" id="L84">            throw new IllegalStateException(&quot;config, maze, and strategy must all be set&quot;);</span>
+        }
+
+<span class="fc" id="L87">        RandomSource random = new SeededRandomSource(config.getSeed());</span>
+<span class="fc" id="L88">        CellContentFactory factory = new CellContentFactory();</span>
+
+<span class="fc" id="L90">        Hero hero = new Hero(maze.getEntrance());</span>
+<span class="fc" id="L91">        List&lt;Enemy&gt; enemies = factory.createEnemies(maze, config.getEnemyCount(), random);</span>
+<span class="fc" id="L92">        GameState state = new GameState(maze, hero, enemies);</span>
+
+<span class="fc" id="L94">        GemSpawner spawner = new GemSpawner(config.getGemProbability(), config.getMaxGems(), factory);</span>
+<span class="fc" id="L95">        GameEventPublisher publisher = new GameEventPublisher();</span>
+
+<span class="fc" id="L97">        HudProjector hud = new HudProjector(maze, hero.getLives(), hero.getPosition(), config.getLevelId());</span>
+<span class="fc" id="L98">        publisher.subscribe(hud);</span>
+<span class="fc" id="L99">        publisher.subscribe(new GameEventLog());</span>
+
+<span class="fc" id="L101">        GameEngine engine = new GameEngine(strategy, spawner, random);</span>
+<span class="fc" id="L102">        String id = UUID.randomUUID().toString();</span>
+
+<span class="fc" id="L104">        return new GameSession(id, config, state, engine, publisher, hud);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

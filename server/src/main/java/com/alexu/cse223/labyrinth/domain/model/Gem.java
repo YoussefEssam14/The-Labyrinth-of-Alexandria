@@ -1,9 +1,19 @@
 package com.alexu.cse223.labyrinth.domain.model;
 
+/**
+ * Immutable collectible gem in a game session, identified by a unique numeric ID and located at a
+ * floor grid {@link Position}.
+ */
 public class Gem {
     private final int id;
     private final Position position;
 
+    /**
+     * Creates a collectible gem with the given identifier at a floor coordinate.
+     *
+     * @param id       numeric identifier of this gem
+     * @param position floor {@link Position} where this gem is placed
+     */
     public Gem(int id, Position position) {
         this.id = id;
         this.position = position;

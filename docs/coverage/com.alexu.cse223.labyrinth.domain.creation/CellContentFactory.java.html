@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CellContentFactory.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">The Labyrinth of Alexandria - Server</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.creation</a> &gt; <span class="el_source">CellContentFactory.java</span></div><h1>CellContentFactory.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.creation;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+import com.alexu.cse223.labyrinth.domain.engine.RandomSource;
+import com.alexu.cse223.labyrinth.domain.model.Enemy;
+import com.alexu.cse223.labyrinth.domain.model.Gem;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+
+/**
+ * Factory for spawning {@link Enemy} instances and creating sequentially identified {@link Gem}
+ * collectibles on {@link Maze} floor cells.
+ */
+<span class="fc" id="L17">public class CellContentFactory {</span>
+<span class="fc" id="L18">    private int gemCounter = 0;</span>
+
+    /**
+     * Spawns {@code n} enemies on distinct {@code FLOOR} cells of {@code m} using
+     * {@code r}.
+     * Excludes the maze entrance so enemies do not spawn on top of the hero at turn
+     * 0.
+     *
+     * @param m maze to place enemies in
+     * @param n number of enemies to spawn (must be non-negative and at most the
+     *          free floor count)
+     * @param r deterministic {@link RandomSource} used to select spawn positions
+     * @return mutable list of {@code n} spawned {@link Enemy} instances
+     * @throws IllegalArgumentException if {@code n &lt; 0} or {@code n} exceeds
+     *                                  available floor cells
+     */
+    public List&lt;Enemy&gt; createEnemies(Maze m, int n, RandomSource r) {
+<span class="fc bfc" id="L35" title="All 2 branches covered.">        if (n &lt; 0) {</span>
+<span class="fc" id="L36">            throw new IllegalArgumentException(&quot;Enemy count must be non-negative: &quot; + n);</span>
+        }
+
+<span class="fc" id="L39">        List&lt;Position&gt; candidates = new ArrayList&lt;&gt;(m.freeFloor(Set.of(m.getEntrance())));</span>
+
+<span class="fc bfc" id="L41" title="All 2 branches covered.">        if (n &gt; candidates.size()) {</span>
+<span class="fc" id="L42">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L43">                    &quot;Not enough free floor cells (&quot; + candidates.size() + &quot;) for &quot; + n + &quot; enemies&quot;);</span>
+        }
+
+<span class="fc" id="L46">        List&lt;Enemy&gt; enemies = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        for (int i = 0; i &lt; n; ++i) {</span>
+<span class="fc" id="L48">            Position chosen = candidates.remove(r.nextInt(candidates.size()));</span>
+<span class="fc" id="L49">            enemies.add(new Enemy(i + 1, chosen));</span>
+        }
+
+<span class="fc" id="L52">        return enemies;</span>
+    }
+
+    /**
+     * Creates a collectible gem at {@code at}.
+     *
+     * @param at floor {@link Position} where the gem is placed
+     * @return new {@link Gem} instance
+     */
+    public Gem createGem(Position at) {
+<span class="fc" id="L62">        return new Gem(++gemCounter, at);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

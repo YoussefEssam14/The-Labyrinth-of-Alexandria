@@ -7,9 +7,18 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * Thread-safe registry mapping case-insensitive difficulty level identifiers to
+ * {@link EnemyMovementStrategy} implementations.
+ */
 public class LevelRegistry {
     private final Map<String, EnemyMovementStrategy> strategies = new ConcurrentHashMap<>();
 
+    /**
+     * Creates a level registry pre-populated with the standard difficulty levels:
+     * {@code "EASY"} ({@link RandomWalkStrategy}), {@code "MEDIUM"}
+     * ({@link GreedyChaseStrategy}), and {@code "HARD"} ({@link ShortestPathChaseStrategy}).
+     */
     public LevelRegistry() {
         register("EASY", new RandomWalkStrategy());
         register("MEDIUM", new GreedyChaseStrategy());
