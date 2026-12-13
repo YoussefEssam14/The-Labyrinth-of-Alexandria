@@ -1,0 +1,512 @@
+:host {
+  display: block;
+}
+
+/* ---- Theme tokens -------------------------------------------------------- */
+.stage {
+  --ui-font: 'Oswald', 'Rajdhani', 'Barlow Condensed', 'Arial Narrow', Impact, sans-serif;
+
+  --text: #e9dfc3;
+  --text-muted: #cbbd96;
+  --text-dim: #8a8168;
+  --danger: #ff9d8b;
+
+  --brass-hi: #d9c585;
+  --brass: #b9a05a;
+  --brass-lo: #84692f;
+  --brass-edge: #8c7344;
+  --brass-dark: #3d2e14;
+  --ink: #15110a;
+
+  --panel-top: #2d3525;
+  --panel-bot: #1c2217;
+  --well: rgba(6, 8, 5, 0.55);
+  --divider: rgba(201, 176, 112, 0.28);
+
+  /* Fine metal / stone grain, drawn inline so no extra asset is needed. */
+  --grain-soft: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .22 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --grain-brass: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.6 .9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .38 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* ---- Stage / background -------------------------------------------------- */
+.stage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(10px, 2vh, 32px) clamp(16px, 3.5vw, 48px);
+  box-sizing: border-box;
+  overflow-y: auto;
+  background: #0b0907 url('/assets/backgrounds/gameplay-scene.png') center / cover no-repeat;
+  font-family: var(--ui-font);
+  color: var(--text);
+}
+
+.stage::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 46%, rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.6) 82%);
+}
+
+/* ---- Panel: riveted metal frame around dark olive plate ------------------ */
+.setup-panel {
+  position: relative;
+  z-index: 1;
+  width: min(600px, 100%);
+  margin-block: auto;
+  background:
+    var(--grain-soft),
+    linear-gradient(180deg, var(--panel-top), var(--panel-bot));
+  border: 2px solid var(--brass-edge);
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 1px #0a0805,
+    0 34px 90px rgba(0, 0, 0, 0.8),
+    inset 0 0 0 5px #1b1710,
+    inset 0 0 0 6px rgba(201, 176, 112, 0.35),
+    inset 0 0 80px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+
+/* Corner screws on the frame */
+.setup-panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle 4px at 11px 11px, var(--brass-hi) 0 30%, #5b4520 68%, transparent 72%),
+    radial-gradient(circle 4px at calc(100% - 11px) 11px, var(--brass-hi) 0 30%, #5b4520 68%, transparent 72%),
+    radial-gradient(circle 4px at 11px calc(100% - 11px), var(--brass-hi) 0 30%, #5b4520 68%, transparent 72%),
+    radial-gradient(circle 4px at calc(100% - 11px) calc(100% - 11px), var(--brass-hi) 0 30%, #5b4520 68%, transparent 72%);
+}
+
+/* ---- Brass title plate --------------------------------------------------- */
+.banner {
+  position: relative;
+  margin: 18px 18px 0;
+  padding: clamp(12px, 2vw, 20px) 40px;
+  border: 2px solid var(--brass-dark);
+  border-radius: 2px;
+  background:
+    radial-gradient(circle 3.5px at 11px 11px, #efe0a8 0 30%, #5b4520 70%, transparent 75%),
+    radial-gradient(circle 3.5px at calc(100% - 11px) 11px, #efe0a8 0 30%, #5b4520 70%, transparent 75%),
+    radial-gradient(circle 3.5px at 11px calc(100% - 11px), #efe0a8 0 30%, #5b4520 70%, transparent 75%),
+    radial-gradient(circle 3.5px at calc(100% - 11px) calc(100% - 11px), #efe0a8 0 30%, #5b4520 70%, transparent 75%),
+    var(--grain-brass),
+    linear-gradient(180deg, #cdb878 0%, var(--brass) 48%, #8d7338 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 205, 0.6),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.25),
+    inset 0 -4px 10px rgba(0, 0, 0, 0.35),
+    0 4px 10px rgba(0, 0, 0, 0.5);
+  text-align: center;
+}
+
+.banner h1 {
+  margin: 0;
+  font-size: clamp(1.3rem, 3.2vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-shadow: 0 1px 0 rgba(255, 244, 205, 0.4);
+}
+
+/* ---- Form rows ----------------------------------------------------------- */
+.setup-form {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(8px, 1.4vw, 14px) clamp(20px, 3.4vw, 36px) clamp(22px, 3vw, 32px);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 34% 1fr;
+  align-items: center;
+  gap: 0;
+  padding: clamp(8px, 1.3vh, 14px) 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+.row-label {
+  padding-right: 12px;
+  font-size: clamp(0.8rem, 1.6vw, 1rem);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.row-control {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding-left: 18px;
+  border-left: 1px solid var(--divider);
+}
+
+/* ---- Recessed brass-rimmed wells (inputs, selects, values) --------------- */
+.text-input,
+.select-input,
+.static-value {
+  border: 1px solid var(--brass-edge);
+  border-radius: 2px;
+  background: var(--well);
+  box-shadow:
+    inset 0 0 0 2px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 3px rgba(201, 176, 112, 0.14),
+    inset 0 3px 8px rgba(0, 0, 0, 0.55);
+}
+
+/* ---- Text inputs --------------------------------------------------------- */
+.text-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  color: var(--text);
+  font: 600 clamp(0.9rem, 1.7vw, 1.05rem) / 1.2 var(--ui-font);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.text-input::placeholder {
+  color: var(--text-dim);
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0.04em;
+}
+
+.text-input:focus-visible {
+  border-color: var(--brass-hi);
+  box-shadow:
+    inset 0 0 0 2px rgba(0, 0, 0, 0.55),
+    inset 0 3px 8px rgba(0, 0, 0, 0.55),
+    0 0 0 3px rgba(217, 197, 133, 0.25);
+}
+
+/* ---- Plain selects & read-only values ----------------------------------- */
+.select-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  color: var(--text);
+  font: 600 clamp(0.9rem, 1.7vw, 1.05rem) / 1.2 var(--ui-font);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.select-input option {
+  background: #161b12;
+  color: var(--text);
+  text-transform: none;
+}
+
+.select-input:focus-visible {
+  border-color: var(--brass-hi);
+  box-shadow:
+    inset 0 0 0 2px rgba(0, 0, 0, 0.55),
+    inset 0 3px 8px rgba(0, 0, 0, 0.55),
+    0 0 0 3px rgba(217, 197, 133, 0.25);
+}
+
+.static-value {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  color: var(--text);
+  font: 600 clamp(0.9rem, 1.7vw, 1.05rem) / 1.2 var(--ui-font);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ---- Starting lives: bronze medallions ---------------------------------- */
+.lives {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.lives-count {
+  margin-left: 14px;
+  font-weight: 600;
+  font-size: clamp(1.1rem, 2.2vw, 1.4rem);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+/* ---- Errors / status ----------------------------------------------------- */
+.field-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: clamp(0.75rem, 1.4vw, 0.85rem);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.status {
+  margin: clamp(18px, 2.6vw, 26px) clamp(20px, 3.4vw, 36px);
+  padding: 16px;
+  border: 1px solid var(--brass-edge);
+  border-radius: 2px;
+  background: var(--well);
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.5);
+  color: var(--text-muted);
+  text-align: center;
+  font-size: clamp(0.9rem, 1.7vw, 1rem);
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+}
+
+.status--error {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  border-color: rgba(217, 116, 95, 0.6);
+  background: rgba(120, 40, 28, 0.25);
+  color: #ffb3a3;
+}
+
+.setup-form > .status--error {
+  margin: 16px 0 0;
+}
+
+.status p {
+  margin: 0;
+}
+
+/* ---- Error recovery actions (Retry / Back to home) ---------------------- */
+.status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+}
+
+.status-actions .btn {
+  flex: 1 1 190px;
+  max-width: 240px;
+  min-height: 74px;
+  padding: 0;
+}
+
+/* ---- Actions ------------------------------------------------------------- */
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-top: clamp(20px, 3vw, 30px);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: clamp(12px, 2vw, 16px) 20px;
+  border-radius: 2px;
+  font: 700 clamp(1rem, 2vw, 1.3rem) / 1 var(--ui-font);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.1s, filter 0.15s, background 0.15s, box-shadow 0.15s;
+}
+
+.btn:focus-visible {
+  outline: 2px solid rgba(235, 220, 175, 0.75);
+  outline-offset: 3px;
+}
+
+/* Deploy: riveted brass plaque */
+.btn--primary {
+  width: 62%;
+  min-width: 220px;
+  border: 2px solid var(--brass-dark);
+  background:
+    radial-gradient(circle 3.5px at 10px 10px, #efe0a8 0 30%, #5b4520 70%, transparent 75%),
+    radial-gradient(circle 3.5px at calc(100% - 10px) 10px, #efe0a8 0 30%, #5b4520 70%, transparent 75%),
+    radial-gradient(circle 3.5px at 10px calc(100% - 10px), #efe0a8 0 30%, #5b4520 70%, transparent 75%),
+    radial-gradient(circle 3.5px at calc(100% - 10px) calc(100% - 10px), #efe0a8 0 30%, #5b4520 70%, transparent 75%),
+    var(--grain-brass),
+    linear-gradient(180deg, #cdb878 0%, var(--brass) 48%, #8d7338 100%);
+  color: var(--ink);
+  text-shadow: 0 1px 0 rgba(255, 244, 205, 0.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 205, 0.6),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.25),
+    inset 0 -4px 10px rgba(0, 0, 0, 0.35),
+    0 8px 20px rgba(0, 0, 0, 0.55);
+}
+
+.btn--primary:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.btn--primary:disabled {
+  cursor: not-allowed;
+  filter: grayscale(0.55) brightness(0.8);
+  opacity: 0.55;
+  box-shadow: none;
+}
+
+/* Back / Retry: dark recessed button with brass rim */
+.btn--ghost {
+  width: 36%;
+  min-width: 150px;
+  padding-block: clamp(8px, 1.4vw, 11px);
+  border: 1px solid var(--brass-edge);
+  background: var(--well);
+  box-shadow:
+    inset 0 0 0 2px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 3px rgba(201, 176, 112, 0.14),
+    0 3px 8px rgba(0, 0, 0, 0.45);
+  color: var(--text-muted);
+  font-size: clamp(0.9rem, 1.7vw, 1.05rem);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+}
+
+.btn--ghost:hover {
+  background: rgba(201, 176, 112, 0.14);
+  color: var(--text);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+/* ---- Responsive ---------------------------------------------------------- */
+@media (max-width: 900px) {
+  .stage::before {
+    background:
+      radial-gradient(circle at 50% 40%, rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.65) 80%);
+  }
+}
+
+@media (max-width: 560px) {
+  .row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .row-label {
+    padding-right: 0;
+  }
+
+  .row-control {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .banner {
+    margin: 14px 14px 0;
+    padding-inline: 28px;
+  }
+
+  .banner h1 {
+    letter-spacing: 0.08em;
+  }
+
+  .btn--primary {
+    width: 100%;
+  }
+
+  .btn--ghost {
+    width: 60%;
+  }
+}
+
+/* ---- Alexandria expedition artwork -------------------------------------- */
+/* Decorative images are served from public/assets/expedition-ui. */
+.banner {
+  min-height: 76px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-inline: 18px;
+  background: url('/assets/expedition-ui/panel_title_plaque.png') center / 100% 100% no-repeat;
+  border: 0;
+  box-shadow: none;
+  padding: 12px 40px;
+}
+
+.banner h1 {
+  /* The supplied plaque already contains the title lettering. */
+  color: transparent;
+  text-shadow: none;
+  user-select: none;
+}
+
+.btn--primary {
+  min-height: 78px;
+  background: url('/assets/expedition-ui/button_deploy.png') center / 100% 100% no-repeat;
+  border: 0;
+  box-shadow: none;
+  text-shadow: none;
+  color: transparent;
+}
+
+.btn--primary:disabled {
+  filter: grayscale(0.55) brightness(0.8);
+  opacity: 0.55;
+}
+
+.btn--ghost {
+  min-height: 56px;
+  background: url('/assets/expedition-ui/button_back.png') center / 100% 100% no-repeat;
+  border: 0;
+  box-shadow: none;
+  color: transparent;
+}
+
+/* Back button: normal and pressed artwork from the expedition asset set. */
+.btn--back,
+.btn--back:hover {
+  background: url('/assets/expedition-ui/back.png') center / 100% 100% no-repeat;
+  color: transparent;
+}
+
+.btn--back:active {
+  background-image: url('/assets/expedition-ui/back-pressed.png');
+}
+
+.heart {
+  display: block;
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0;
+  object-fit: contain;
+  border-radius: 0;
+  color: transparent;
+  background: none;
+  box-shadow: none;
+}
+
+/* Retain the original panel width and the original maze/grid sizing behavior. */
+.setup-panel {
+  width: min(600px, 100%);
+}
+
+/* ---- Four hard-coded theme expeditions ---------------------------------- */
+.row--mazes {
+  align-items: center;
+}
