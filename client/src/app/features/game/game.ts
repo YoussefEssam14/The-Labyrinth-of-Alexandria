@@ -25,6 +25,7 @@ import {
   Camera3dMode,
   CameraViewMode,
   relativeDirectionForFirstPerson,
+  turnFacing,
 } from './maze-board-3d/maze-3d.utils';
 import { describeLifeLoss } from './life-loss';
 import { backgroundForMazeName, themeForMazeName } from '../../core/assets/maze-theme';
@@ -107,6 +108,7 @@ export class GameComponent implements OnInit {
 
   private loadedMazeId: number | null = null;
   private toastIdCounter = 0;
+  private pendingFacing: Facing | null = null;
 
   // ---- Server state ------------------------------------------------------
   protected readonly game = this.facade.game;
@@ -188,7 +190,9 @@ export class GameComponent implements OnInit {
   protected readonly miniExit = computed((): Position | null => this.findCells('EXIT')[0] ?? null);
 
   constructor() {
-    this.eventBus.event$.pipe(takeUntilDestroyed()).subscribe((event) => this.handleGameEvent(event));
+    this.eventBus.event$
+      .pipe(takeUntilDestroyed())
+      .subscribe((event) => this.handleGameEvent(event));
 
     // Fetch the maze grid whenever the selected catalogue id changes.
     effect(() => {
@@ -267,10 +271,23 @@ export class GameComponent implements OnInit {
     }
     if (this.isPaused() || this.isGameOver()) return;
 
+    const mode = this.viewMode();
+    if (mode === 'first-person' || mode === 'close-up') {
+      if (event.key === 'q' || event.key === 'Q') {
+        event.preventDefault();
+        this.currentFacing.update((f) => turnFacing(f, -1));
+        return;
+      }
+      if (event.key === 'e' || event.key === 'E') {
+        event.preventDefault();
+        this.currentFacing.update((f) => turnFacing(f, 1));
+        return;
+      }
+    }
+
     const rawDirection = this.directionFromKey(event.key);
     if (rawDirection) {
       event.preventDefault();
-      const mode = this.viewMode();
       const direction =
         mode === 'first-person' || mode === 'close-up'
           ? relativeDirectionForFirstPerson(rawDirection, this.currentFacing())
@@ -281,16 +298,39 @@ export class GameComponent implements OnInit {
 
   private directionFromKey(key: string): Direction | null {
     const map: Record<string, Direction> = {
-      ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT',
-      w: 'UP', W: 'UP', a: 'LEFT', A: 'LEFT', s: 'DOWN', S: 'DOWN', d: 'RIGHT', D: 'RIGHT',
+      ArrowUp: 'UP',
+      ArrowDown: 'DOWN',
+      ArrowLeft: 'LEFT',
+      ArrowRight: 'RIGHT',
+      w: 'UP',
+      W: 'UP',
+      a: 'LEFT',
+      A: 'LEFT',
+      s: 'DOWN',
+      S: 'DOWN',
+      d: 'RIGHT',
+      D: 'RIGHT',
     };
     return map[key] ?? null;
   }
 
   protected move(direction: Direction): void {
     if (!this.facade.canMove()) return;
-    const facing: Record<Direction, Facing> = { UP: 'up', DOWN: 'down', LEFT: 'left', RIGHT: 'right' };
-    this.currentFacing.set(facing[direction] ?? 'down');
+    const facing: Record<Direction, Facing> = {
+      UP: 'up',
+      DOWN: 'down',
+      LEFT: 'left',
+      RIGHT: 'right',
+    };
+    const nextFacing = facing[direction] ?? 'down';
+    const mode = this.viewMode();
+    if (mode === 'first-person' || mode === 'close-up') {
+      // Wait for server HERO_MOVED confirmation so bumping into a wall never spins the camera.
+      this.pendingFacing = nextFacing;
+    } else {
+      this.pendingFacing = null;
+      this.currentFacing.set(nextFacing);
+    }
     this.facade.move(direction);
   }
 
@@ -326,6 +366,12 @@ export class GameComponent implements OnInit {
   private handleGameEvent(event: EventDto): void {
     const data = event.data ?? {};
     switch (event.type) {
+      case 'HERO_MOVED':
+        if (this.pendingFacing) {
+          this.currentFacing.set(this.pendingFacing);
+          this.pendingFacing = null;
+        }
+        break;
       case 'GEM_COLLECTED':
         this.audio.playSfx('gem-collect');
         this.pulse(this.gemFlash);
@@ -376,9 +422,14 @@ export class GameComponent implements OnInit {
     // Fetch all mazes and find the one with this ID to get its name
     this.mazeApi.getAllMazes().subscribe({
       next: (mazes) => {
-        const mazeSummary = mazes.find(m => m.id === mazeId);
+        const mazeSummary = mazes.find((m) => m.id === mazeId);
         if (mazeSummary) {
-          console.log('[GameComponent] Maze name:', mazeSummary.name, '-> theme:', themeForMazeName(mazeSummary.name));
+          console.log(
+            '[GameComponent] Maze name:',
+            mazeSummary.name,
+            '-> theme:',
+            themeForMazeName(mazeSummary.name),
+          );
           this.mazeName.set(mazeSummary.name);
         } else {
           this.mazeName.set(null);
@@ -387,7 +438,7 @@ export class GameComponent implements OnInit {
       error: (err) => {
         console.error('[GameComponent] Failed to fetch maze summary:', err);
         this.mazeName.set(null);
-      }
+      },
     });
   }
 

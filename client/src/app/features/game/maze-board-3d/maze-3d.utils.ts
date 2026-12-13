@@ -12,16 +12,31 @@ export const WALL_HEIGHT = 2.2;
 export const HERO_HEIGHT = 1.45;
 export const ENEMY_HEIGHT = 1.5;
 
+/** Zoom multiplier bounds for the scrollable 3rd-person camera (1.0 = default). */
+export const THIRD_PERSON_DEFAULT_ZOOM = 1.0;
+export const THIRD_PERSON_MIN_ZOOM = 0.52;
+export const THIRD_PERSON_MAX_ZOOM = 2.2;
+
+/** Vertical pitch offset bounds (radians) when orbiting 3D cameras with pointer drag. */
+export const ORBIT_PITCH_MIN = -0.68;
+export const ORBIT_PITCH_MAX = 0.42;
+export const FIRST_PERSON_PITCH_LIMIT = 0.52;
+export const ORBIT_YAW_SENSITIVITY = 0.0075;
+export const ORBIT_PITCH_SENSITIVITY = 0.0055;
+
 /** Camera/board view modes available from the bottom toggle bar. */
 export type CameraViewMode = 'first-person' | 'third-person' | 'close-up' | '2d';
 export type Camera3dMode = Exclude<CameraViewMode, '2d'>;
 
-/** Theme-tuned color palette for atmospheric lighting, fog, and procedural flagstones. */
+/** Theme-tuned color palette for atmospheric lighting, fog, and procedural surfaces. */
 export interface ThemePalette3D {
   background: number;
   fog: number;
+  fogDensity: number;
   hemiSky: number;
   hemiGround: number;
+  hemiIntensity: number;
+  dirColor: number;
   torchLight: number;
   floorBase: string;
   floorStone: string;
@@ -30,65 +45,87 @@ export interface ThemePalette3D {
   accentGold: number;
   portalCyan: number;
   wellGlow: number;
+  particleColor: number;
+  isRain: boolean;
 }
 
 /** Lighting and surface palettes matching each shipped labyrinth theme. */
 export const THEME_PALETTES_3D: Record<MazeTheme, ThemePalette3D> = {
   pharaonic: {
-    background: 0x0d0906,
-    fog: 0x120c07,
-    hemiSky: 0xffe4b8,
-    hemiGround: 0x3b2817,
-    torchLight: 0xffa64d,
+    background: 0x050302,
+    fog: 0x070403,
+    fogDensity: 0.072,
+    hemiSky: 0x7c6e85,
+    hemiGround: 0x120a05,
+    hemiIntensity: 0.16,
+    dirColor: 0x7e92c4,
+    torchLight: 0xff8a2b,
     floorBase: '#5d462b',
     floorStone: '#6f5536',
     floorGrout: '#271b0f',
-    wallTop: 0x2a1d11,
+    wallTop: 0x160e08,
     accentGold: 0xf4c45d,
     portalCyan: 0x35e0d5,
     wellGlow: 0x1da8a0,
+    particleColor: 0xffcf7a,
+    isRain: false,
   },
   alexandria: {
-    background: 0x0d0b08,
-    fog: 0x14100b,
-    hemiSky: 0xfff0d2,
-    hemiGround: 0x423526,
-    torchLight: 0xffb35c,
+    background: 0x050506,
+    fog: 0x080709,
+    fogDensity: 0.066,
+    hemiSky: 0x8a92a8,
+    hemiGround: 0x14100b,
+    hemiIntensity: 0.18,
+    dirColor: 0x8ea4d6,
+    torchLight: 0xff9a3c,
     floorBase: '#6b5a42',
     floorStone: '#7d6a50',
     floorGrout: '#2d2419',
-    wallTop: 0x2c2319,
+    wallTop: 0x18130d,
     accentGold: 0xeac26b,
     portalCyan: 0x42e8e0,
     wellGlow: 0x26b2ba,
+    particleColor: 0xffdca0,
+    isRain: false,
   },
   greek: {
-    background: 0x0b0c0d,
-    fog: 0x131416,
-    hemiSky: 0xedf2ff,
-    hemiGround: 0x3d3b34,
-    torchLight: 0xffb86c,
+    background: 0x050608,
+    fog: 0x080a0e,
+    fogDensity: 0.064,
+    hemiSky: 0x909eb8,
+    hemiGround: 0x151513,
+    hemiIntensity: 0.2,
+    dirColor: 0x9ab2e6,
+    torchLight: 0xffa452,
     floorBase: '#68655a',
     floorStone: '#7a776b',
     floorGrout: '#2a2822',
-    wallTop: 0x2d2b25,
+    wallTop: 0x191815,
     accentGold: 0xe3ca78,
     portalCyan: 0x4ce4ff,
     wellGlow: 0x2cb0c8,
+    particleColor: 0xffe8ba,
+    isRain: false,
   },
   wwi: {
-    background: 0x090807,
-    fog: 0x110f0d,
-    hemiSky: 0xd9cbb8,
-    hemiGround: 0x2e261e,
-    torchLight: 0xff9b42,
+    background: 0x040505,
+    fog: 0x070909,
+    fogDensity: 0.082,
+    hemiSky: 0x6f7c84,
+    hemiGround: 0x0e0c09,
+    hemiIntensity: 0.14,
+    dirColor: 0x708698,
+    torchLight: 0xff8228,
     floorBase: '#3d3328',
     floorStone: '#4b3f32',
     floorGrout: '#19140f',
-    wallTop: 0x211b14,
+    wallTop: 0x120f0b,
     accentGold: 0xc9a354,
     portalCyan: 0x34d1c6,
     wellGlow: 0x1f8e88,
+    particleColor: 0x9eb4c2,
+    isRain: true,
   },
 };
 
@@ -119,6 +156,14 @@ export function shortestAngleDelta(current: number, target: number): number {
   return Math.atan2(Math.sin(target - current), Math.cos(target - current));
 }
 
+const CLOCKWISE_FACING: readonly Facing[] = ['up', 'right', 'down', 'left'];
+
+/** Rotates cardinal facing 90 degrees left (-1) or right (+1) for 1st-person look-in-place. */
+export function turnFacing(facing: Facing, delta: -1 | 1): Facing {
+  const idx = CLOCKWISE_FACING.indexOf(facing);
+  return CLOCKWISE_FACING[(idx + delta + 4) % 4];
+}
+
 const FIRST_PERSON_MAP: Record<Facing, Record<Direction, Direction>> = {
   up: { UP: 'UP', DOWN: 'DOWN', LEFT: 'LEFT', RIGHT: 'RIGHT' },
   down: { UP: 'DOWN', DOWN: 'UP', LEFT: 'RIGHT', RIGHT: 'LEFT' },
@@ -141,4 +186,60 @@ export function enemyVariantOrder(level: string): readonly ('minion' | 'warrior'
     default:
       return ['minion', 'warrior', 'mage'];
   }
+}
+
+/** Clamps a 3rd-person camera zoom multiplier to safe visual bounds. */
+export function clampThirdPersonZoom(zoom: number): number {
+  if (!Number.isFinite(zoom)) return THIRD_PERSON_DEFAULT_ZOOM;
+  return Math.min(THIRD_PERSON_MAX_ZOOM, Math.max(THIRD_PERSON_MIN_ZOOM, zoom));
+}
+
+/**
+ * Applies a browser WheelEvent delta to the 3rd-person camera zoom multiplier.
+ * Scroll down (positive deltaY) zooms out; scroll up (negative deltaY) zooms in.
+ */
+export function applyThirdPersonWheelZoom(
+  currentZoom: number,
+  deltaY: number,
+  deltaMode = 0,
+): number {
+  if (!Number.isFinite(deltaY) || deltaY === 0) {
+    return clampThirdPersonZoom(currentZoom);
+  }
+  const pixels = deltaMode === 1 ? deltaY * 24 : deltaMode === 2 ? deltaY * 120 : deltaY;
+  const clampedDelta = Math.sign(pixels) * Math.min(Math.abs(pixels), 140);
+  const factor = 1 + clampedDelta * 0.0014;
+  return clampThirdPersonZoom(currentZoom * factor);
+}
+
+/** Clamps a vertical camera pitch offset within safe visual limits. */
+export function clampOrbitPitch(
+  pitch: number,
+  minPitch = ORBIT_PITCH_MIN,
+  maxPitch = ORBIT_PITCH_MAX,
+): number {
+  if (!Number.isFinite(pitch)) return 0;
+  return Math.min(maxPitch, Math.max(minPitch, pitch));
+}
+
+/**
+ * Applies a pointer drag delta (pixels) to continuous 360-degree camera yaw and clamped pitch.
+ * Yaw is left unclamped so smooth damping never jumps across the +/-pi seam.
+ */
+export function applyCameraOrbitDrag(
+  currentYaw: number,
+  currentPitch: number,
+  deltaX: number,
+  deltaY: number,
+  minPitch = ORBIT_PITCH_MIN,
+  maxPitch = ORBIT_PITCH_MAX,
+): { yaw: number; pitch: number } {
+  const safeYaw = Number.isFinite(currentYaw) ? currentYaw : 0;
+  const safePitch = Number.isFinite(currentPitch) ? currentPitch : 0;
+  const dx = Number.isFinite(deltaX) ? deltaX : 0;
+  const dy = Number.isFinite(deltaY) ? deltaY : 0;
+  return {
+    yaw: safeYaw - dx * ORBIT_YAW_SENSITIVITY,
+    pitch: clampOrbitPitch(safePitch + dy * ORBIT_PITCH_SENSITIVITY, minPitch, maxPitch),
+  };
 }

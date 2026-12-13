@@ -58,7 +58,13 @@
               <circle [attr.cx]="well.x + 0.5" [attr.cy]="well.y + 0.5" r="0.34" class="mm-well" />
             }
             @if (miniExit(); as exit) {
-              <rect [attr.x]="exit.x + 0.14" [attr.y]="exit.y + 0.14" width="0.72" height="0.72" class="mm-exit" />
+              <rect
+                [attr.x]="exit.x + 0.14"
+                [attr.y]="exit.y + 0.14"
+                width="0.72"
+                height="0.72"
+                class="mm-exit"
+              />
             }
             <circle
               [attr.cx]="heroPosition().x + 0.5"
@@ -130,17 +136,48 @@
       </div>
 
       <div class="stone-card dpad-card" role="group" aria-label="Movement controls">
-        <button type="button" class="dpad-btn dpad-up" aria-label="Move up" (click)="move('UP')">&#9650;</button>
-        <button type="button" class="dpad-btn dpad-left" aria-label="Move left" (click)="move('LEFT')">&#9664;</button>
-        <button type="button" class="dpad-btn dpad-right" aria-label="Move right" (click)="move('RIGHT')">&#9654;</button>
-        <button type="button" class="dpad-btn dpad-down" aria-label="Move down" (click)="move('DOWN')">&#9660;</button>
+        <button type="button" class="dpad-btn dpad-up" aria-label="Move up" (click)="move('UP')">
+          &#9650;
+        </button>
+        <button
+          type="button"
+          class="dpad-btn dpad-left"
+          aria-label="Move left"
+          (click)="move('LEFT')"
+        >
+          &#9664;
+        </button>
+        <button
+          type="button"
+          class="dpad-btn dpad-right"
+          aria-label="Move right"
+          (click)="move('RIGHT')"
+        >
+          &#9654;
+        </button>
+        <button
+          type="button"
+          class="dpad-btn dpad-down"
+          aria-label="Move down"
+          (click)="move('DOWN')"
+        >
+          &#9660;
+        </button>
       </div>
     </aside>
   </section>
 
   <!-- ============ Bottom bar ============ -->
   <footer class="bottombar">
-    <span class="hint">WASD / Arrows &mdash; Move &nbsp;&bull;&nbsp; V &mdash; Camera &nbsp;&bull;&nbsp; P / Esc &mdash; Pause</span>
+    <span class="hint">
+      WASD / Arrows &mdash; Move
+      @if (viewMode() === 'first-person' || viewMode() === 'close-up') {
+        &nbsp;&bull;&nbsp; Drag &mdash; Look 360&deg; &nbsp;&bull;&nbsp; Q / E &mdash; Turn
+      } @else if (viewMode() === 'third-person') {
+        &nbsp;&bull;&nbsp; Drag &mdash; Rotate 360&deg; &nbsp;&bull;&nbsp; Scroll &mdash; Zoom
+      }
+      &nbsp;&bull;&nbsp; V &mdash; Camera &nbsp;&bull;&nbsp; P / Esc &mdash; Pause
+    </span>
     <nav class="cam-switcher" aria-label="Camera view mode">
       @for (mode of viewModes; track mode.id) {
         <button
@@ -171,12 +208,23 @@
     <div class="pause-modal">
       <h2 id="pause-title">Expedition Paused</h2>
       <dl class="pause-stats">
-        <div><dt>Turn</dt><dd>{{ turnNumber() }}</dd></div>
-        <div><dt>Gems</dt><dd>{{ gemsCollected() }} / {{ gemsRequired() }}</dd></div>
-        <div><dt>Lives</dt><dd>{{ livesLeft() }}</dd></div>
+        <div>
+          <dt>Turn</dt>
+          <dd>{{ turnNumber() }}</dd>
+        </div>
+        <div>
+          <dt>Gems</dt>
+          <dd>{{ gemsCollected() }} / {{ gemsRequired() }}</dd>
+        </div>
+        <div>
+          <dt>Lives</dt>
+          <dd>{{ livesLeft() }}</dd>
+        </div>
       </dl>
       <div class="pause-actions">
-        <button type="button" class="stone-btn stone-btn--primary" (click)="togglePause()">Resume</button>
+        <button type="button" class="stone-btn stone-btn--primary" (click)="togglePause()">
+          Resume
+        </button>
         <button type="button" class="stone-btn" (click)="restart()">Restart</button>
         <button type="button" class="stone-btn" (click)="exitToMenu()">Main Menu</button>
       </div>
