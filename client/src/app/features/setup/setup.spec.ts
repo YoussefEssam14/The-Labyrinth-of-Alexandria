@@ -3,16 +3,24 @@ import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 
-import { GameStateDto } from '../../core/api/dtos';
+import { GameStateDto, MazeSummaryDto } from '../../core/api/dtos';
+import { MazeApiService } from '../../core/api/services/maze-api.service';
 import { AudioService } from '../../core/audio/audio.service';
-import { THEME_MAZES } from '../../core/assets/maze-theme';
 import { GameFacadeService } from '../../core/state/game-facade.service';
 import { Setup } from './setup';
+
+const MOCK_MAZES: MazeSummaryDto[] = [
+  { id: 1, name: 'WWI Trenches', width: 12, height: 12 },
+  { id: 2, name: 'Alexandria Library', width: 12, height: 12 },
+  { id: 3, name: 'Pharaonic Tomb', width: 12, height: 12 },
+  { id: 4, name: 'Greek Labyrinth', width: 12, height: 12 },
+];
 
 describe('Setup', () => {
   let fixture: ComponentFixture<Setup>;
   let component: Setup;
   let gameFacade: { startGame: ReturnType<typeof vi.fn> };
+  let mazeApi: { getAllMazes: ReturnType<typeof vi.fn>; getLevels: ReturnType<typeof vi.fn> };
   let audio: { playSfx: ReturnType<typeof vi.fn> };
   let router: Router;
 
@@ -20,6 +28,10 @@ describe('Setup', () => {
 
   beforeEach(async () => {
     gameFacade = { startGame: vi.fn().mockReturnValue(of(startedGame)) };
+    mazeApi = {
+      getAllMazes: vi.fn().mockReturnValue(of(MOCK_MAZES)),
+      getLevels: vi.fn().mockReturnValue(of(['EASY', 'MEDIUM', 'HARD'])),
+    };
     audio = { playSfx: vi.fn() };
 
     await TestBed.configureTestingModule({
@@ -27,6 +39,7 @@ describe('Setup', () => {
       providers: [
         provideRouter([]),
         { provide: GameFacadeService, useValue: gameFacade },
+        { provide: MazeApiService, useValue: mazeApi },
         { provide: AudioService, useValue: audio },
       ],
     }).compileComponents();
@@ -44,15 +57,9 @@ describe('Setup', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should expose the four hard-coded theme expeditions', () => {
-    expect((component as any).mazes).toEqual(THEME_MAZES);
-    expect((component as any).mazes.length).toBe(4);
-    expect((component as any).mazes.map((m: { theme: string }) => m.theme)).toEqual([
-      'wwi',
-      'alexandria',
-      'pharaonic',
-      'greek',
-    ]);
+  it('should expose the mazes fetched from the server', () => {
+    expect((component as any).mazes()).toEqual(MOCK_MAZES);
+    expect((component as any).mazes().length).toBe(4);
   });
 
   it('should show the selected maze dimensions in the grid size row', () => {
@@ -78,7 +85,7 @@ describe('Setup', () => {
     expect(el.querySelector('.theme-card')).toBeNull();
     expect(el.querySelector('#maze img')).toBeNull();
     expect([...select!.options].map((o) => o.textContent?.trim())).toEqual(
-      THEME_MAZES.map((maze) => maze.name),
+      MOCK_MAZES.map((maze) => maze.name),
     );
   });
 

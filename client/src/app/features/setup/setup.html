@@ -31,7 +31,7 @@
             formControlName="level"
             (change)="playBlip()"
           >
-            @for (option of levels; track option.value) {
+            @for (option of levels(); track option.value) {
               <option [ngValue]="option.value">{{ option.label }}</option>
             }
           </select>

@@ -31,4 +31,12 @@ export class MazeApiService {
     return this.http.get<MazeDto>(`${this.baseUrl}/${id}`);
   }
 
+  /**
+   * @brief Retrieves all available difficulty levels from the server.
+   * @returns Observable emitting an array of difficulty level IDs.
+   */
+  getLevels(): Observable<string[]> {
+    return this.http.get<string[]>(`${this.baseUrl}/levels`);
+  }
+
 }
