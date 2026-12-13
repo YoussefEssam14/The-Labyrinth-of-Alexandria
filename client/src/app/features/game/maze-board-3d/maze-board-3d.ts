@@ -4,6 +4,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  NgZone,
   effect,
   inject,
   input,
@@ -162,6 +163,7 @@ const POOL_TORCH_LIGHT_COUNT = 4;
 })
 export class MazeBoard3d implements AfterViewInit {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly ngZone = inject(NgZone);
 
   readonly maze = input.required<MazeDto>();
   readonly theme = input<MazeTheme>('pharaonic');
@@ -232,6 +234,9 @@ export class MazeBoard3d implements AfterViewInit {
   private readonly pickNdc = new THREE.Vector2();
   private readonly rayOrigin = new THREE.Vector3();
   private readonly rayDir = new THREE.Vector3();
+  private readonly desiredPosScratch = new THREE.Vector3();
+  private readonly desiredTargetScratch = new THREE.Vector3();
+  private readonly renderLookScratch = new THREE.Vector3();
   private lastTorchSortPos = new THREE.Vector3(Infinity, Infinity, Infinity);
   private nearestTorches: TorchAnchor[] = [];
   private glowSpriteTex: THREE.CanvasTexture | null = null;
@@ -593,9 +598,9 @@ export class MazeBoard3d implements AfterViewInit {
     }
 
     const r = this.renderer;
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     r.shadowMap.enabled = true;
-    r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.shadowMap.type = THREE.PCFShadowMap;
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 0.96;
     r.outputColorSpace = THREE.SRGBColorSpace;
@@ -624,24 +629,28 @@ export class MazeBoard3d implements AfterViewInit {
     this.dirLight.castShadow = false;
     this.scene.add(this.hemiLight, this.dirLight);
 
-    // High-resolution AAA soft shadows on the hero's torchlight and closest 2 corridor torches.
+    // High-resolution soft shadows on the hero's torchlight and closest corridor torch.
     this.heroLight.castShadow = true;
-    this.heroLight.shadow.mapSize.set(2048, 2048);
+    this.heroLight.shadow.mapSize.set(1024, 1024);
+    this.heroLight.shadow.camera.near = 0.25;
+    this.heroLight.shadow.camera.far = 18;
     this.heroLight.shadow.bias = -0.0004;
     this.heroLight.shadow.normalBias = 0.026;
-    this.heroLight.shadow.radius = 2.4;
+    this.heroLight.shadow.radius = 2.0;
     this.scene.add(this.heroLight);
     this.scene.add(this.guardianRimLight);
 
-    // Closest 2 wall torches cast crisp real shadows in Ultra so firelight never bleeds through solid walls.
+    // Closest wall torch casts real shadows in Ultra so firelight never bleeds through solid walls.
     for (let i = 0; i < POOL_TORCH_LIGHT_COUNT; i++) {
       const light = new THREE.PointLight(0xff8a2b, 2.8, 10.5, 1.65);
-      if (i < 2) {
+      if (i === 0) {
         light.castShadow = true;
-        light.shadow.mapSize.set(1024, 1024);
+        light.shadow.mapSize.set(512, 512);
+        light.shadow.camera.near = 0.25;
+        light.shadow.camera.far = 12;
         light.shadow.bias = -0.0005;
         light.shadow.normalBias = 0.026;
-        light.shadow.radius = 2.2;
+        light.shadow.radius = 1.8;
       } else {
         light.castShadow = false;
       }
@@ -678,7 +687,9 @@ export class MazeBoard3d implements AfterViewInit {
     this.syncGems(this.gems(), t);
 
     this.lastTimestamp = performance.now();
-    this.animate(this.lastTimestamp);
+    this.ngZone.runOutsideAngular(() => {
+      this.animate(this.lastTimestamp);
+    });
   }
 
   private createHoverReticle(): THREE.Group {
@@ -718,17 +729,18 @@ export class MazeBoard3d implements AfterViewInit {
     if (this.renderer) {
       const targetRatio =
         quality === 'ultra'
-          ? Math.min(window.devicePixelRatio || 1, 2)
+          ? Math.min(window.devicePixelRatio || 1, 1.5)
           : quality === 'medium'
             ? 1
             : 0.85;
       this.renderer.setPixelRatio(targetRatio);
+      this.postFx?.setPixelRatio(targetRatio);
       this.renderer.shadowMap.enabled = quality !== 'low';
       this.renderer.shadowMap.needsUpdate = true;
     }
     this.heroLight.castShadow = quality !== 'low';
     for (let i = 0; i < this.wallTorchLights.length; i++) {
-      this.wallTorchLights[i].castShadow = quality === 'ultra' && i < 2;
+      this.wallTorchLights[i].castShadow = quality === 'ultra' && i === 0;
       if (quality === 'low' && i >= 2) {
         this.wallTorchLights[i].intensity = 0;
       }
@@ -2209,8 +2221,7 @@ export class MazeBoard3d implements AfterViewInit {
   private stepActor(actor: AnimatedActor, dt: number, moveClip: string, idleClip: string): void {
     actor.mixer.update(dt);
 
-    const diffPos = actor.targetPos.clone().sub(actor.group.position);
-    const dist = diffPos.length();
+    const dist = actor.group.position.distanceTo(actor.targetPos);
     const moveFactor = Math.min(1, dt * 11.5);
     if (dist > 0.01) {
       actor.group.position.lerp(actor.targetPos, moveFactor);
@@ -2375,8 +2386,8 @@ export class MazeBoard3d implements AfterViewInit {
     if (this.ceilingMesh) {
       this.ceilingMesh.visible = mode === 'first-person';
     }
-    const desiredPos = new THREE.Vector3();
-    const desiredTarget = new THREE.Vector3();
+    const desiredPos = this.desiredPosScratch;
+    const desiredTarget = this.desiredTargetScratch;
 
     if (mode === 'first-person') {
       if (this.heroActor) this.heroActor.group.visible = false;
@@ -2522,7 +2533,7 @@ export class MazeBoard3d implements AfterViewInit {
     }
 
     // Apply brief trauma shake on damage.
-    const renderLook = this.cameraTarget.clone();
+    const renderLook = this.renderLookScratch.copy(this.cameraTarget);
     if (this.shakeIntensity > 0.002) {
       const ox = (Math.random() - 0.5) * this.shakeIntensity;
       const oy = (Math.random() - 0.5) * this.shakeIntensity;

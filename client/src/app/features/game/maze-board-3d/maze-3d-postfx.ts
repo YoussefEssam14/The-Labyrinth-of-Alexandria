@@ -142,11 +142,16 @@ export class Maze3dPostFx {
       const w = Math.max(1, Math.floor(width));
       const h = Math.max(1, Math.floor(height));
       const composer = new EffectComposer(renderer);
-      composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       composer.setSize(w, h);
 
       const renderPass = new RenderPass(scene, camera);
-      const bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.18, 0.3, 1.06);
+      const bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(Math.max(1, Math.floor(w / 2)), Math.max(1, Math.floor(h / 2))),
+        0.18,
+        0.3,
+        1.06,
+      );
       const gradePass = new ShaderPass(CINEMATIC_GRADE_SHADER);
       const outputPass = new OutputPass();
 
@@ -176,11 +181,15 @@ export class Maze3dPostFx {
     }
   }
 
+  setPixelRatio(ratio: number): void {
+    this.composer?.setPixelRatio(ratio);
+  }
+
   resize(width: number, height: number): void {
     const w = Math.max(1, Math.floor(width));
     const h = Math.max(1, Math.floor(height));
     this.composer?.setSize(w, h);
-    this.bloomPass?.resolution.set(w, h);
+    this.bloomPass?.resolution.set(Math.max(1, Math.floor(w / 2)), Math.max(1, Math.floor(h / 2)));
   }
 
   render(clockSeconds: number, dangerLevel: number): void {
