@@ -110,10 +110,10 @@ const UI = 'assets/pharaonic/ui';
     }
 
     .kicker {
-      top: 30%;
-      font-size: 2.4cqw;
+      top: 34%;
+      font-size: 2.1cqw;
       font-weight: 700;
-      letter-spacing: 0.28em;
+      letter-spacing: 0.24em;
       color: #6b4a22;
     }
 
@@ -122,7 +122,7 @@ const UI = 'assets/pharaonic/ui';
       font-size: 10.5cqw;
       line-height: 1;
       font-weight: 700;
-      letter-spacing: 0.2em;
+      letter-spacing: 0.18em;
       color: #6b1b11;
       text-shadow: 0 2px 0 rgba(255, 240, 200, 0.35);
     }
@@ -160,12 +160,13 @@ const UI = 'assets/pharaonic/ui';
     .stat dt {
       display: inline-flex;
       align-items: center;
-      gap: 0.35rem;
-      font-size: 0.72rem;
+      gap: 0.28rem;
+      font-size: 0.64rem;
       font-weight: 700;
-      letter-spacing: 0.14em;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
       color: #ecd08a;
+      white-space: nowrap;
     }
 
     .stat dt img {

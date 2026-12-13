@@ -1,5 +1,33 @@
-@if (game() && (mazeName() || mazeLoadFailed())) {
-<main class="stage" [style.background-image]="stageBackground()" [attr.data-theme]="activeTheme()">
+<main
+  class="stage"
+  [class.stage--3d]="is3dMode()"
+  [style.background-image]="is3dMode() ? 'none' : stageBackground()"
+  [attr.data-theme]="activeTheme()"
+>
+  @if (is3dMode() && maze(); as m) {
+    <div class="board-backdrop-3d">
+      @defer (on immediate) {
+        <app-maze-board-3d
+          [maze]="m"
+          [theme]="activeTheme()"
+          [hero]="heroPosition()"
+          [enemies]="enemies()"
+          [gems]="gems()"
+          [facing]="currentFacing()"
+          [level]="levelId()"
+          [lost]="isLost()"
+          [won]="isWon()"
+          [cameraMode]="active3dMode()"
+          [hurtPulse]="hurtPulse()"
+          [gemPulse]="gemPulse()"
+          [teleportPulse]="teleportPulse()"
+        />
+      } @placeholder {
+        <div class="loading-box">Igniting torches&hellip;</div>
+      }
+    </div>
+  }
+
   <!-- ============ Top HUD ============ -->
   <app-hud
     [theme]="activeTheme()"
@@ -48,16 +76,18 @@
 
     <div class="board-wrap">
       @if (maze(); as m) {
-        <app-maze-board
-          [maze]="m"
-          [theme]="activeTheme()"
-          [hero]="heroPosition()"
-          [enemies]="enemies()"
-          [gems]="gems()"
-          [facing]="currentFacing()"
-          [level]="levelId()"
-          [lost]="isLost()"
-        />
+        @if (!is3dMode()) {
+          <app-maze-board
+            [maze]="m"
+            [theme]="activeTheme()"
+            [hero]="heroPosition()"
+            [enemies]="enemies()"
+            [gems]="gems()"
+            [facing]="currentFacing()"
+            [level]="levelId()"
+            [lost]="isLost()"
+          />
+        }
       } @else {
         <div class="loading-box">Loading labyrinth&hellip;</div>
       }
@@ -112,7 +142,20 @@
 
   <!-- ============ Bottom bar ============ -->
   <footer class="bottombar">
-    <span class="hint">WASD / Arrows &mdash; Move &nbsp;&bull;&nbsp; P / Esc &mdash; Pause</span>
+    <span class="hint">WASD / Arrows &mdash; Move &nbsp;&bull;&nbsp; V &mdash; Camera &nbsp;&bull;&nbsp; P / Esc &mdash; Pause</span>
+    <nav class="cam-switcher" aria-label="Camera view mode">
+      @for (mode of viewModes; track mode.id) {
+        <button
+          type="button"
+          class="cam-btn"
+          [class.cam-btn--active]="viewMode() === mode.id"
+          [attr.aria-pressed]="viewMode() === mode.id"
+          (click)="setViewMode(mode.id)"
+        >
+          {{ mode.label }}
+        </button>
+      }
+    </nav>
     <span class="level-badge">{{ levelId() }}</span>
   </footer>
 

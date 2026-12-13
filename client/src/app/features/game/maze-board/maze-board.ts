@@ -77,6 +77,8 @@ function tileKind(type: CellType): TileKind {
           [class.cell--exit]="cell.type === 'EXIT'"
           [class.cell--loophole]="cell.type === 'LOOPHOLE'"
           [class.cell--hero]="cell.occupant === 'hero'"
+          [class.cell--enemy]="cell.occupant === 'enemy'"
+          [class.cell--gem]="cell.occupant === 'gem'"
           role="gridcell"
           [attr.aria-label]="describe(cell)"
         >
@@ -109,7 +111,7 @@ function tileKind(type: CellType): TileKind {
         grid-template-columns: repeat(var(--cols, 12), 1fr);
         grid-template-rows: repeat(var(--rows, 12), 1fr);
         aspect-ratio: var(--cols, 12) / var(--rows, 12);
-        width: min(100%, 70vh);
+        width: min(100%, 74vh);
         max-height: 100%;
         border: 3px solid var(--accent, #7d5b28);
         border-radius: 4px;
@@ -132,25 +134,82 @@ function tileKind(type: CellType): TileKind {
         pointer-events: none;
       }
       .cell--wall .tile {
-        filter: brightness(0.92) saturate(0.92);
+        filter: brightness(0.9) saturate(0.92);
+      }
+      .cell:not(.cell--wall)::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+        pointer-events: none;
+        z-index: 1;
       }
       .cell--wall::after {
         content: '';
         position: absolute;
         inset: 0;
         box-shadow:
-          inset 0 -5px 7px rgba(0, 0, 0, 0.28),
-          inset 0 5px 0 rgba(255, 255, 255, 0.05);
+          inset 0 -6px 8px rgba(0, 0, 0, 0.38),
+          inset 0 4px 0 rgba(255, 255, 255, 0.08),
+          inset 0 0 0 1px rgba(0, 0, 0, 0.25);
         pointer-events: none;
+      }
+      .cell--entrance .tile {
+        filter: drop-shadow(0 0 6px rgba(94, 232, 168, 0.45));
       }
       .cell--exit .tile {
         animation: exit-pulse 2.2s ease-in-out infinite;
       }
+      .cell--exit::after {
+        content: '';
+        position: absolute;
+        inset: 4%;
+        border: 2px solid rgba(255, 218, 110, 0.72);
+        border-radius: 3px;
+        box-shadow: inset 0 0 12px rgba(255, 214, 110, 0.4);
+        pointer-events: none;
+        z-index: 1;
+      }
       .cell--loophole .tile {
-        filter: drop-shadow(0 0 6px rgba(96, 226, 255, 0.55));
+        animation: loophole-pulse 2.4s ease-in-out infinite;
       }
       .cell--well .tile {
-        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
+        filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.7)) brightness(0.88);
+      }
+      .cell--well::after {
+        content: '';
+        position: absolute;
+        inset: 10%;
+        border-radius: 50%;
+        box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.65);
+        pointer-events: none;
+        z-index: 1;
+      }
+      .cell--enemy::before {
+        content: '';
+        position: absolute;
+        inset: 12%;
+        z-index: 1;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle at 50% 56%,
+          rgba(255, 82, 64, 0.36),
+          rgba(255, 60, 48, 0.12) 58%,
+          transparent 76%
+        );
+        box-shadow:
+          inset 0 0 0 2px rgba(255, 110, 90, 0.62),
+          0 0 10px rgba(255, 72, 56, 0.42);
+        pointer-events: none;
+      }
+      .cell--gem::before {
+        content: '';
+        position: absolute;
+        inset: 18%;
+        z-index: 1;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(120, 235, 255, 0.28), transparent 72%);
+        pointer-events: none;
       }
       .cell--hero {
         z-index: 1;
@@ -244,6 +303,15 @@ function tileKind(type: CellType): TileKind {
         }
         50% {
           filter: brightness(1.25) drop-shadow(0 0 10px rgba(255, 214, 110, 0.65));
+        }
+      }
+      @keyframes loophole-pulse {
+        0%,
+        100% {
+          filter: drop-shadow(0 0 5px rgba(96, 226, 255, 0.45));
+        }
+        50% {
+          filter: drop-shadow(0 0 10px rgba(96, 226, 255, 0.85)) brightness(1.12);
         }
       }
       @keyframes hero-cell-pulse {
