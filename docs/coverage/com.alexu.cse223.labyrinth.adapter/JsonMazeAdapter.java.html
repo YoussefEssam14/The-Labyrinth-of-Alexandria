@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JsonMazeAdapter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">The Labyrinth of Alexandria - Server</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.adapter</a> &gt; <span class="el_source">JsonMazeAdapter.java</span></div><h1>JsonMazeAdapter.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.adapter;
+
+import java.util.Locale;
+import java.util.Objects;
+
+import com.alexu.cse223.labyrinth.domain.creation.MazeBuilder;
+import com.alexu.cse223.labyrinth.domain.model.CellType;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.MazeSummary;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+/**
+ * {@link MazeSource} adapter that parses a JSON maze definition into a validated {@link Maze}
+ * via {@link MazeBuilder}.
+ */
+public class JsonMazeAdapter implements MazeSource {
+<span class="fc" id="L20">    private static final ObjectMapper MAPPER = new ObjectMapper();</span>
+
+    private final MazeSummary summary;
+    private final JsonNode root;
+
+    /**
+     * Adapts a JSON maze definition into a {@link MazeSource} with explicit ID and title.
+     *
+     * @param mazeId positive unique maze identifier
+     * @param name   non-blank human-readable maze title
+     * @param json   non-blank JSON payload containing {@code width}, {@code height}, {@code cells},
+     *               and optional {@code loopholePairs}
+     * @throws NullPointerException     if {@code name} or {@code json} is {@code null}
+     * @throws IllegalArgumentException if {@code mazeId &lt;= 0}, {@code name}/{@code json} is blank,
+     *                                  or {@code json} is malformed or missing valid dimensions
+     */
+    public JsonMazeAdapter(int mazeId, String name, String json) {
+<span class="fc" id="L37">        this(mazeId, name, parseRoot(json));</span>
+<span class="fc" id="L38">    }</span>
+
+    /**
+     * Adapts a self-describing JSON maze definition that carries its own {@code id} and {@code name}.
+     *
+     * @param json non-blank JSON payload containing {@code id}, {@code name}, {@code width},
+     *             {@code height}, {@code cells}, and optional {@code loopholePairs}
+     * @throws NullPointerException     if {@code json} is {@code null}
+     * @throws IllegalArgumentException if {@code json} is blank, malformed, or missing valid metadata
+     */
+    public JsonMazeAdapter(String json) {
+<span class="fc" id="L49">        this(parseRoot(json));</span>
+<span class="fc" id="L50">    }</span>
+
+    private JsonMazeAdapter(JsonNode root) {
+<span class="fc" id="L53">        this(requirePositiveInt(root, &quot;id&quot;), readName(root), root);</span>
+<span class="fc" id="L54">    }</span>
+
+<span class="fc" id="L56">    private JsonMazeAdapter(int mazeId, String name, JsonNode root) {</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        if (mazeId &lt;= 0) {</span>
+<span class="fc" id="L58">            throw new IllegalArgumentException(&quot;mazeId must be positive: &quot; + mazeId);</span>
+        }
+<span class="fc" id="L60">        Objects.requireNonNull(name, &quot;name must not be null&quot;);</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (name.isBlank()) {</span>
+<span class="fc" id="L62">            throw new IllegalArgumentException(&quot;name must not be blank&quot;);</span>
+        }
+
+<span class="fc" id="L65">        int width = requirePositiveInt(root, &quot;width&quot;);</span>
+<span class="fc" id="L66">        int height = requirePositiveInt(root, &quot;height&quot;);</span>
+<span class="fc" id="L67">        this.summary = new MazeSummary(mazeId, name, width, height);</span>
+<span class="fc" id="L68">        this.root = root;</span>
+<span class="fc" id="L69">    }</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public int id() {
+<span class="fc" id="L76">        return summary.getId();</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public MazeSummary metadata() {
+<span class="fc" id="L84">        return summary;</span>
+    }
+
+    /**
+     * Parses the JSON payload into a validated {@link Maze} via {@link MazeBuilder}.
+     *
+     * @return validated {@link Maze} instance
+     * @throws IllegalArgumentException if the JSON structure, cell types, or loophole pairs are invalid
+     */
+    @Override
+    public Maze load() {
+<span class="fc" id="L95">        int width = summary.getWidth();</span>
+<span class="fc" id="L96">        int height = summary.getHeight();</span>
+
+<span class="fc" id="L98">        JsonNode cellsNode = root.get(&quot;cells&quot;);</span>
+<span class="pc bpc" id="L99" title="2 of 6 branches missed.">        if (cellsNode == null || !cellsNode.isArray() || cellsNode.size() != height) {</span>
+<span class="fc" id="L100">            throw new IllegalArgumentException(&quot;cells must be an array with &quot; + height + &quot; rows&quot;);</span>
+        }
+
+<span class="fc" id="L103">        MazeBuilder builder = new MazeBuilder().size(width, height);</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        for (int y = 0; y &lt; height; y++) {</span>
+<span class="fc" id="L105">            JsonNode rowNode = cellsNode.get(y);</span>
+<span class="pc bpc" id="L106" title="3 of 6 branches missed.">            if (rowNode == null || !rowNode.isArray() || rowNode.size() != width) {</span>
+<span class="nc" id="L107">                throw new IllegalArgumentException(&quot;row &quot; + y + &quot; must have length &quot; + width);</span>
+            }
+<span class="fc bfc" id="L109" title="All 2 branches covered.">            for (int x = 0; x &lt; width; x++) {</span>
+<span class="fc" id="L110">                JsonNode cellNode = rowNode.get(x);</span>
+<span class="pc bpc" id="L111" title="2 of 4 branches missed.">                if (cellNode == null || !cellNode.isTextual()) {</span>
+<span class="nc" id="L112">                    throw new IllegalArgumentException(&quot;cell at (&quot; + x + &quot;, &quot; + y + &quot;) must be a text CellType&quot;);</span>
+                }
+<span class="fc" id="L114">                builder.tile(new Position(x, y), parseCellType(cellNode.asText(), x, y));</span>
+            }
+        }
+
+<span class="fc" id="L118">        JsonNode pairsNode = root.get(&quot;loopholePairs&quot;);</span>
+<span class="pc bpc" id="L119" title="2 of 4 branches missed.">        if (pairsNode != null &amp;&amp; !pairsNode.isNull()) {</span>
+<span class="pc bpc" id="L120" title="1 of 2 branches missed.">            if (!pairsNode.isArray()) {</span>
+<span class="nc" id="L121">                throw new IllegalArgumentException(&quot;loopholePairs must be an array&quot;);</span>
+            }
+<span class="fc bfc" id="L123" title="All 2 branches covered.">            for (JsonNode pairNode : pairsNode) {</span>
+<span class="pc bpc" id="L124" title="1 of 4 branches missed.">                if (!pairNode.isArray() || pairNode.size() != 2) {</span>
+<span class="fc" id="L125">                    throw new IllegalArgumentException(&quot;each loophole pair must contain exactly 2 positions&quot;);</span>
+                }
+<span class="fc" id="L127">                builder.pairLoopholes(parsePosition(pairNode.get(0)), parsePosition(pairNode.get(1)));</span>
+            }
+        }
+
+<span class="fc" id="L131">        return builder.build();</span>
+    }
+
+    private static JsonNode parseRoot(String json) {
+<span class="fc" id="L135">        Objects.requireNonNull(json, &quot;json must not be null&quot;);</span>
+<span class="fc bfc" id="L136" title="All 2 branches covered.">        if (json.isBlank()) {</span>
+<span class="fc" id="L137">            throw new IllegalArgumentException(&quot;json must not be blank&quot;);</span>
+        }
+        try {
+<span class="fc" id="L140">            JsonNode root = MAPPER.readTree(json);</span>
+<span class="pc bpc" id="L141" title="1 of 4 branches missed.">            if (root == null || !root.isObject()) {</span>
+<span class="fc" id="L142">                throw new IllegalArgumentException(&quot;Maze JSON root must be an object&quot;);</span>
+            }
+<span class="fc" id="L144">            return root;</span>
+<span class="fc" id="L145">        } catch (JsonProcessingException e) {</span>
+<span class="fc" id="L146">            throw new IllegalArgumentException(&quot;Invalid maze JSON: &quot; + e.getMessage(), e);</span>
+        }
+    }
+
+    private static String readName(JsonNode root) {
+<span class="fc" id="L151">        JsonNode nameNode = root.get(&quot;name&quot;);</span>
+<span class="pc bpc" id="L152" title="3 of 6 branches missed.">        if (nameNode == null || !nameNode.isTextual() || nameNode.asText().isBlank()) {</span>
+<span class="nc" id="L153">            throw new IllegalArgumentException(&quot;name must be a non-blank string&quot;);</span>
+        }
+<span class="fc" id="L155">        return nameNode.asText();</span>
+    }
+
+    private static int requirePositiveInt(JsonNode node, String field) {
+<span class="fc" id="L159">        JsonNode value = node.get(field);</span>
+<span class="pc bpc" id="L160" title="2 of 6 branches missed.">        if (value == null || !value.isIntegralNumber() || value.asInt() &lt;= 0) {</span>
+<span class="fc" id="L161">            throw new IllegalArgumentException(field + &quot; must be a positive integer&quot;);</span>
+        }
+<span class="fc" id="L163">        return value.asInt();</span>
+    }
+
+    private static CellType parseCellType(String raw, int x, int y) {
+        try {
+<span class="fc" id="L168">            return CellType.valueOf(raw.trim().toUpperCase(Locale.ROOT));</span>
+<span class="fc" id="L169">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L170">            throw new IllegalArgumentException(&quot;Unknown CellType '&quot; + raw + &quot;' at (&quot; + x + &quot;, &quot; + y + &quot;)&quot;, e);</span>
+        }
+    }
+
+    private static Position parsePosition(JsonNode node) {
+<span class="pc bpc" id="L175" title="2 of 4 branches missed.">        if (node == null || !node.isObject()) {</span>
+<span class="nc" id="L176">            throw new IllegalArgumentException(&quot;loophole endpoint must be an object with x and y&quot;);</span>
+        }
+<span class="fc" id="L178">        JsonNode xNode = node.get(&quot;x&quot;);</span>
+<span class="fc" id="L179">        JsonNode yNode = node.get(&quot;y&quot;);</span>
+<span class="pc bpc" id="L180" title="4 of 8 branches missed.">        if (xNode == null || !xNode.isIntegralNumber() || yNode == null || !yNode.isIntegralNumber()) {</span>
+<span class="nc" id="L181">            throw new IllegalArgumentException(&quot;loophole endpoint must have integer x and y&quot;);</span>
+        }
+<span class="fc" id="L183">        return new Position(xNode.asInt(), yNode.asInt());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Enemy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">The Labyrinth of Alexandria - Server</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.model</a> &gt; <span class="el_source">Enemy.java</span></div><h1>Enemy.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.model;
+
+/**
+ * Patrolling enemy entity in a game session, identified by a unique numeric ID and tracking its
+ * current grid {@link Position}.
+ */
+public class Enemy {
+    private final int id;
+    private Position position;
+
+    /**
+     * Creates an enemy with the given identifier at an initial grid coordinate.
+     *
+     * @param id       numeric identifier of this enemy within the session
+     * @param position starting grid {@link Position}
+     */
+<span class="fc" id="L17">    public Enemy(int id, Position position) {</span>
+<span class="fc" id="L18">        this.id = id;</span>
+<span class="fc" id="L19">        this.position = position;</span>
+<span class="fc" id="L20">    }</span>
+
+    /**
+     * Returns the numeric identifier of this enemy within the session.
+     *
+     * @return enemy ID
+     */
+    public int getId() {
+<span class="fc" id="L28">        return id;</span>
+    }
+
+    /**
+     * Relocates this enemy to the next cell chosen by its movement strategy.
+     *
+     * @param p destination {@link Position}
+     */
+    public void moveTo(Position p) {
+<span class="fc" id="L37">        position = p;</span>
+<span class="fc" id="L38">    }</span>
+
+    /**
+     * Returns the enemy's current grid coordinate.
+     *
+     * @return occupied {@link Position}
+     */
+    public Position getPosition() {
+<span class="fc" id="L46">        return position;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
