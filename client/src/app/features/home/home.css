@@ -1,4 +1,6 @@
-:host { display: block; }
+:host {
+  display: block;
+}
 
 .stage {
   position: fixed;
@@ -17,8 +19,16 @@
   height: max(100dvh, 56.25vw);
 }
 
-.bg, .vignette { position: absolute; inset: 0; }
-.bg { width: 100%; height: 100%; object-fit: cover; }
+.bg,
+.vignette {
+  position: absolute;
+  inset: 0;
+}
+.bg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 
 .vignette {
   pointer-events: none;
@@ -45,27 +55,53 @@
   padding: 0;
   background: transparent url('/assets/ui/cod1-home-buttons-sheet.png') 0 0 / 300% 300% no-repeat;
   cursor: pointer;
-  transition: transform 0.1s ease, filter 0.12s ease;
+  transition:
+    transform 0.1s ease,
+    filter 0.12s ease;
 }
 
-.btn--new { background-position: 0% 0%; }
-.btn--new:hover, .btn--new:focus-visible { background-position: 0% 50%; }
-.btn--new:active { background-position: 0% 100%; }
+.btn--new {
+  background-position: 0% 0%;
+}
+.btn--new:hover,
+.btn--new:focus-visible {
+  background-position: 0% 50%;
+}
+.btn--new:active {
+  background-position: 0% 100%;
+}
 
-.btn--continue { background-position: 50% 0%; }
-.btn--continue:hover, .btn--continue:focus-visible { background-position: 50% 50%; }
-.btn--continue:active { background-position: 50% 100%; }
+.btn--continue {
+  background-position: 50% 0%;
+}
+.btn--continue:hover,
+.btn--continue:focus-visible {
+  background-position: 50% 50%;
+}
+.btn--continue:active {
+  background-position: 50% 100%;
+}
 
-.btn--options { background-position: 100% 0%; }
-.btn--options:hover, .btn--options:focus-visible { background-position: 100% 50%; }
-.btn--options:active { background-position: 100% 100%; }
+.btn--options {
+  background-position: 100% 0%;
+}
+.btn--options:hover,
+.btn--options:focus-visible {
+  background-position: 100% 50%;
+}
+.btn--options:active {
+  background-position: 100% 100%;
+}
 
-.btn:hover, .btn:focus-visible {
+.btn:hover,
+.btn:focus-visible {
   filter: drop-shadow(0 0 10px rgba(235, 220, 175, 0.28));
   outline: none;
 }
 
-.btn:active { transform: scale(0.985); }
+.btn:active {
+  transform: scale(0.985);
+}
 
 .hitbox {
   position: absolute;
@@ -73,15 +109,22 @@
   border-radius: 6px;
   background: transparent;
   cursor: pointer;
-  transition: box-shadow 0.12s, transform 0.1s;
+  transition:
+    box-shadow 0.12s,
+    transform 0.1s;
 }
 
-.hitbox:hover, .hitbox:focus-visible {
-  box-shadow: inset 0 0 14px rgba(235, 220, 175, 0.28), 0 0 10px rgba(235, 220, 175, 0.22);
+.hitbox:hover,
+.hitbox:focus-visible {
+  box-shadow:
+    inset 0 0 14px rgba(235, 220, 175, 0.28),
+    0 0 10px rgba(235, 220, 175, 0.22);
   outline: none;
 }
 
-.hitbox:active { transform: scale(0.98); }
+.hitbox:active {
+  transform: scale(0.98);
+}
 
 .continue-modal {
   position: relative;
@@ -102,12 +145,18 @@
   border: 0;
   background: transparent;
   color: #e9e0c6;
-  font: 700 clamp(0.8rem, 2vw, 1.1rem)/1 'Cinzel', Georgia, serif;
+  font:
+    700 clamp(0.8rem, 2vw, 1.1rem)/1 'Cinzel',
+    Georgia,
+    serif;
   letter-spacing: 0.06em;
   outline: none;
 }
 
-.continue-input::placeholder { color: #8c8470; font-weight: 600; }
+.continue-input::placeholder {
+  color: #8c8470;
+  font-weight: 600;
+}
 
 .continue-error {
   position: absolute;
@@ -121,8 +170,18 @@
   text-shadow: 0 1px 3px #000;
 }
 
-.continue-ok { left: 10.9%; top: 69.4%; width: 36.3%; height: 22.8%; }
-.continue-cancel { left: 52.8%; top: 69.4%; width: 36.3%; height: 22.8%; }
+.continue-ok {
+  left: 10.9%;
+  top: 69.4%;
+  width: 36.3%;
+  height: 22.8%;
+}
+.continue-cancel {
+  left: 52.8%;
+  top: 69.4%;
+  width: 36.3%;
+  height: 22.8%;
+}
 
 .options {
   position: relative;
@@ -140,7 +199,12 @@
   justify-content: space-evenly;
 }
 
-.opt-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.opt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
 
 .opt-label {
   display: inline-flex;
@@ -153,7 +217,12 @@
   text-shadow: 0 2px 3px rgba(0, 0, 0, 0.95);
 }
 
-.opt-icon { width: 17px; height: 17px; color: #c7bca0; flex-shrink: 0; }
+.opt-icon {
+  width: 17px;
+  height: 17px;
+  color: #c7bca0;
+  flex-shrink: 0;
+}
 
 .toggle {
   width: clamp(58px, 16vw, 72px);
@@ -162,29 +231,62 @@
   border: 0;
   background: transparent url('/assets/ui/cod1-toggle-sheet.png') 0 0 / 100% 200% no-repeat;
   cursor: pointer;
-  transition: transform 0.1s, filter 0.14s;
+  transition:
+    transform 0.1s,
+    filter 0.14s;
 }
 
-.toggle--off { background-position: 0 100%; }
+.toggle--off {
+  background-position: 0 100%;
+}
 
-.toggle:hover, .toggle:focus-visible {
+.toggle:hover,
+.toggle:focus-visible {
   filter: brightness(1.12);
   outline: 2px solid rgba(235, 220, 175, 0.6);
   outline-offset: 2px;
   border-radius: 8px;
 }
 
-.toggle:active { transform: scale(0.96); }
-.opt-ok { left: 27.2%; top: 73%; width: 45.6%; height: 17.8%; }
+.toggle:active {
+  transform: scale(0.96);
+}
+.opt-ok {
+  left: 27.2%;
+  top: 73%;
+  width: 45.6%;
+  height: 17.8%;
+}
+
+@media (max-aspect-ratio: 16/9) and (min-width: 769px) {
+  .canvas {
+    left: 0;
+    transform: translate(0, -50%);
+  }
+}
 
 @media (max-width: 768px) {
-  .canvas { width: 100vw; height: 100dvh; }
-  .bg { object-position: 22% center; }
-  .menu { left: 50%; top: auto; bottom: 8dvh; transform: translateX(-50%); width: min(80vw, 290px); }
+  .canvas {
+    width: 100vw;
+    height: 100dvh;
+  }
+  .bg {
+    object-position: 6% center;
+  }
+  .menu {
+    left: 50%;
+    top: auto;
+    bottom: 8dvh;
+    transform: translateX(-50%);
+    width: min(80vw, 290px);
+  }
 }
 
 @media (max-height: 520px) and (min-width: 769px) {
-  .menu { top: 31%; gap: 7px; }
+  .menu {
+    top: 31%;
+    gap: 7px;
+  }
 }
 
 .intro-overlay {
@@ -219,7 +321,9 @@
   text-transform: uppercase;
   cursor: pointer;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.75);
-  transition: transform 0.1s ease, filter 0.15s ease;
+  transition:
+    transform 0.1s ease,
+    filter 0.15s ease;
 }
 
 .skip-intro-btn:hover {
@@ -241,7 +345,9 @@
   text-transform: uppercase;
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
-  transition: filter 0.15s ease, transform 0.1s ease;
+  transition:
+    filter 0.15s ease,
+    transform 0.1s ease;
 }
 
 .credits-btn:hover {

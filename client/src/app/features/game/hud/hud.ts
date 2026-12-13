@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { MazeTheme } from '../../../core/assets/sprite.types';
 
 const UI = 'assets/pharaonic/ui';
@@ -21,7 +21,7 @@ const UI = 'assets/pharaonic/ui';
         <div class="stat" role="group" aria-label="Gems collected">
           <span class="rivet rivet--tl" aria-hidden="true"></span>
           <span class="rivet rivet--br" aria-hidden="true"></span>
-          <img class="stat-icon" [src]="ui.gemIcon" alt="" draggable="false" />
+          <img class="stat-icon" [src]="gemIcon()" alt="" draggable="false" />
           <span class="stat-text">
             <span class="stat-lbl">GEMS</span>
             <strong>{{ gemsCollected() }}</strong>
@@ -183,14 +183,21 @@ const UI = 'assets/pharaonic/ui';
       box-shadow: 0 1px 1px rgba(0, 0, 0, 0.85);
       pointer-events: none;
     }
-    .rivet--tl { top: 3px; left: 3px; }
-    .rivet--br { bottom: 3px; right: 3px; }
+    .rivet--tl {
+      top: 3px;
+      left: 3px;
+    }
+    .rivet--br {
+      bottom: 3px;
+      right: 3px;
+    }
 
     .stat-icon {
       width: 1.75rem;
       height: 1.75rem;
       object-fit: contain;
-      filter: drop-shadow(0 0 6px rgba(120, 235, 255, 0.45)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8));
+      filter: drop-shadow(0 0 6px rgba(120, 235, 255, 0.45))
+        drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8));
     }
 
     .stat-text {
@@ -224,7 +231,12 @@ const UI = 'assets/pharaonic/ui';
       justify-self: center;
       width: clamp(250px, 34vw, 440px);
       padding: 3px;
-      background: linear-gradient(180deg, var(--hud-accent-hi) 0%, var(--hud-accent) 48%, var(--hud-accent-lo) 100%);
+      background: linear-gradient(
+        180deg,
+        var(--hud-accent-hi) 0%,
+        var(--hud-accent) 48%,
+        var(--hud-accent-lo) 100%
+      );
       border-radius: 6px;
       box-shadow:
         0 0 0 1px #140c05,
@@ -244,8 +256,12 @@ const UI = 'assets/pharaonic/ui';
       z-index: 2;
       pointer-events: none;
     }
-    .plaque-corner--l { left: -5px; }
-    .plaque-corner--r { right: -5px; }
+    .plaque-corner--l {
+      left: -5px;
+    }
+    .plaque-corner--r {
+      right: -5px;
+    }
 
     .plaque-inner {
       position: relative;
@@ -340,14 +356,20 @@ const UI = 'assets/pharaonic/ui';
       border-right-color: var(--hud-accent-lo);
       border-radius: 5px;
       color: var(--hud-text);
-      font: 700 0.72rem/1 'Courier New', 'Lucida Console', monospace;
+      font:
+        700 0.72rem/1 'Courier New',
+        'Lucida Console',
+        monospace;
       letter-spacing: 0.08em;
       cursor: pointer;
       box-shadow:
         0 3px 0 #0d0804,
         0 5px 10px rgba(0, 0, 0, 0.65),
         inset 0 1px 0 rgba(255, 232, 170, 0.2);
-      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+      transition:
+        transform 0.08s ease,
+        box-shadow 0.08s ease,
+        filter 0.12s ease;
     }
 
     .btn-led {
@@ -360,7 +382,9 @@ const UI = 'assets/pharaonic/ui';
 
     .sq-btn--active .btn-led {
       background: var(--hud-led);
-      box-shadow: 0 0 6px var(--hud-led), inset 0 -1px 1px rgba(0, 0, 0, 0.4);
+      box-shadow:
+        0 0 6px var(--hud-led),
+        inset 0 -1px 1px rgba(0, 0, 0, 0.4);
     }
 
     .sq-btn--active,
@@ -386,18 +410,34 @@ const UI = 'assets/pharaonic/ui';
         inset 0 2px 4px rgba(0, 0, 0, 0.6);
     }
 
-    .is-hurt { animation: hud-shake 0.36s ease; }
-    .is-gem-flash { animation: hud-pop 0.36s ease; }
+    .is-hurt {
+      animation: hud-shake 0.36s ease;
+    }
+    .is-gem-flash {
+      animation: hud-pop 0.36s ease;
+    }
 
     @keyframes hud-shake {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-4px); }
-      75% { transform: translateX(4px); }
+      0%,
+      100% {
+        transform: translateX(0);
+      }
+      25% {
+        transform: translateX(-4px);
+      }
+      75% {
+        transform: translateX(4px);
+      }
     }
 
     @keyframes hud-pop {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.03); }
+      0%,
+      100% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.03);
+      }
     }
 
     @media (max-width: 980px) {
@@ -451,6 +491,8 @@ export class Hud {
       setTimeout(() => this.copied.set(false), 1500);
     });
   }
+
+  protected readonly gemIcon = computed(() => `assets/themes/${this.theme()}/board/gem.png`);
 
   protected readonly ui = {
     namePanel: `${UI}/name-panel.png`,

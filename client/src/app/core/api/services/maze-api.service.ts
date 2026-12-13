@@ -6,7 +6,7 @@ import { MazeDto } from '../dtos';
 import { MazeSummaryDto } from '../dtos';
 /**
  * @brief API service for maze-related operations.
- * 
+ *
  * Provides methods to retrieve available mazes from the server.
  * Maze data includes layout, dimensions, entrance, and exit positions.
  */
@@ -36,7 +36,6 @@ export class MazeApiService {
    * @returns Observable emitting an array of difficulty level IDs.
    */
   getLevels(): Observable<string[]> {
-    return this.http.get<string[]>(`${this.baseUrl}/levels`);
+    return this.http.get<string[]>(`${environment.apiBaseUrl}/levels`);
   }
-
 }

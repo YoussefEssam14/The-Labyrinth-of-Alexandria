@@ -10,6 +10,7 @@
 .stage {
   --panel-bg-top: #141c2e;
   --panel-bg-bot: #0a0f1a;
+  --panel-bg-3d: rgba(18, 13, 8, 0.74);
   --panel-border: #c99738;
   --panel-accent: #f2cf66;
   --panel-glow: rgba(56, 232, 216, 0.22);
@@ -37,7 +38,9 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
     0 6px 16px rgba(0, 0, 0, 0.65);
   border-radius: 6px;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .stone-card:hover {
@@ -105,10 +108,18 @@
   border-radius: 4px;
 }
 
-.mm-wall { fill: #4a351d; }
-.mm-well { fill: #1e7c85; }
-.mm-exit { fill: #d49b1a; }
-.mm-hero { fill: #b3261e; }
+.mm-wall {
+  fill: #4a351d;
+}
+.mm-well {
+  fill: #1e7c85;
+}
+.mm-exit {
+  fill: #d49b1a;
+}
+.mm-hero {
+  fill: #b3261e;
+}
 
 .coords {
   font-size: 0.72rem;
@@ -185,6 +196,7 @@
 .stage[data-theme='alexandria'] {
   --panel-bg-top: #182224;
   --panel-bg-bot: #0c1214;
+  --panel-bg-3d: rgba(14, 24, 34, 0.76);
   --panel-border: #b88a44;
   --panel-accent: #e8be72;
   --panel-glow: rgba(78, 242, 200, 0.22);
@@ -195,6 +207,7 @@
 .stage[data-theme='greek'] {
   --panel-bg-top: #1c2026;
   --panel-bg-bot: #0e1115;
+  --panel-bg-3d: rgba(18, 22, 30, 0.76);
   --panel-border: #a69554;
   --panel-accent: #e3ca78;
   --panel-glow: rgba(108, 229, 255, 0.22);
@@ -205,6 +218,7 @@
 .stage[data-theme='wwi'] {
   --panel-bg-top: #1f2118;
   --panel-bg-bot: #10120c;
+  --panel-bg-3d: rgba(24, 26, 18, 0.78);
   --panel-border: #9c6b3b;
   --panel-accent: #d49758;
   --panel-glow: rgba(255, 176, 72, 0.22);
@@ -239,7 +253,10 @@
   box-shadow:
     0 2px 0 rgba(0, 0, 0, 0.8),
     inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease,
+    filter 0.12s ease;
 }
 
 .dpad-btn:hover {
@@ -254,10 +271,22 @@
   transform: translateY(2px);
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7);
 }
-.dpad-up { grid-column: 2; grid-row: 1; }
-.dpad-left { grid-column: 1; grid-row: 2; }
-.dpad-right { grid-column: 3; grid-row: 2; }
-.dpad-down { grid-column: 2; grid-row: 3; }
+.dpad-up {
+  grid-column: 2;
+  grid-row: 1;
+}
+.dpad-left {
+  grid-column: 1;
+  grid-row: 2;
+}
+.dpad-right {
+  grid-column: 3;
+  grid-row: 2;
+}
+.dpad-down {
+  grid-column: 2;
+  grid-row: 3;
+}
 
 /* ---- Footer ---- */
 .bottombar {
@@ -281,10 +310,10 @@
 
 .level-badge {
   padding: 0.15rem 0.6rem;
-  border: 1px solid #8a662e;
+  border: 1px solid var(--panel-border);
   border-radius: 4px;
-  background: rgba(24, 17, 10, 0.9);
-  color: #f7d584;
+  background: var(--panel-bg-3d);
+  color: var(--panel-accent);
 }
 
 /* ---- Toasts & Feedback ---- */
@@ -309,21 +338,43 @@
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65);
 }
 
-.toast--warning { border-color: #d1483b; color: #ffb4ab; }
-.toast--success { border-color: #58b86a; color: #c7f7ce; }
+.toast--warning {
+  border-color: #d1483b;
+  color: #ffb4ab;
+}
+.toast--success {
+  border-color: #58b86a;
+  color: #c7f7ce;
+}
 
-.is-hurt { animation: hud-shake 0.38s ease; }
-.is-gem-flash { animation: hud-pop 0.38s ease; }
+.is-hurt {
+  animation: hud-shake 0.38s ease;
+}
+.is-gem-flash {
+  animation: hud-pop 0.38s ease;
+}
 
 @keyframes hud-shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-4px); }
-  75% { transform: translateX(4px); }
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
 }
 
 @keyframes hud-pop {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.08); }
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
 }
 
 /* ---- Pause Modal ---- */
@@ -360,8 +411,15 @@
   margin: 0 0 1.25rem;
 }
 
-.pause-stats dt { font-size: 0.68rem; color: #a89060; text-transform: uppercase; }
-.pause-stats dd { margin: 0.15rem 0 0; font-weight: 700; }
+.pause-stats dt {
+  font-size: 0.68rem;
+  color: #a89060;
+  text-transform: uppercase;
+}
+.pause-stats dd {
+  margin: 0.15rem 0 0;
+  font-weight: 700;
+}
 
 .pause-actions {
   display: flex;
@@ -463,8 +521,8 @@
 }
 
 .stage--3d .stone-card {
-  background: rgba(18, 13, 8, 0.72);
-  backdrop-filter: blur(4px);
+  background: var(--panel-bg-3d);
+  backdrop-filter: blur(5px);
 }
 
 .board-backdrop-3d {
@@ -476,15 +534,62 @@
   pointer-events: auto;
 }
 
+.cam-controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
 .cam-switcher {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
   padding: 0.22rem;
-  background: rgba(16, 11, 7, 0.86);
-  border: 1px solid #8a662e;
+  background: var(--panel-bg-3d);
+  border: 1px solid var(--panel-border);
   border-radius: 6px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+}
+
+.cam-select,
+.cam-tool-btn {
+  padding: 0.3rem 0.58rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: var(--panel-bg-3d);
+  color: var(--panel-accent);
+  font:
+    700 0.68rem/1.1 'Cinzel',
+    Georgia,
+    serif;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.cam-select:hover,
+.cam-tool-btn:hover {
+  border-color: var(--panel-accent);
+  color: #fff6dc;
+  background: var(--btn-top);
+}
+
+.cam-select option {
+  background: var(--panel-bg-bot);
+  color: #f4e4bc;
+}
+
+.cam-tool-btn--off {
+  color: #a99b7c;
+  border-color: rgba(160, 140, 100, 0.45);
 }
 
 .cam-btn {
@@ -493,25 +598,44 @@
   border-radius: 4px;
   background: transparent;
   color: #cbb587;
-  font: 700 0.68rem/1 'Cinzel', Georgia, serif;
+  font:
+    700 0.68rem/1 'Cinzel',
+    Georgia,
+    serif;
   letter-spacing: 0.08em;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .cam-btn:hover {
   color: #fff2cf;
-  background: rgba(138, 102, 46, 0.25);
+  background: var(--panel-glow);
 }
 
 .cam-btn--active {
-  background: linear-gradient(180deg, #8a6426, #573c12);
-  border-color: #f0c264;
+  background: linear-gradient(180deg, var(--btn-top), var(--btn-bot));
+  border-color: var(--panel-accent);
   color: #fff6dc;
 }
 
 @media (max-width: 900px) {
-  .bottombar .hint { display: none; }
+  .bottombar .hint {
+    display: none;
+  }
+
+  .cam-btn {
+    padding: 0.24rem 0.48rem;
+    font-size: 0.62rem;
+  }
+
+  .cam-select,
+  .cam-tool-btn {
+    padding: 0.24rem 0.45rem;
+    font-size: 0.62rem;
+  }
 }
 
 @media (max-width: 640px) {

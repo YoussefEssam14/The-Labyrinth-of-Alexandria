@@ -11,8 +11,12 @@
   height: 100%;
   overflow: hidden;
   background: radial-gradient(circle at center, #140d07 0%, #050302 100%);
-  cursor: grab;
+  cursor: default;
   touch-action: none;
+}
+
+.viewport-3d.is-hovering-tile {
+  cursor: pointer;
 }
 
 .viewport-3d.is-orbiting {

@@ -25,6 +25,11 @@ import { MazeBoard3d } from './maze-board-3d/maze-board-3d';
 import {
   Camera3dMode,
   CameraViewMode,
+  FogMode,
+  GraphicsQuality,
+  HERO_SKIN_OPTIONS,
+  HeroSkin,
+  HeroSkinSelection,
   relativeDirectionForFirstPerson,
   turnFacing,
 } from './maze-board-3d/maze-3d.utils';
@@ -54,7 +59,7 @@ interface Toast {
 @Component({
   selector: 'app-game',
   standalone: true,
-  imports: [EndScreen, Hud, MazeBoard, MazeBoard3d],
+  imports: [EndScreen, Hud, MazeBoard, MazeBoard3d, ServerErrorComponent],
   templateUrl: './game.html',
   styleUrl: './game.css',
 })
@@ -78,6 +83,8 @@ export class GameComponent implements OnInit {
 
   // ---- UI state ----------------------------------------------------------
   protected readonly isPaused = signal(false);
+  protected readonly serverDown = signal(false);
+  protected readonly mazeLoadFailed = signal(false);
   protected readonly maze = signal<MazeDto | null>(null);
   protected readonly mazeName = signal<string | null>(null);
   protected readonly currentFacing = signal<Facing>('down');
@@ -92,6 +99,25 @@ export class GameComponent implements OnInit {
     const mode = this.viewMode();
     return mode === '2d' ? 'third-person' : mode;
   });
+  protected readonly fogMode = signal<FogMode>('tomb');
+  protected readonly fogLabel = computed(() => {
+    const mode = this.fogMode();
+    return mode === 'tomb' ? 'FOG: TOMB' : mode === 'light' ? 'FOG: LIGHT' : 'FOG: OFF';
+  });
+  protected readonly graphicsQuality = signal<GraphicsQuality>('ultra');
+  protected readonly graphicsLabel = computed(() => {
+    const q = this.graphicsQuality();
+    return q === 'ultra' ? 'GFX: ULTRA' : q === 'medium' ? 'GFX: MED' : 'GFX: LOW';
+  });
+  protected readonly fpLookFacing = signal<Facing>('down');
+  protected readonly fpTurnStep = signal<{ delta: -1 | 1; pulse: number }>({ delta: 1, pulse: 0 });
+  protected readonly heroSelection = signal<HeroSkinSelection>('auto');
+  protected readonly heroOptions = HERO_SKIN_OPTIONS;
+  protected readonly effectiveHeroSkin = computed<HeroSkin>(() => {
+    const sel = this.heroSelection();
+    return sel === 'auto' ? this.activeTheme() : sel;
+  });
+  protected readonly resetCameraPulse = signal(0);
   protected readonly hurtPulse = signal(0);
   protected readonly gemPulse = signal(0);
   protected readonly teleportPulse = signal(0);
@@ -192,6 +218,12 @@ export class GameComponent implements OnInit {
       .pipe(takeUntilDestroyed())
       .subscribe((event) => this.handleGameEvent(event));
 
+    // Keep theme-matched SFX & looping ambience aligned with the loaded maze.
+    effect(() => {
+      const theme = this.activeTheme();
+      untracked(() => this.audio.setTheme(theme));
+    });
+
     // Fetch the maze grid whenever the selected catalogue id changes.
     effect(() => {
       const mazeId = this.mazeId();
@@ -234,26 +266,20 @@ export class GameComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    if (typeof Audio !== 'undefined') {
-      const bgMusic = new Audio('assets/audio/bg-music.mp3');
-      bgMusic.loop = true;
-      bgMusic.volume = 0.45;
-      const unlock = () => {
-        void bgMusic.play().catch(() => {});
-        window.removeEventListener('pointerdown', unlock);
-        window.removeEventListener('keydown', unlock);
-      };
-      void bgMusic.play().catch(() => {
-        window.addEventListener('pointerdown', unlock, { once: true });
-        window.addEventListener('keydown', unlock, { once: true });
-      });
-      this.destroyRef.onDestroy(() => {
-        window.removeEventListener('pointerdown', unlock);
-        window.removeEventListener('keydown', unlock);
-        bgMusic.pause();
-        bgMusic.src = '';
-      });
-    }
+    const theme = this.activeTheme();
+    this.audio.startAmbience(theme);
+    const unlock = () => {
+      this.audio.startAmbience(this.activeTheme());
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('keydown', unlock, { once: true });
+    this.destroyRef.onDestroy(() => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+      this.audio.stopAmbience();
+    });
     const gameId = this.route.snapshot.queryParamMap.get('id');
     if (!gameId) {
       void this.router.navigate(['/setup']);
@@ -291,10 +317,31 @@ export class GameComponent implements OnInit {
       this.cycleViewMode();
       return;
     }
+    if (this.is3dMode() && (event.key === 'f' || event.key === 'F')) {
+      event.preventDefault();
+      this.cycleFogMode();
+      return;
+    }
+    if (this.is3dMode() && (event.key === 'r' || event.key === 'R')) {
+      event.preventDefault();
+      this.resetCamera();
+      return;
+    }
     if (this.isPaused() || this.isGameOver()) return;
 
     const mode = this.viewMode();
-    if (mode === 'first-person' || mode === 'close-up') {
+    if (mode === 'first-person') {
+      if (event.key === 'q' || event.key === 'Q') {
+        event.preventDefault();
+        this.fpTurnStep.update((s) => ({ delta: -1, pulse: s.pulse + 1 }));
+        return;
+      }
+      if (event.key === 'e' || event.key === 'E') {
+        event.preventDefault();
+        this.fpTurnStep.update((s) => ({ delta: 1, pulse: s.pulse + 1 }));
+        return;
+      }
+    } else if (mode === 'close-up') {
       if (event.key === 'q' || event.key === 'Q') {
         event.preventDefault();
         this.currentFacing.update((f) => turnFacing(f, -1));
@@ -311,9 +358,11 @@ export class GameComponent implements OnInit {
     if (rawDirection) {
       event.preventDefault();
       const direction =
-        mode === 'first-person' || mode === 'close-up'
-          ? relativeDirectionForFirstPerson(rawDirection, this.currentFacing())
-          : rawDirection;
+        mode === 'first-person'
+          ? relativeDirectionForFirstPerson(rawDirection, this.fpLookFacing())
+          : mode === 'close-up'
+            ? relativeDirectionForFirstPerson(rawDirection, this.currentFacing())
+            : rawDirection;
       this.move(direction);
     }
   }
@@ -346,7 +395,10 @@ export class GameComponent implements OnInit {
     };
     const nextFacing = facing[direction] ?? 'down';
     const mode = this.viewMode();
-    if (mode === 'first-person' || mode === 'close-up') {
+    if (mode === 'first-person') {
+      // Keep 1st-person camera completely free-look; moving never auto-rotates the view.
+      this.pendingFacing = null;
+    } else if (mode === 'close-up') {
       // Wait for server HERO_MOVED confirmation so bumping into a wall never spins the camera.
       this.pendingFacing = nextFacing;
     } else {
@@ -370,6 +422,8 @@ export class GameComponent implements OnInit {
         void this.router.navigate(['/']);
       },
     });
+  }
+
   protected setViewMode(mode: CameraViewMode): void {
     this.audio.playSfx('ui-blip');
     this.viewMode.set(mode);
@@ -379,6 +433,37 @@ export class GameComponent implements OnInit {
     const idx = this.viewModes.findIndex((m) => m.id === this.viewMode());
     const next = this.viewModes[(idx + 1) % this.viewModes.length];
     this.setViewMode(next.id);
+  }
+
+  protected cycleFogMode(): void {
+    this.audio.playSfx('ui-blip');
+    const order: readonly FogMode[] = ['tomb', 'light', 'off'];
+    const next = order[(order.indexOf(this.fogMode()) + 1) % order.length];
+    this.fogMode.set(next);
+  }
+
+  protected toggleGraphicsQuality(): void {
+    this.audio.playSfx('ui-blip');
+    const order: readonly GraphicsQuality[] = ['ultra', 'medium', 'low'];
+    const next = order[(order.indexOf(this.graphicsQuality()) + 1) % order.length];
+    this.graphicsQuality.set(next);
+  }
+
+  protected onFirstPersonLookChange(facing: Facing): void {
+    this.fpLookFacing.set(facing);
+  }
+
+  protected onHeroSelect(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    const value = select.value as HeroSkinSelection;
+    select.blur();
+    this.audio.playSfx('ui-blip');
+    this.heroSelection.set(value);
+  }
+
+  protected resetCamera(): void {
+    this.audio.playSfx('ui-blip');
+    this.resetCameraPulse.update((v) => v + 1);
   }
 
   protected togglePause(): void {
@@ -402,6 +487,7 @@ export class GameComponent implements OnInit {
     const data = event.data ?? {};
     switch (event.type) {
       case 'HERO_MOVED':
+        this.audio.playSfx('step');
         if (this.pendingFacing) {
           this.currentFacing.set(this.pendingFacing);
           this.pendingFacing = null;
@@ -413,18 +499,23 @@ export class GameComponent implements OnInit {
         this.gemPulse.update((v) => v + 1);
         this.showToast('success', 'gem', 'Gem collected! +10 points');
         break;
-      case 'LIFE_LOST':
+      case 'LIFE_LOST': {
+        const livesRem = Number(data['livesRemaining'] ?? 0);
         this.audio.playSfx(
-          String(data['cause'] ?? '').toUpperCase().includes('WELL') ? 'well-fall' : 'life-loss',
+          String(data['cause'] ?? '')
+            .toUpperCase()
+            .includes('WELL')
+            ? 'well-fall'
+            : 'life-loss',
         );
+        if (livesRem === 1) {
+          setTimeout(() => this.audio.playSfx('low-health'), 450);
+        }
         this.pulse(this.hurt);
         this.hurtPulse.update((v) => v + 1);
-        this.showToast(
-          'warning',
-          'heart',
-          describeLifeLoss(data['cause'], Number(data['livesRemaining'] ?? 0)),
-        );
+        this.showToast('warning', 'heart', describeLifeLoss(data['cause'], livesRem));
         break;
+      }
       case 'TELEPORTED_THROUGH_LOOPHOLE':
         this.audio.playSfx('teleport');
         this.teleportPulse.update((v) => v + 1);

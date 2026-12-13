@@ -1,4 +1,5 @@
 import { Direction, Position } from '../../../shared/models';
+import { MazeDto } from '../../../core/api/dtos';
 import { MazeTheme } from '../../../core/assets/sprite.types';
 import { Facing } from '../maze-board/maze-board';
 
@@ -27,6 +28,24 @@ export const ORBIT_PITCH_SENSITIVITY = 0.0055;
 /** Camera/board view modes available from the bottom toggle bar. */
 export type CameraViewMode = 'first-person' | 'third-person' | 'close-up' | '2d';
 export type Camera3dMode = Exclude<CameraViewMode, '2d'>;
+
+/** Fog intensity options selectable in 3D view. */
+export type FogMode = 'tomb' | 'light' | 'off';
+
+/** Rendering quality presets for the 3D post-processing, lighting, & shadow pipeline. */
+export type GraphicsQuality = 'ultra' | 'medium' | 'low';
+
+/** Playable themed 3D hero characters. */
+export type HeroSkin = MazeTheme;
+export type HeroSkinSelection = 'auto' | HeroSkin;
+
+export const HERO_SKIN_OPTIONS: readonly { id: HeroSkinSelection; label: string }[] = [
+  { id: 'auto', label: 'Hero: Auto (Theme)' },
+  { id: 'pharaonic', label: 'Pharaonic Explorer' },
+  { id: 'alexandria', label: 'Alexandria Scholar' },
+  { id: 'greek', label: 'Athenian Champion' },
+  { id: 'wwi', label: 'WWI Trench Scout' },
+];
 
 /** Theme-tuned color palette for atmospheric lighting, fog, and procedural surfaces. */
 export interface ThemePalette3D {
@@ -137,6 +156,65 @@ export function gridToWorld(pos: Position): { x: number; z: number } {
   };
 }
 
+/** Converts a 3D world floor point (x, z) back to its nearest maze grid coordinate. */
+export function worldToGrid(x: number, z: number): Position {
+  return {
+    x: Math.round(x / TILE_SIZE),
+    y: Math.round(z / TILE_SIZE),
+  };
+}
+
+/** Returns the exponential fog density multiplier for the chosen fog mode. */
+export function fogDensityMultiplier(mode: FogMode): number {
+  switch (mode) {
+    case 'off':
+      return 0;
+    case 'light':
+      return 0.42;
+    default:
+      return 1.0;
+  }
+}
+
+/**
+ * Resolves a single cardinal movement step from the hero toward a left-clicked floor tile.
+ * Returns null if the clicked tile is out of bounds, a wall, or the hero's current tile.
+ */
+export function directionFromClickedTile(
+  hero: Position,
+  target: Position,
+  maze: MazeDto,
+): Direction | null {
+  if (target.x < 0 || target.x >= maze.width || target.y < 0 || target.y >= maze.height) {
+    return null;
+  }
+  if (maze.cells[target.y]?.[target.x] === 'WALL') {
+    return null;
+  }
+  const dx = target.x - hero.x;
+  const dy = target.y - hero.y;
+  if (dx === 0 && dy === 0) {
+    return null;
+  }
+
+  const isWalkable = (dir: Direction): boolean => {
+    const nx = hero.x + (dir === 'RIGHT' ? 1 : dir === 'LEFT' ? -1 : 0);
+    const ny = hero.y + (dir === 'DOWN' ? 1 : dir === 'UP' ? -1 : 0);
+    return (
+      nx >= 0 && nx < maze.width && ny >= 0 && ny < maze.height && maze.cells[ny]?.[nx] !== 'WALL'
+    );
+  };
+
+  const horiz: Direction | null = dx > 0 ? 'RIGHT' : dx < 0 ? 'LEFT' : null;
+  const vert: Direction | null = dy > 0 ? 'DOWN' : dy < 0 ? 'UP' : null;
+  const primary = Math.abs(dx) >= Math.abs(dy) ? horiz : vert;
+  const secondary = Math.abs(dx) >= Math.abs(dy) ? vert : horiz;
+
+  if (primary && isWalkable(primary)) return primary;
+  if (secondary && isWalkable(secondary)) return secondary;
+  return primary ?? secondary;
+}
+
 /** Maps hero facing direction to Y-axis yaw (radians) assuming +Z forward in local glTF space. */
 export function facingToYaw(facing: Facing): number {
   switch (facing) {
@@ -149,6 +227,16 @@ export function facingToYaw(facing: Facing): number {
     case 'left':
       return -Math.PI / 2;
   }
+}
+
+/** Converts an arbitrary 3D world look yaw (radians) to its nearest cardinal grid facing. */
+export function yawToFacing(yaw: number): Facing {
+  const sx = Math.sin(yaw);
+  const sz = Math.cos(yaw);
+  if (Math.abs(sx) > Math.abs(sz)) {
+    return sx > 0 ? 'right' : 'left';
+  }
+  return sz > 0 ? 'down' : 'up';
 }
 
 /** Signed shortest angular difference in [-pi, pi] from current to target yaw. */

@@ -7,6 +7,7 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
   untracked,
   viewChild,
@@ -18,13 +19,16 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { EnemyDto, GemDto, MazeDto } from '../../../core/api/dtos';
 import { MazeTheme } from '../../../core/assets/sprite.types';
-import { Position } from '../../../shared/models';
+import { Direction, Position } from '../../../shared/models';
 import { Facing } from '../maze-board/maze-board';
 import {
   Camera3dMode,
   ENEMY_HEIGHT,
   FIRST_PERSON_PITCH_LIMIT,
+  FogMode,
+  GraphicsQuality,
   HERO_HEIGHT,
+  HeroSkin,
   ORBIT_PITCH_MAX,
   ORBIT_PITCH_MIN,
   THEME_PALETTES_3D,
@@ -35,20 +39,38 @@ import {
   applyCameraOrbitDrag,
   applyThirdPersonWheelZoom,
   clampOrbitPitch,
+  directionFromClickedTile,
   enemyVariantOrder,
   facingToYaw,
+  fogDensityMultiplier,
   gridToWorld,
   shortestAngleDelta,
+  worldToGrid,
+  yawToFacing,
 } from './maze-3d.utils';
 import {
+  GuardianVfx,
   ProceduralBipedRig,
   THEME_ENEMY_BLUEPRINTS,
+  THEME_HERO_BLUEPRINTS,
   applyThemeEnemyStyling,
+  applyThemeHeroStyling,
+  buildAlexandriaRaiderVisual,
+  buildAlexandriaScholarHeroVisual,
+  buildGoldenAutomatonVisual,
+  buildGuardianFloorDecal,
   buildThemeGem,
   buildThemeLoophole,
   buildThemeWell,
   buildWwiSoldierVisual,
 } from './maze-3d-theme-props';
+import { Maze3dPostFx } from './maze-3d-postfx';
+import {
+  buildThemeEntrance,
+  buildThemeExit,
+  buildWwiCorridorProp,
+  buildWwiWallLantern,
+} from './maze-3d-architecture';
 
 interface AnimatedActor {
   group: THREE.Group;
@@ -62,6 +84,14 @@ interface AnimatedActor {
   isMoving: boolean;
   theme?: MazeTheme;
   proceduralRig?: ProceduralBipedRig;
+  vfx?: GuardianVfx;
+  alertLevel?: number;
+}
+
+interface ClickRipple {
+  mesh: THREE.Mesh;
+  life: number;
+  maxLife: number;
 }
 
 interface TorchAnchor {
@@ -88,15 +118,11 @@ interface BurstParticle {
 }
 
 const MODEL_PATHS = {
-  hero: 'assets/models/candidates/queen-rigged.glb',
+  queen: 'assets/models/candidates/queen-rigged.glb',
   spartan: 'assets/models/candidates/spartan-warrior.glb',
   mummy: 'assets/models/candidates/mummy-rigged.glb',
   skeleton: 'assets/models/candidates/skeleton-warrior-rigged.glb',
-  rogue: 'assets/models/hero.glb',
-  knight: 'assets/models/enemy-warrior.glb',
   torch: 'assets/models/torch-mounted.glb',
-  doorway: 'assets/models/wall-doorway.glb',
-  pillar: 'assets/models/pillar.glb',
   shelf: 'assets/models/shelf-candles.glb',
 } as const;
 
@@ -122,6 +148,7 @@ const POOL_TORCH_LIGHT_COUNT = 4;
     <div
       class="viewport-3d"
       [class.is-orbiting]="isOrbiting()"
+      [class.is-hovering-tile]="isHoveringTile()"
       #viewport
       aria-label="3D Maze board"
     >
@@ -146,12 +173,24 @@ export class MazeBoard3d implements AfterViewInit {
   readonly lost = input<boolean>(false);
   readonly won = input<boolean>(false);
   readonly cameraMode = input<Camera3dMode>('third-person');
+  readonly fogMode = input<FogMode>('tomb');
+  readonly graphicsQuality = input<GraphicsQuality>('ultra');
+  readonly lives = input<number>(3);
+  readonly heroSkin = input<HeroSkin>('pharaonic');
+  readonly resetCameraPulse = input<number>(0);
+  readonly fpTurnStep = input<{ delta: -1 | 1; pulse: number }>({ delta: 1, pulse: 0 });
   readonly hurtPulse = input<number>(0);
   readonly gemPulse = input<number>(0);
   readonly teleportPulse = input<number>(0);
 
+  /** Emits a cardinal movement direction when the player left-clicks a walkable 3D floor tile. */
+  readonly tileMove = output<Direction>();
+  /** Emits the nearest cardinal facing whenever the free-look 1st-person camera turns across quadrants. */
+  readonly lookFacingChange = output<Facing>();
+
   protected readonly webglUnavailable = signal(false);
   protected readonly isOrbiting = signal(false);
+  protected readonly isHoveringTile = signal(false);
 
   private readonly viewportRef = viewChild.required<ElementRef<HTMLDivElement>>('viewport');
   private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
@@ -166,6 +205,7 @@ export class MazeBoard3d implements AfterViewInit {
   private bipedClipsPromise: Promise<THREE.AnimationClip[]> | null = null;
 
   private renderer: THREE.WebGLRenderer | null = null;
+  private postFx: Maze3dPostFx | null = null;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(50, 1, 0.1, 140);
   private worldRoot = new THREE.Group();
@@ -173,17 +213,23 @@ export class MazeBoard3d implements AfterViewInit {
   private effectsRoot = new THREE.Group();
 
   private hemiLight = new THREE.HemisphereLight(0x7c6e85, 0x120a05, 0.16);
-  private dirLight = new THREE.DirectionalLight(0x7e92c4, 0.18);
-  private heroLight = new THREE.PointLight(0xff8a2b, 14.5, 15.5, 1.72);
+  private dirLight = new THREE.DirectionalLight(0x7e92c4, 0.22);
+  private heroLight = new THREE.PointLight(0xff8a2b, 10.5, 16.5, 1.55);
+  private guardianRimLight = new THREE.PointLight(0xffb866, 0, 7.5, 1.8);
   private wallTorchLights: THREE.PointLight[] = [];
   private pmremTarget: THREE.WebGLRenderTarget | null = null;
   private ceilingMesh: THREE.Mesh | null = null;
   private wallCollider: THREE.InstancedMesh | null = null;
+  private hoverReticle: THREE.Group | null = null;
   private ambientParticles: THREE.Points | null = null;
   private ambientParticleIsRain = false;
   private ambientParticleVelocities: Float32Array | null = null;
   private readonly wellWaters: THREE.Mesh[] = [];
   private readonly cameraRaycaster = new THREE.Raycaster();
+  private readonly pickRaycaster = new THREE.Raycaster();
+  private readonly groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  private readonly pickPoint = new THREE.Vector3();
+  private readonly pickNdc = new THREE.Vector2();
   private readonly rayOrigin = new THREE.Vector3();
   private readonly rayDir = new THREE.Vector3();
   private lastTorchSortPos = new THREE.Vector3(Infinity, Infinity, Infinity);
@@ -191,13 +237,21 @@ export class MazeBoard3d implements AfterViewInit {
   private glowSpriteTex: THREE.CanvasTexture | null = null;
 
   private heroActor: AnimatedActor | null = null;
-  private heroLanternMat: THREE.MeshBasicMaterial | null = null;
+  private loadedHeroSkin: HeroSkin | null = null;
+  private heroLoadToken = 0;
   private readonly enemyActors = new Map<number, AnimatedActor>();
   private readonly enemyTargetKeys = new Map<number, string>();
   private readonly gemActors = new Map<number, GemActor>();
   private readonly torchAnchors: TorchAnchor[] = [];
   private readonly loopholeRings: THREE.Object3D[] = [];
   private readonly bursts: BurstParticle[] = [];
+  private readonly clickRipples: ClickRipple[] = [];
+  private currentDangerLevel = 0;
+  private readonly wallCutawayUniforms = {
+    uHeroPos: { value: new THREE.Vector3() },
+    uCamPos: { value: new THREE.Vector3() },
+    uCutawayActive: { value: 1.0 },
+  };
 
   private resizeObserver: ResizeObserver | null = null;
   private viewportEl: HTMLDivElement | null = null;
@@ -218,7 +272,14 @@ export class MazeBoard3d implements AfterViewInit {
   private targetOrbitYaw = 0;
   private orbitPitch = 0;
   private targetOrbitPitch = 0;
+  private fpYaw = 0;
+  private targetFpYaw = 0;
+  private fpPitch = 0;
+  private targetFpPitch = 0;
+  private lastFpTurnPulse = 0;
+  private lastEmittedFpFacing: Facing | null = null;
   private dragPointerId: number | null = null;
+  private dragButton: number | null = null;
   private dragLastX = 0;
   private dragLastY = 0;
   private dragMoved = false;
@@ -226,6 +287,7 @@ export class MazeBoard3d implements AfterViewInit {
   private shakeIntensity = 0;
   private hurtFlashTimer = 0;
 
+  private lastResetCameraPulse = 0;
   private lastHurtPulse = 0;
   private lastGemPulse = 0;
   private lastTeleportPulse = 0;
@@ -245,6 +307,7 @@ export class MazeBoard3d implements AfterViewInit {
   })();
   private readonly sharedGemRingGeo = new THREE.TorusGeometry(0.245, 0.022, 8, 24);
   private readonly sharedBurstGeo = new THREE.SphereGeometry(0.06, 6, 6);
+  private readonly sharedRippleGeo = new THREE.RingGeometry(0.42, 0.56, 28);
 
   constructor() {
     // Rebuild maze architecture when maze or theme changes.
@@ -256,6 +319,21 @@ export class MazeBoard3d implements AfterViewInit {
       if (key === this.lastWorldKey) return;
       this.lastWorldKey = key;
       untracked(() => void this.rebuildMazeWorld(m, t));
+    });
+
+    // Swap hero 3D character whenever the selected hero skin changes.
+    effect(() => {
+      const skin = this.heroSkin();
+      if (!this.initialized || skin === this.loadedHeroSkin) return;
+      untracked(() => void this.initHeroActor(skin));
+    });
+
+    // Reset camera rotation & zoom when requested externally (e.g. R shortcut or reset button).
+    effect(() => {
+      const pulse = this.resetCameraPulse();
+      if (!this.initialized || pulse <= this.lastResetCameraPulse) return;
+      this.lastResetCameraPulse = pulse;
+      untracked(() => this.resetCameraView());
     });
 
     // Update hero target position & facing.
@@ -312,7 +390,64 @@ export class MazeBoard3d implements AfterViewInit {
       });
     });
 
+    // Sync AAA post-processing theme color grade & graphics quality tier.
+    effect(() => {
+      const t = this.theme();
+      const q = this.graphicsQuality();
+      if (!this.initialized) return;
+      untracked(() => this.applyGraphicsQuality(q, t));
+    });
+
+    // Apply Q/E 90-degree free-look turns when in 1st-person mode.
+    effect(() => {
+      const step = this.fpTurnStep();
+      if (!this.initialized || step.pulse <= this.lastFpTurnPulse) return;
+      this.lastFpTurnPulse = step.pulse;
+      untracked(() => {
+        if (this.cameraMode() !== 'first-person') return;
+        this.targetFpYaw += step.delta === -1 ? Math.PI / 2 : -Math.PI / 2;
+        this.emitFpFacingIfChanged(this.targetFpYaw);
+      });
+    });
+
     this.destroyRef.onDestroy(() => this.teardown());
+  }
+
+  private emitFpFacingIfChanged(yaw: number): void {
+    const facing = yawToFacing(yaw);
+    if (facing !== this.lastEmittedFpFacing) {
+      this.lastEmittedFpFacing = facing;
+      this.lookFacingChange.emit(facing);
+    }
+  }
+
+  private resetCameraView(): void {
+    if (this.cameraMode() === 'first-person') {
+      this.targetFpPitch = 0;
+      this.targetFpYaw = Math.round(this.targetFpYaw / (Math.PI / 2)) * (Math.PI / 2);
+      this.emitFpFacingIfChanged(this.targetFpYaw);
+      return;
+    }
+    this.targetOrbitYaw = 0;
+    this.targetOrbitPitch = 0;
+    this.targetThirdPersonZoom = THIRD_PERSON_DEFAULT_ZOOM;
+  }
+
+  private pickGridFromClientPoint(clientX: number, clientY: number): Position | null {
+    const viewport = this.viewportEl;
+    if (!viewport || !this.renderer) return null;
+    const rect = viewport.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+
+    this.pickNdc.set(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    this.pickRaycaster.setFromCamera(this.pickNdc, this.camera);
+    if (!this.pickRaycaster.ray.intersectPlane(this.groundPlane, this.pickPoint)) {
+      return null;
+    }
+    return worldToGrid(this.pickPoint.x, this.pickPoint.z);
   }
 
   private readonly onWheel = (event: WheelEvent): void => {
@@ -326,8 +461,27 @@ export class MazeBoard3d implements AfterViewInit {
   };
 
   private readonly onPointerDown = (event: PointerEvent): void => {
-    if (event.pointerType === 'mouse' && event.button !== 0 && event.button !== 2) return;
+    const isTouch = event.pointerType === 'touch';
+    const isFp = this.cameraMode() === 'first-person';
+
+    // In 3rd-person / close-up, left-click is strictly for moving on tiles (never drags camera).
+    // In 1st-person, both left-drag and right-drag freely rotate the 360-degree camera.
+    if (!isFp && !isTouch && event.button === 0) {
+      const clickedGrid = this.pickGridFromClientPoint(event.clientX, event.clientY);
+      if (clickedGrid) {
+        const dir = directionFromClickedTile(this.hero(), clickedGrid, this.maze());
+        if (dir) {
+          this.spawnClickRipple(clickedGrid);
+          this.tileMove.emit(dir);
+        }
+      }
+      return;
+    }
+
+    if (!isTouch && !isFp && event.button !== 2 && event.button !== 1) return;
+    if (!isTouch && isFp && event.button !== 0 && event.button !== 2 && event.button !== 1) return;
     this.dragPointerId = event.pointerId;
+    this.dragButton = event.button;
     this.dragLastX = event.clientX;
     this.dragLastY = event.clientY;
     this.dragMoved = false;
@@ -335,47 +489,79 @@ export class MazeBoard3d implements AfterViewInit {
   };
 
   private readonly onPointerMove = (event: PointerEvent): void => {
-    if (this.dragPointerId === null || event.pointerId !== this.dragPointerId) return;
-    const dx = event.clientX - this.dragLastX;
-    const dy = event.clientY - this.dragLastY;
-    this.dragLastX = event.clientX;
-    this.dragLastY = event.clientY;
+    if (this.dragPointerId !== null && event.pointerId === this.dragPointerId) {
+      const dx = event.clientX - this.dragLastX;
+      const dy = event.clientY - this.dragLastY;
+      this.dragLastX = event.clientX;
+      this.dragLastY = event.clientY;
 
-    if (!this.dragMoved && Math.hypot(dx, dy) > 2) {
-      this.dragMoved = true;
-      this.isOrbiting.set(true);
+      if (!this.dragMoved && Math.hypot(dx, dy) > 2) {
+        this.dragMoved = true;
+        this.isOrbiting.set(true);
+      }
+
+      if (this.cameraMode() === 'first-person') {
+        const next = applyCameraOrbitDrag(
+          this.targetFpYaw,
+          this.targetFpPitch,
+          dx,
+          dy,
+          -FIRST_PERSON_PITCH_LIMIT,
+          FIRST_PERSON_PITCH_LIMIT,
+        );
+        this.targetFpYaw = next.yaw;
+        this.targetFpPitch = next.pitch;
+        this.emitFpFacingIfChanged(this.targetFpYaw);
+      } else {
+        const next = applyCameraOrbitDrag(
+          this.targetOrbitYaw,
+          this.targetOrbitPitch,
+          dx,
+          dy,
+          ORBIT_PITCH_MIN,
+          ORBIT_PITCH_MAX,
+        );
+        this.targetOrbitYaw = next.yaw;
+        this.targetOrbitPitch = next.pitch;
+      }
+      return;
     }
 
-    const isFp = this.cameraMode() === 'first-person';
-    const next = applyCameraOrbitDrag(
-      this.targetOrbitYaw,
-      this.targetOrbitPitch,
-      dx,
-      dy,
-      isFp ? -FIRST_PERSON_PITCH_LIMIT : ORBIT_PITCH_MIN,
-      isFp ? FIRST_PERSON_PITCH_LIMIT : ORBIT_PITCH_MAX,
-    );
-    this.targetOrbitYaw = next.yaw;
-    this.targetOrbitPitch = next.pitch;
+    // Update subtle floor hover reticle for left-click tile movement.
+    if (event.pointerType !== 'touch' && this.cameraMode() !== 'first-person') {
+      const hovered = this.pickGridFromClientPoint(event.clientX, event.clientY);
+      const validDir = hovered ? directionFromClickedTile(this.hero(), hovered, this.maze()) : null;
+      if (hovered && validDir && this.hoverReticle) {
+        const w = gridToWorld(hovered);
+        this.hoverReticle.position.set(w.x, 0.032, w.z);
+        this.hoverReticle.visible = true;
+        this.isHoveringTile.set(true);
+      } else {
+        if (this.hoverReticle) this.hoverReticle.visible = false;
+        this.isHoveringTile.set(false);
+      }
+    }
   };
 
   private readonly onPointerUp = (event: PointerEvent): void => {
     if (this.dragPointerId === null || event.pointerId !== this.dragPointerId) return;
+    // Quick middle-click tap (without dragging) resets camera orbit & zoom cleanly.
+    if (this.dragButton === 1 && !this.dragMoved) {
+      this.resetCameraView();
+    }
     this.viewportEl?.releasePointerCapture?.(event.pointerId);
     this.dragPointerId = null;
+    this.dragButton = null;
     this.isOrbiting.set(false);
+  };
+
+  private readonly onPointerLeave = (): void => {
+    if (this.hoverReticle) this.hoverReticle.visible = false;
+    this.isHoveringTile.set(false);
   };
 
   private readonly onContextMenu = (event: MouseEvent): void => {
     event.preventDefault();
-  };
-
-  private readonly onDoubleClick = (): void => {
-    this.targetOrbitYaw = 0;
-    this.targetOrbitPitch = 0;
-    if (this.cameraMode() === 'third-person') {
-      this.targetThirdPersonZoom = THIRD_PERSON_DEFAULT_ZOOM;
-    }
   };
 
   ngAfterViewInit(): void {
@@ -386,8 +572,8 @@ export class MazeBoard3d implements AfterViewInit {
     viewport.addEventListener('pointermove', this.onPointerMove);
     viewport.addEventListener('pointerup', this.onPointerUp);
     viewport.addEventListener('pointercancel', this.onPointerUp);
+    viewport.addEventListener('pointerleave', this.onPointerLeave);
     viewport.addEventListener('contextmenu', this.onContextMenu);
-    viewport.addEventListener('dblclick', this.onDoubleClick);
     this.initScene();
   }
 
@@ -414,12 +600,12 @@ export class MazeBoard3d implements AfterViewInit {
     r.toneMappingExposure = 0.96;
     r.outputColorSpace = THREE.SRGBColorSpace;
 
-    // Subtle dark-crypt environment reflections so gold, gems, and wet mud glint without washing out shadows.
+    // Rich dark-crypt PMREM environment reflections so metallic armor, bronze weapons, and jewels gleam.
     try {
       const pmrem = new THREE.PMREMGenerator(r);
-      this.pmremTarget = pmrem.fromScene(new RoomEnvironment(), 0.06);
+      this.pmremTarget = pmrem.fromScene(new RoomEnvironment(), 0.05);
       this.scene.environment = this.pmremTarget.texture;
-      this.scene.environmentIntensity = 0.09;
+      this.scene.environmentIntensity = 0.16;
       pmrem.dispose();
     } catch {
       // Optional visual enhancement; safe to skip if unsupported.
@@ -429,24 +615,33 @@ export class MazeBoard3d implements AfterViewInit {
     this.scene.add(this.dynamicRoot);
     this.scene.add(this.effectsRoot);
 
+    // Subtle floor tile hover reticle for left-click movement feedback.
+    this.hoverReticle = this.createHoverReticle();
+    this.hoverReticle.visible = false;
+    this.effectsRoot.add(this.hoverReticle);
+
     this.dirLight.position.set(14, 24, 12);
     this.dirLight.castShadow = false;
     this.scene.add(this.hemiLight, this.dirLight);
 
+    // High-resolution AAA soft shadows on the hero's torchlight and closest 2 corridor torches.
     this.heroLight.castShadow = true;
-    this.heroLight.shadow.mapSize.set(1024, 1024);
-    this.heroLight.shadow.bias = -0.0005;
-    this.heroLight.shadow.normalBias = 0.032;
+    this.heroLight.shadow.mapSize.set(2048, 2048);
+    this.heroLight.shadow.bias = -0.0004;
+    this.heroLight.shadow.normalBias = 0.026;
+    this.heroLight.shadow.radius = 2.4;
     this.scene.add(this.heroLight);
+    this.scene.add(this.guardianRimLight);
 
-    // Closest 2 wall torches cast real shadows so firelight never bleeds through solid tomb walls.
+    // Closest 2 wall torches cast crisp real shadows in Ultra so firelight never bleeds through solid walls.
     for (let i = 0; i < POOL_TORCH_LIGHT_COUNT; i++) {
-      const light = new THREE.PointLight(0xff8a2b, 6.2, 9.0, 1.85);
+      const light = new THREE.PointLight(0xff8a2b, 2.8, 10.5, 1.65);
       if (i < 2) {
         light.castShadow = true;
-        light.shadow.mapSize.set(512, 512);
-        light.shadow.bias = -0.0006;
-        light.shadow.normalBias = 0.03;
+        light.shadow.mapSize.set(1024, 1024);
+        light.shadow.bias = -0.0005;
+        light.shadow.normalBias = 0.026;
+        light.shadow.radius = 2.2;
       } else {
         light.castShadow = false;
       }
@@ -455,6 +650,14 @@ export class MazeBoard3d implements AfterViewInit {
     }
 
     this.updateRendererSize(viewport.clientWidth, viewport.clientHeight);
+    this.postFx = new Maze3dPostFx(
+      r,
+      this.scene,
+      this.camera,
+      viewport.clientWidth,
+      viewport.clientHeight,
+    );
+    this.applyGraphicsQuality(this.graphicsQuality(), this.theme());
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver((entries) => {
         for (const entry of entries) {
@@ -470,12 +673,72 @@ export class MazeBoard3d implements AfterViewInit {
     const t = this.theme();
     this.lastWorldKey = `${t}:${m.width}x${m.height}:${m.cells.map((r) => r.join(',')).join(';')}`;
     void this.rebuildMazeWorld(m, t);
-    void this.initHeroActor();
+    void this.initHeroActor(this.heroSkin());
     void this.syncEnemies(this.enemies(), this.level(), t);
     this.syncGems(this.gems(), t);
 
     this.lastTimestamp = performance.now();
     this.animate(this.lastTimestamp);
+  }
+
+  private createHoverReticle(): THREE.Group {
+    const group = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xf6cf74,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+    });
+    const edgeLen = 0.42;
+    const thick = 0.06;
+    const half = TILE_SIZE * 0.44;
+    const corners: [number, number][] = [
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+      [1, 1],
+    ];
+    for (const [sx, sz] of corners) {
+      const hBar = new THREE.Mesh(new THREE.PlaneGeometry(edgeLen, thick), mat);
+      hBar.rotation.x = -Math.PI / 2;
+      hBar.position.set(sx * (half - edgeLen / 2), 0, sz * half);
+      hBar.userData['owned'] = true;
+      const vBar = new THREE.Mesh(new THREE.PlaneGeometry(thick, edgeLen), mat);
+      vBar.rotation.x = -Math.PI / 2;
+      vBar.position.set(sx * half, 0, sz * (half - edgeLen / 2));
+      vBar.userData['owned'] = true;
+      group.add(hBar, vBar);
+    }
+    return group;
+  }
+
+  private applyGraphicsQuality(quality: GraphicsQuality, theme: MazeTheme): void {
+    this.postFx?.setTheme(theme);
+    this.postFx?.setQuality(quality);
+    if (this.renderer) {
+      const targetRatio =
+        quality === 'ultra'
+          ? Math.min(window.devicePixelRatio || 1, 2)
+          : quality === 'medium'
+            ? 1
+            : 0.85;
+      this.renderer.setPixelRatio(targetRatio);
+      this.renderer.shadowMap.enabled = quality !== 'low';
+      this.renderer.shadowMap.needsUpdate = true;
+    }
+    this.heroLight.castShadow = quality !== 'low';
+    for (let i = 0; i < this.wallTorchLights.length; i++) {
+      this.wallTorchLights[i].castShadow = quality === 'ultra' && i < 2;
+      if (quality === 'low' && i >= 2) {
+        this.wallTorchLights[i].intensity = 0;
+      }
+    }
+    if (this.ambientParticles) {
+      this.ambientParticles.visible = quality !== 'low';
+    }
+    if (this.pmremTarget) {
+      this.scene.environment = quality === 'low' ? null : this.pmremTarget.texture;
+    }
   }
 
   private updateRendererSize(width: number, height: number): void {
@@ -485,6 +748,7 @@ export class MazeBoard3d implements AfterViewInit {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
+    this.postFx?.resize(w, h);
   }
 
   // ---- Asset Loading & Normalization ------------------------------------
@@ -601,19 +865,60 @@ export class MazeBoard3d implements AfterViewInit {
     return actor;
   }
 
-  private async initHeroActor(): Promise<void> {
-    try {
-      const gltf = await this.loadGltf(MODEL_PATHS.hero);
-      if (this.destroyed) return;
+  private async initHeroActor(skin: HeroSkin): Promise<void> {
+    const token = ++this.heroLoadToken;
+    const blueprint = THEME_HERO_BLUEPRINTS[skin];
 
+    try {
       const pos = this.hero();
-      const actor = this.buildAnimatedActor(
-        gltf,
-        HERO_HEIGHT,
-        pos,
-        this.facing(),
-        HIDDEN_HERO_NODES,
-      );
+      const facing = this.facing();
+      let actor: AnimatedActor;
+
+      if (
+        blueprint.modelKey === 'procedural-scholar' ||
+        blueprint.modelKey === 'procedural-wwi-hero'
+      ) {
+        const built =
+          blueprint.modelKey === 'procedural-scholar'
+            ? buildAlexandriaScholarHeroVisual()
+            : buildWwiSoldierVisual('wwi-scout');
+        const group = new THREE.Group();
+        group.add(built.root);
+        const world = gridToWorld(pos);
+        group.position.set(world.x, 0, world.z);
+        const yaw = facingToYaw(facing);
+        group.rotation.y = yaw;
+        actor = {
+          group,
+          model: built.root,
+          mixer: new THREE.AnimationMixer(built.root),
+          clips: new Map(),
+          activeClip: null,
+          oneShotUntil: 0,
+          targetPos: new THREE.Vector3(world.x, 0, world.z),
+          targetYaw: yaw,
+          isMoving: false,
+          proceduralRig: built.rig,
+        };
+      } else {
+        const gltf = await this.loadGltf(MODEL_PATHS[blueprint.modelKey]);
+        if (this.destroyed || token !== this.heroLoadToken) return;
+        actor = this.buildAnimatedActor(gltf, HERO_HEIGHT, pos, facing, HIDDEN_HERO_NODES);
+        actor.mixer.update(0);
+        applyThemeHeroStyling(actor.group, actor.model, blueprint);
+      }
+
+      if (this.destroyed || token !== this.heroLoadToken) return;
+
+      // Preserve smooth world position if swapping hero skins mid-game.
+      if (this.heroActor) {
+        actor.group.position.copy(this.heroActor.group.position);
+        actor.targetPos.copy(this.heroActor.targetPos);
+        actor.group.rotation.y = this.heroActor.group.rotation.y;
+        actor.targetYaw = this.heroActor.targetYaw;
+        this.disposeGroup(this.heroActor.group);
+        this.dynamicRoot.remove(this.heroActor.group);
+      }
 
       // Soft feathered warm light pool framing the hero on the floor without a harsh UI ring.
       const basePool = new THREE.Mesh(
@@ -633,6 +938,7 @@ export class MazeBoard3d implements AfterViewInit {
       actor.group.add(basePool);
 
       this.heroActor = actor;
+      this.loadedHeroSkin = skin;
       this.dynamicRoot.add(actor.group);
       const w = gridToWorld(pos);
       this.lastHeroWorldPos.set(w.x, 0, w.z);
@@ -647,6 +953,14 @@ export class MazeBoard3d implements AfterViewInit {
     if (!actor) return;
 
     const w = gridToWorld(pos);
+    if (
+      this.hoverReticle?.visible &&
+      Math.abs(this.hoverReticle.position.x - w.x) < 0.1 &&
+      Math.abs(this.hoverReticle.position.z - w.z) < 0.1
+    ) {
+      this.hoverReticle.visible = false;
+      this.isHoveringTile.set(false);
+    }
     const nextVec = new THREE.Vector3(w.x, 0, w.z);
     const jumpDist = this.hasHeroInitialPos ? this.lastHeroWorldPos.distanceTo(nextVec) : 0;
     this.lastHeroWorldPos.copy(nextVec);
@@ -660,6 +974,9 @@ export class MazeBoard3d implements AfterViewInit {
       actor.group.rotation.y = actor.targetYaw;
       this.cameraPosInitialized = false;
     } else {
+      if (jumpDist > 0.1) {
+        this.spawnStepPuff(actor.group.position, this.theme());
+      }
       actor.targetPos.copy(nextVec);
     }
   }
@@ -685,11 +1002,12 @@ export class MazeBoard3d implements AfterViewInit {
     const centerX = ((maze.width - 1) * TILE_SIZE) / 2;
     const centerZ = ((maze.height - 1) * TILE_SIZE) / 2;
 
-    // 1. Painted theme floor texture + derived bump map (fallback to procedural flagstones).
+    // 1. Painted theme floor texture + derived PBR bump & wet/polished roughness maps.
     const rawFloorTex = await this.loadOptionalTexture(`assets/themes/${theme}/board/floor.png`);
     if (this.destroyed) return;
     let floorTex: THREE.Texture;
     let floorBump: THREE.CanvasTexture | null = null;
+    let floorRoughness: THREE.CanvasTexture | null = null;
     if (rawFloorTex) {
       rawFloorTex.wrapS = THREE.RepeatWrapping;
       rawFloorTex.wrapT = THREE.RepeatWrapping;
@@ -697,6 +1015,12 @@ export class MazeBoard3d implements AfterViewInit {
       rawFloorTex.anisotropy = 8;
       floorTex = rawFloorTex;
       floorBump = this.createBumpMapFromTexture(rawFloorTex, maze.width / 2.2, maze.height / 2.2);
+      floorRoughness = this.createRoughnessMapFromTexture(
+        rawFloorTex,
+        theme,
+        maze.width / 2.2,
+        maze.height / 2.2,
+      );
     } else {
       floorTex = this.createFlagstoneTexture(palette, maze.width, maze.height);
     }
@@ -704,10 +1028,13 @@ export class MazeBoard3d implements AfterViewInit {
     const floorGeo = new THREE.PlaneGeometry(worldWidth, worldDepth);
     const floorMat = new THREE.MeshStandardMaterial({
       map: floorTex,
-      bumpMap: floorBump,
-      bumpScale: theme === 'wwi' ? 0.09 : 0.06,
-      roughness: theme === 'wwi' ? 0.62 : 0.84,
-      metalness: theme === 'wwi' ? 0.08 : 0.05,
+      ...(floorBump ? { bumpMap: floorBump, bumpScale: theme === 'wwi' ? 0.09 : 0.06 } : {}),
+      ...(floorRoughness
+        ? { roughnessMap: floorRoughness, roughness: 1.0 }
+        : { roughness: theme === 'wwi' ? 0.62 : 0.84 }),
+      metalness: theme === 'wwi' ? 0.14 : theme === 'greek' || theme === 'alexandria' ? 0.09 : 0.05,
+      envMapIntensity:
+        theme === 'wwi' ? 1.65 : theme === 'greek' || theme === 'alexandria' ? 1.35 : 1.0,
     });
     const floorMesh = new THREE.Mesh(floorGeo, floorMat);
     floorMesh.rotation.x = -Math.PI / 2;
@@ -779,8 +1106,7 @@ export class MazeBoard3d implements AfterViewInit {
 
       const sideMat = new THREE.MeshStandardMaterial({
         map: wallTex,
-        bumpMap: wallBump,
-        bumpScale: 0.11,
+        ...(wallBump ? { bumpMap: wallBump, bumpScale: 0.11 } : {}),
         roughness: theme === 'wwi' ? 0.8 : 0.88,
         metalness: 0.04,
       });
@@ -805,6 +1131,10 @@ export class MazeBoard3d implements AfterViewInit {
         roughness: 0.98,
         metalness: 0.0,
       });
+      // Ordered Bayer 4x4 screen-door cutaway so orbiting 360 deg behind a wall never hides the hero.
+      this.applyWallCutawayShader(sideMat);
+      this.applyWallCutawayShader(topMat);
+      this.applyWallCutawayShader(capMat);
       const caps = new THREE.InstancedMesh(capGeo, capMat, wallCoords.length);
       caps.receiveShadow = true;
 
@@ -848,17 +1178,26 @@ export class MazeBoard3d implements AfterViewInit {
       this.worldRoot.add(built.group);
     }
     for (const ent of entranceCoords) {
-      this.worldRoot.add(this.buildEntranceMesh(ent, palette, sharedWallTex, sharedWallBump));
+      this.worldRoot.add(
+        buildThemeEntrance(
+          theme,
+          ent,
+          palette,
+          sharedWallTex,
+          sharedWallBump,
+          this.getGlowSpriteTexture(),
+        ),
+      );
+    }
+    for (const ex of exitCoords) {
+      this.worldRoot.add(buildThemeExit(theme, ex, maze, palette, this.getGlowSpriteTexture()));
     }
 
     // 4b. Ambient dust motes (or fine rain drizzle in WWI trenches).
     this.buildAmbientParticles(palette);
 
-    // 5. Async 3D dungeon props (exit doorway + wall-mounted torches & candle shelves).
-    await Promise.all([
-      ...exitCoords.map((ex) => this.buildExitProp(ex, maze, palette)),
-      this.placeCorridorProps(maze, palette),
-    ]);
+    // 5. Theme-matched corridor lighting & props (ancient torches/shelves vs WWI hurricane lamps & crates).
+    await this.placeCorridorProps(maze, palette, theme);
   }
 
   private applyPalette(palette: ThemePalette3D): void {
@@ -977,6 +1316,114 @@ export class MazeBoard3d implements AfterViewInit {
     return bump;
   }
 
+  /**
+   * Derives a PBR roughness map from the floor texture so wet WWI mud/puddles gleam
+   * under lanterns and Greek/Alexandria marble tiles reflect subtle polish while grout stays matte.
+   */
+  private createRoughnessMapFromTexture(
+    source: THREE.Texture,
+    theme: MazeTheme,
+    repeatX: number,
+    repeatY: number,
+  ): THREE.CanvasTexture | null {
+    const img = source.image as HTMLImageElement | HTMLCanvasElement | undefined;
+    if (!img || !img.width || !img.height) return null;
+
+    const size = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    ctx.drawImage(img, 0, 0, size, size);
+    const data = ctx.getImageData(0, 0, size, size);
+    const px = data.data;
+    for (let i = 0; i < px.length; i += 4) {
+      const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+      let rough: number;
+      if (theme === 'wwi') {
+        // Dark muddy crevices & puddles become glossy wet (55..105); damp duckboards stay rougher (170..225).
+        rough = lum < 96 ? 56 + lum * 0.55 : 162 + ((lum - 96) / 159) * 66;
+      } else if (theme === 'greek' || theme === 'alexandria') {
+        // Smooth stone/marble tile faces get subtle sheen (118..162); dark grout joints stay matte (242).
+        rough = lum < 75 ? 242 : 166 - ((lum - 75) / 180) * 48;
+      } else {
+        // Weathered sandstone tomb slabs (185..246).
+        rough = lum < 72 ? 246 : 228 - ((lum - 72) / 183) * 42;
+      }
+      const v = Math.min(255, Math.max(30, Math.round(rough)));
+      px[i] = v;
+      px[i + 1] = v;
+      px[i + 2] = v;
+      px[i + 3] = 255;
+    }
+    ctx.putImageData(data, 0, 0);
+
+    const roughMap = new THREE.CanvasTexture(canvas);
+    roughMap.wrapS = THREE.RepeatWrapping;
+    roughMap.wrapT = THREE.RepeatWrapping;
+    roughMap.repeat.set(repeatX, repeatY);
+    return roughMap;
+  }
+
+  /**
+   * Injects a branchless ordered Bayer 4x4 screen-door wall cutaway shader into instanced walls
+   * so orbiting 360 deg behind a wall cleanly reveals the hero and corridor while keeping base curbs visible.
+   */
+  private applyWallCutawayShader(material: THREE.MeshStandardMaterial): void {
+    const uniforms = this.wallCutawayUniforms;
+    material.customProgramCacheKey = () => 'labyrinth-wall-cutaway-v1';
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms['uHeroPos'] = uniforms.uHeroPos;
+      shader.uniforms['uCamPos'] = uniforms.uCamPos;
+      shader.uniforms['uCutawayActive'] = uniforms.uCutawayActive;
+
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', 'varying vec3 vCutWorldPos;\n#include <common>')
+        .replace(
+          '#include <project_vertex>',
+          `#include <project_vertex>
+          vec4 cutLocalPos = vec4( transformed, 1.0 );
+          #ifdef USE_INSTANCING
+            cutLocalPos = instanceMatrix * cutLocalPos;
+          #endif
+          vCutWorldPos = ( modelMatrix * cutLocalPos ).xyz;`,
+        );
+
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `uniform vec3 uHeroPos;
+          uniform vec3 uCamPos;
+          uniform float uCutawayActive;
+          varying vec3 vCutWorldPos;
+          #include <common>`,
+        )
+        .replace(
+          '#include <clipping_planes_fragment>',
+          `#include <clipping_planes_fragment>
+          if (uCutawayActive > 0.5 && vCutWorldPos.y > 0.55) {
+            vec3 cutSeg = uHeroPos - uCamPos;
+            float cutLenSq = max(dot(cutSeg, cutSeg), 0.001);
+            float cutT = dot(vCutWorldPos - uCamPos, cutSeg) / cutLenSq;
+            if (cutT > 0.04 && cutT < 0.88) {
+              vec3 cutClosest = uCamPos + cutSeg * cutT;
+              float cutDist = length(vCutWorldPos - cutClosest);
+              float cutFade = 1.0 - smoothstep(0.58, 1.32, cutDist);
+              if (cutFade > 0.02) {
+                vec2 m4 = floor(mod(gl_FragCoord.xy, 4.0));
+                vec2 m2 = mod(m4, 2.0);
+                vec2 q2 = floor(m4 * 0.5);
+                float bayer = (4.0 * mod(2.0 * m2.x + 3.0 * m2.y, 4.0) + mod(2.0 * q2.x + 3.0 * q2.y, 4.0)) / 16.0;
+                if (cutFade * 0.88 > bayer) discard;
+              }
+            }
+          }`,
+        );
+    };
+  }
+
   /** Lazily generates a soft radial alpha sprite for torch halos and the hero floor pool. */
   private getGlowSpriteTexture(): THREE.CanvasTexture {
     if (this.glowSpriteTex) return this.glowSpriteTex;
@@ -1034,6 +1481,7 @@ export class MazeBoard3d implements AfterViewInit {
     });
     const points = new THREE.Points(geo, mat);
     points.frustumCulled = false;
+    points.visible = this.graphicsQuality() !== 'low';
     points.userData['owned'] = true;
 
     this.ambientParticles = points;
@@ -1143,331 +1591,22 @@ export class MazeBoard3d implements AfterViewInit {
     return tex;
   }
 
-  /** Procedural carved bronze-and-stone compass medallion texture for the Start / Entrance dais. */
-  private createEntranceSealTexture(palette: ThemePalette3D): THREE.CanvasTexture {
-    const size = 256;
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      const cx = size / 2;
-      const gold = `#${palette.accentGold.toString(16).padStart(6, '0')}`;
-
-      // Dark stone base disc
-      const bg = ctx.createRadialGradient(cx, cx, 10, cx, cx, cx);
-      bg.addColorStop(0, '#2a2015');
-      bg.addColorStop(0.7, '#1d160e');
-      bg.addColorStop(1, '#100c08');
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, size, size);
-
-      // Concentric inlaid bronze rings
-      ctx.strokeStyle = gold;
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.arc(cx, cx, 114, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(cx, cx, 94, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(cx, cx, 42, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // 24 carved perimeter ticks / rune marks between rings
-      ctx.lineWidth = 2;
-      for (let i = 0; i < 24; i++) {
-        const a = (i / 24) * Math.PI * 2;
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(a) * 98, cx + Math.sin(a) * 98);
-        ctx.lineTo(cx + Math.cos(a) * 110, cx + Math.sin(a) * 110);
-        ctx.stroke();
-      }
-
-      // 8-point carved antique compass / sun star
-      ctx.fillStyle = gold;
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
-        const len = i % 2 === 0 ? 86 : 62;
-        const spread = i % 2 === 0 ? 0.14 : 0.1;
-        ctx.beginPath();
-        ctx.moveTo(cx, cx);
-        ctx.lineTo(cx + Math.cos(a - spread) * 24, cx + Math.sin(a - spread) * 24);
-        ctx.lineTo(cx + Math.cos(a) * len, cx + Math.sin(a) * len);
-        ctx.lineTo(cx + Math.cos(a + spread) * 24, cx + Math.sin(a + spread) * 24);
-        ctx.closePath();
-        ctx.fill();
-      }
-
-      // Inner sun boss
-      ctx.fillStyle = '#3a2a14';
-      ctx.beginPath();
-      ctx.arc(cx, cx, 18, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = gold;
-      ctx.lineWidth = 3;
-      ctx.stroke();
-    }
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-  }
-
-  /** Soft vertical fade texture for the overhead tomb entry skylight beam. */
-  private createShaftBeamTexture(): THREE.CanvasTexture {
-    const canvas = document.createElement('canvas');
-    canvas.width = 64;
-    canvas.height = 128;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      const grad = ctx.createLinearGradient(0, 0, 0, 128);
-      grad.addColorStop(0, 'rgba(255, 224, 165, 0.24)');
-      grad.addColorStop(0.55, 'rgba(255, 210, 140, 0.08)');
-      grad.addColorStop(1, 'rgba(255, 198, 120, 0)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 64, 128);
-    }
-    const tex = new THREE.CanvasTexture(canvas);
-    return tex;
-  }
-
-  private buildEntranceMesh(
-    pos: Position,
-    palette: ThemePalette3D,
-    stoneTex: THREE.Texture | null,
-    stoneBump: THREE.CanvasTexture | null,
-  ): THREE.Group {
-    const w = gridToWorld(pos);
-    const group = new THREE.Group();
-    group.position.set(w.x, 0, w.z);
-
-    const owned: THREE.Object3D[] = [];
-
-    const stoneMat = new THREE.MeshStandardMaterial({
-      map: stoneTex ?? undefined,
-      bumpMap: stoneBump ?? undefined,
-      bumpScale: 0.07,
-      color: stoneTex ? 0xcfc3ae : 0x5d5244,
-      roughness: 0.88,
-      metalness: 0.06,
-    });
-    const bronzeMat = new THREE.MeshStandardMaterial({
-      color: palette.accentGold,
-      roughness: 0.34,
-      metalness: 0.82,
-    });
-    const bowlMat = new THREE.MeshStandardMaterial({
-      color: 0x3b2f22,
-      roughness: 0.48,
-      metalness: 0.72,
-    });
-
-    // 1. Stepped octagonal carved stone plinth + inlaid bronze compass seal.
-    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.92, 0.06, 8), stoneMat);
-    plinth.rotation.y = Math.PI / 8;
-    plinth.position.y = 0.03;
-    plinth.receiveShadow = true;
-    owned.push(plinth);
-
-    const sealTex = this.createEntranceSealTexture(palette);
-    const seal = new THREE.Mesh(
-      new THREE.CircleGeometry(0.72, 24),
-      new THREE.MeshStandardMaterial({
-        map: sealTex,
-        roughness: 0.42,
-        metalness: 0.62,
-      }),
-    );
-    seal.rotation.x = -Math.PI / 2;
-    seal.position.y = 0.064;
-    seal.receiveShadow = true;
-    owned.push(seal);
-
-    // Sculpted bronze rim framing the floor seal.
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.73, 0.026, 8, 32), bronzeMat);
-    rim.rotation.x = Math.PI / 2;
-    rim.position.y = 0.068;
-    owned.push(rim);
-
-    // 2. Four low carved corner brazier pedestals (diagonal corners keep N/S/E/W walkways clear).
-    const pedGeo = new THREE.CylinderGeometry(0.11, 0.14, 0.36, 6);
-    const bowlGeo = new THREE.CylinderGeometry(0.14, 0.08, 0.09, 8);
-    const emberMat = new THREE.MeshBasicMaterial({ color: 0xffc864 });
-    const emberGeo = new THREE.SphereGeometry(0.06, 7, 7);
-    const haloMat = new THREE.SpriteMaterial({
-      map: this.getGlowSpriteTexture(),
-      color: palette.torchLight,
-      transparent: true,
-      opacity: 0.75,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-
-    const corners: [number, number][] = [
-      [-0.68, -0.68],
-      [0.68, -0.68],
-      [-0.68, 0.68],
-      [0.68, 0.68],
-    ];
-    for (const [cx, cz] of corners) {
-      const ped = new THREE.Mesh(pedGeo, stoneMat);
-      ped.position.set(cx, 0.18, cz);
-      ped.castShadow = true;
-      ped.receiveShadow = true;
-      owned.push(ped);
-
-      const bowl = new THREE.Mesh(bowlGeo, bowlMat);
-      bowl.position.set(cx, 0.39, cz);
-      owned.push(bowl);
-
-      const ember = new THREE.Mesh(emberGeo, emberMat);
-      ember.position.set(cx, 0.44, cz);
-      owned.push(ember);
-
-      const halo = new THREE.Sprite(haloMat);
-      halo.position.set(cx, 0.49, cz);
-      halo.scale.set(0.42, 0.48, 1);
-      owned.push(halo);
-    }
-
-    // 3. Coiled explorer descent rope on the dais + vertical rope rising into the entry shaft.
-    const ropeMat = new THREE.MeshStandardMaterial({
-      color: 0x9b7e52,
-      roughness: 0.94,
-      metalness: 0.0,
-    });
-    for (let i = 0; i < 3; i++) {
-      const coil = new THREE.Mesh(new THREE.TorusGeometry(0.14 - i * 0.032, 0.018, 6, 16), ropeMat);
-      coil.rotation.x = Math.PI / 2;
-      coil.position.set(-0.46, 0.082 + i * 0.018, -0.42);
-      owned.push(coil);
-    }
-    const ascentRope = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.016, 0.016, WALL_HEIGHT + 0.6, 6),
-      ropeMat,
-    );
-    ascentRope.position.set(-0.46, (WALL_HEIGHT + 0.6) / 2 + 0.08, -0.42);
-    owned.push(ascentRope);
-
-    // 4. Soft dusty skylight shaft descending from the tomb entry opening above.
-    const shaftBeam = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.54, 0.84, WALL_HEIGHT + 0.5, 20, 1, true),
-      new THREE.MeshBasicMaterial({
-        map: this.createShaftBeamTexture(),
-        color: palette.accentGold,
-        transparent: true,
-        opacity: 0.55,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
-    );
-    shaftBeam.position.y = (WALL_HEIGHT + 0.5) / 2;
-    owned.push(shaftBeam);
-
-    // Warm sanctuary accent glow illuminating the start dais.
-    const startLight = new THREE.PointLight(palette.torchLight, 3.8, 6.5, 1.8);
-    startLight.position.set(0, 1.35, 0);
-    group.add(startLight);
-
-    for (const obj of owned) {
-      obj.userData['owned'] = true;
-      group.add(obj);
-    }
-    return group;
-  }
-
-  private async buildExitProp(
-    pos: Position,
+  private async placeCorridorProps(
     maze: MazeDto,
     palette: ThemePalette3D,
+    theme: MazeTheme,
   ): Promise<void> {
     try {
-      const [doorGltf, pillarGltf] = await Promise.all([
-        this.loadGltf(MODEL_PATHS.doorway),
-        this.loadGltf(MODEL_PATHS.pillar),
-      ]);
-      if (this.destroyed) return;
-
-      const w = gridToWorld(pos);
-      const group = new THREE.Group();
-      group.position.set(w.x, 0, w.z);
-
-      // Orient the doorway facing the adjacent non-wall cell.
-      const dirs: [number, number, number][] = [
-        [0, 1, 0],
-        [0, -1, Math.PI],
-        [1, 0, Math.PI / 2],
-        [-1, 0, -Math.PI / 2],
-      ];
-      let yaw = 0;
-      for (const [dx, dy, angle] of dirs) {
-        const nx = pos.x + dx;
-        const ny = pos.y + dy;
-        if (
-          nx >= 0 &&
-          nx < maze.width &&
-          ny >= 0 &&
-          ny < maze.height &&
-          maze.cells[ny][nx] !== 'WALL'
-        ) {
-          yaw = angle;
-          break;
-        }
+      const isWwi = theme === 'wwi';
+      let torchGltf: GLTF | null = null;
+      let shelfGltf: GLTF | null = null;
+      if (!isWwi) {
+        [torchGltf, shelfGltf] = await Promise.all([
+          this.loadGltf(MODEL_PATHS.torch),
+          this.loadGltf(MODEL_PATHS.shelf),
+        ]);
+        if (this.destroyed) return;
       }
-      group.rotation.y = yaw;
-
-      const doorScene = doorGltf.scene.clone(true);
-      doorScene.traverse((obj) => {
-        if (obj.name === 'wall_doorway_door') {
-          obj.visible = false;
-        }
-      });
-      // Original doorway is 4m wide x 4m tall; scale cleanly to TILE_SIZE x WALL_HEIGHT.
-      doorScene.scale.set(0.48, 0.55, 0.48);
-      group.add(doorScene);
-
-      const portalGlow = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.95, 1.45),
-        new THREE.MeshBasicMaterial({
-          color: palette.accentGold,
-          transparent: true,
-          opacity: 0.72,
-          side: THREE.DoubleSide,
-        }),
-      );
-      portalGlow.userData['owned'] = true;
-      portalGlow.position.set(0, 0.85, 0.04);
-      group.add(portalGlow);
-
-      for (const side of [-0.76, 0.76]) {
-        const pillar = this.normalizeModel(pillarGltf.scene.clone(true), WALL_HEIGHT * 0.95);
-        pillar.scale.multiplyScalar(0.85);
-        pillar.position.set(side, 0, 0.25);
-        group.add(pillar);
-      }
-
-      const exitBeacon = new THREE.PointLight(palette.accentGold, 5.5, 10, 1.6);
-      exitBeacon.position.set(0, 1.5, 0.6);
-      group.add(exitBeacon);
-
-      this.worldRoot.add(group);
-    } catch (err) {
-      console.error('[MazeBoard3d] Failed to load exit doorway:', err);
-    }
-  }
-
-  private async placeCorridorProps(maze: MazeDto, palette: ThemePalette3D): Promise<void> {
-    try {
-      const [torchGltf, shelfGltf] = await Promise.all([
-        this.loadGltf(MODEL_PATHS.torch),
-        this.loadGltf(MODEL_PATHS.shelf),
-      ]);
-      if (this.destroyed) return;
 
       const faces: [number, number][] = [
         [0, 1],
@@ -1476,14 +1615,14 @@ export class MazeBoard3d implements AfterViewInit {
         [0, -1],
       ];
 
-      const flameGeo = new THREE.ConeGeometry(0.06, 0.17, 7);
-      const flameMat = new THREE.MeshBasicMaterial({ color: 0xffe69c });
+      const flameGeo = new THREE.ConeGeometry(0.048, 0.13, 7);
+      const flameMat = new THREE.MeshBasicMaterial({ color: 0xeeb050 });
       const haloTex = this.getGlowSpriteTexture();
       const haloMat = new THREE.SpriteMaterial({
         map: haloTex,
         color: palette.torchLight,
         transparent: true,
-        opacity: 0.85,
+        opacity: 0.4,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
@@ -1512,37 +1651,56 @@ export class MazeBoard3d implements AfterViewInit {
           // Pick one deterministic wall face on evenly spaced walkable tiles for symmetry.
           if ((x + y) % 3 === 0) {
             const [dx, dy] = exposed[(x + y) % exposed.length];
-            // Normal points from neighbor wall (x+dx, y+dy) back into walkable cell (x, y).
             const nx = -dx;
             const nz = -dy;
             const wallCenter = gridToWorld({ x: x + dx, y: y + dy });
 
-            const torchGroup = new THREE.Group();
-            const torchModel = this.normalizeModel(torchGltf.scene.clone(true), 0.58);
-            torchGroup.add(torchModel);
+            let fixtureGroup: THREE.Group;
+            let flame: THREE.Mesh;
+            let halo: THREE.Sprite;
 
-            const flame = new THREE.Mesh(flameGeo, flameMat);
-            flame.position.set(0, 0.56, 0.22);
-            flame.userData['owned'] = true;
-            torchGroup.add(flame);
+            if (isWwi) {
+              const lantern = buildWwiWallLantern(haloTex, palette);
+              fixtureGroup = lantern.group;
+              flame = lantern.flame;
+              halo = lantern.halo;
+              fixtureGroup.position.set(
+                wallCenter.x + nx * (TILE_SIZE / 2),
+                1.52,
+                wallCenter.z + nz * (TILE_SIZE / 2),
+              );
+            } else {
+              fixtureGroup = new THREE.Group();
+              const torchModel = this.normalizeModel(torchGltf!.scene.clone(true), 0.58);
+              fixtureGroup.add(torchModel);
 
-            const halo = new THREE.Sprite(haloMat);
-            halo.position.set(0, 0.56, 0.22);
-            halo.scale.set(0.55, 0.65, 1);
-            halo.userData['owned'] = true;
-            torchGroup.add(halo);
+              flame = new THREE.Mesh(flameGeo, flameMat);
+              flame.position.set(0, 0.56, 0.22);
+              flame.userData['owned'] = true;
+              fixtureGroup.add(flame);
 
-            torchGroup.position.set(
-              wallCenter.x + nx * (TILE_SIZE / 2),
-              1.38,
-              wallCenter.z + nz * (TILE_SIZE / 2),
-            );
-            torchGroup.rotation.y = Math.atan2(nx, nz);
-            this.worldRoot.add(torchGroup);
+              halo = new THREE.Sprite(haloMat);
+              halo.position.set(0, 0.56, 0.22);
+              halo.scale.set(0.36, 0.42, 1);
+              halo.userData['owned'] = true;
+              fixtureGroup.add(halo);
 
-            torchGroup.updateMatrixWorld(true);
+              fixtureGroup.position.set(
+                wallCenter.x + nx * (TILE_SIZE / 2),
+                1.38,
+                wallCenter.z + nz * (TILE_SIZE / 2),
+              );
+            }
+
+            fixtureGroup.rotation.y = Math.atan2(nx, nz);
+            this.worldRoot.add(fixtureGroup);
+
+            fixtureGroup.updateMatrixWorld(true);
             const flameWorld = new THREE.Vector3();
             flameWorld.setFromMatrixPosition(flame.matrixWorld);
+            // Pull the corridor point light slightly out from the wall face to avoid harsh near-wall scorching.
+            flameWorld.x += nx * 0.24;
+            flameWorld.z += nz * 0.24;
 
             this.torchAnchors.push({
               position: flameWorld,
@@ -1556,14 +1714,25 @@ export class MazeBoard3d implements AfterViewInit {
             const nz = -dy;
             const wallCenter = gridToWorld({ x: x + dx, y: y + dy });
 
-            const shelfModel = this.normalizeModel(shelfGltf.scene.clone(true), 0.62);
-            shelfModel.position.set(
-              wallCenter.x + nx * (TILE_SIZE / 2),
-              0.92,
-              wallCenter.z + nz * (TILE_SIZE / 2),
-            );
-            shelfModel.rotation.y = Math.atan2(nx, nz);
-            this.worldRoot.add(shelfModel);
+            if (isWwi) {
+              const prop = buildWwiCorridorProp();
+              prop.position.set(
+                wallCenter.x + nx * (TILE_SIZE / 2),
+                0,
+                wallCenter.z + nz * (TILE_SIZE / 2),
+              );
+              prop.rotation.y = Math.atan2(nx, nz);
+              this.worldRoot.add(prop);
+            } else {
+              const shelfModel = this.normalizeModel(shelfGltf!.scene.clone(true), 0.62);
+              shelfModel.position.set(
+                wallCenter.x + nx * (TILE_SIZE / 2),
+                0.92,
+                wallCenter.z + nz * (TILE_SIZE / 2),
+              );
+              shelfModel.rotation.y = Math.atan2(nx, nz);
+              this.worldRoot.add(shelfModel);
+            }
           }
         }
       }
@@ -1603,6 +1772,7 @@ export class MazeBoard3d implements AfterViewInit {
         const dz = world.z - existing.targetPos.z;
         if (Math.hypot(dx, dz) > 0.05) {
           existing.targetYaw = Math.atan2(dx, dz);
+          this.spawnStepPuff(existing.group.position, theme);
         }
         existing.targetPos.set(world.x, 0, world.z);
         continue;
@@ -1615,10 +1785,21 @@ export class MazeBoard3d implements AfterViewInit {
 
       try {
         let actor: AnimatedActor;
-        if (blueprint.modelKey === 'procedural-wwi') {
-          const built = buildWwiSoldierVisual(
-            blueprint.style as 'wwi-infantry' | 'wwi-raider' | 'wwi-patrol',
-          );
+        const glowTex = this.getGlowSpriteTexture();
+        if (
+          blueprint.modelKey === 'procedural-wwi' ||
+          blueprint.modelKey === 'procedural-raider' ||
+          blueprint.modelKey === 'procedural-automaton'
+        ) {
+          const built =
+            blueprint.modelKey === 'procedural-raider'
+              ? buildAlexandriaRaiderVisual(glowTex)
+              : blueprint.modelKey === 'procedural-automaton'
+                ? buildGoldenAutomatonVisual(glowTex)
+                : buildWwiSoldierVisual(
+                    blueprint.style as 'wwi-infantry' | 'wwi-raider' | 'wwi-patrol',
+                    glowTex,
+                  );
           const group = new THREE.Group();
           group.add(built.root);
           const world = gridToWorld(enemy.position);
@@ -1637,6 +1818,8 @@ export class MazeBoard3d implements AfterViewInit {
             isMoving: false,
             theme,
             proceduralRig: built.rig,
+            vfx: built.vfx,
+            alertLevel: 0,
           };
         } else {
           const gltf = await this.loadGltf(MODEL_PATHS[blueprint.modelKey]);
@@ -1644,25 +1827,16 @@ export class MazeBoard3d implements AfterViewInit {
           const stillLive = this.enemies().find((e) => e.id === enemy.id);
           if (!stillLive) continue;
 
-          const hideSet = blueprint.hideNodes ? new Set(blueprint.hideNodes) : undefined;
-          actor = this.buildAnimatedActor(gltf, ENEMY_HEIGHT, stillLive.position, 'down', hideSet);
+          actor = this.buildAnimatedActor(gltf, ENEMY_HEIGHT, stillLive.position, 'down');
           actor.theme = theme;
-          applyThemeEnemyStyling(actor.group, actor.model, blueprint);
+          actor.mixer.update(0);
+          actor.vfx = applyThemeEnemyStyling(actor.group, actor.model, blueprint, glowTex);
+          actor.alertLevel = 0;
         }
 
-        const aura = new THREE.Mesh(
-          new THREE.RingGeometry(0.4, 0.5, 24),
-          new THREE.MeshBasicMaterial({
-            color: blueprint.auraHex,
-            side: THREE.DoubleSide,
-            transparent: true,
-            opacity: 0.52,
-          }),
-        );
-        aura.rotation.x = -Math.PI / 2;
-        aura.position.y = 0.02;
-        aura.userData['owned'] = true;
-        actor.group.add(aura);
+        // AAA feathered dark contact shadow + engraved theme sigil decal beneath guardian.
+        const decal = buildGuardianFloorDecal(blueprint.auraHex, theme);
+        actor.group.add(decal);
 
         this.enemyActors.set(enemy.id, actor);
         this.dynamicRoot.add(actor.group);
@@ -1785,6 +1959,62 @@ export class MazeBoard3d implements AfterViewInit {
     }
   }
 
+  /** Spawns grounded footstep dust puffs (or wet muddy droplets in WWI trenches). */
+  private spawnStepPuff(origin: THREE.Vector3, theme: MazeTheme): void {
+    const color =
+      theme === 'wwi'
+        ? 0x5c4f3d
+        : theme === 'greek'
+          ? 0xd6d0c0
+          : theme === 'alexandria'
+            ? 0xc8b99a
+            : 0xc29e68;
+    const count = theme === 'wwi' ? 6 : 5;
+    for (let i = 0; i < count; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity: theme === 'wwi' ? 0.72 : 0.48,
+      });
+      const mesh = new THREE.Mesh(this.sharedBurstGeo, mat);
+      mesh.position.set(
+        origin.x + (Math.random() - 0.5) * 0.35,
+        0.09,
+        origin.z + (Math.random() - 0.5) * 0.35,
+      );
+      mesh.scale.setScalar(0.55);
+      const a = Math.random() * Math.PI * 2;
+      const spd = 0.45 + Math.random() * 0.75;
+      const velocity = new THREE.Vector3(
+        Math.cos(a) * spd,
+        theme === 'wwi' ? 1.15 + Math.random() * 0.75 : 0.65 + Math.random() * 0.55,
+        Math.sin(a) * spd,
+      );
+      this.effectsRoot.add(mesh);
+      this.bursts.push({ mesh, velocity, life: 0, maxLife: 0.34 });
+    }
+  }
+
+  /** Spawns an expanding golden tactical floor ripple when left-clicking a tile to move. */
+  private spawnClickRipple(grid: Position): void {
+    const w = gridToWorld(grid);
+    const mat = new THREE.MeshBasicMaterial({
+      color: THEME_PALETTES_3D[this.theme()].accentGold,
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const mesh = new THREE.Mesh(this.sharedRippleGeo, mat);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(w.x, 0.038, w.z);
+    mesh.scale.setScalar(0.32);
+    mesh.userData['owned'] = true;
+    this.effectsRoot.add(mesh);
+    this.clickRipples.push({ mesh, life: 0, maxLife: 0.42 });
+  }
+
   // ---- Render Loop ------------------------------------------------------
   private animate = (now: number): void => {
     if (this.destroyed || !this.renderer) return;
@@ -1827,15 +2057,18 @@ export class MazeBoard3d implements AfterViewInit {
       mat.emissiveIntensity = 0.05 + Math.sin(this.clockSeconds * 2.2 + i) * 0.025;
     }
 
-    // 4. Hero torch light flicker (offset slightly ahead/side for dramatic cast shadows).
+    // 4. Hero torch light flicker (follows free-look yaw in 1st-person so light tracks where you look).
     const heroPos = this.heroActor?.group.position ?? this.lastHeroWorldPos;
-    const heroYaw = this.heroActor?.group.rotation.y ?? facingToYaw(this.facing());
+    const heroYaw =
+      this.cameraMode() === 'first-person'
+        ? this.fpYaw
+        : (this.heroActor?.group.rotation.y ?? facingToYaw(this.facing()));
     const fwdX = Math.sin(heroYaw);
     const fwdZ = Math.cos(heroYaw);
     const rightX = fwdZ;
     const rightZ = -fwdX;
     const flicker =
-      1 + Math.sin(this.clockSeconds * 11.5) * 0.08 + Math.sin(this.clockSeconds * 23.0) * 0.05;
+      1 + Math.sin(this.clockSeconds * 11.5) * 0.06 + Math.sin(this.clockSeconds * 23.0) * 0.04;
 
     this.heroLight.position.set(
       heroPos.x + fwdX * 0.36 + rightX * 0.24,
@@ -1845,19 +2078,19 @@ export class MazeBoard3d implements AfterViewInit {
     if (this.hurtFlashTimer > 0) {
       this.hurtFlashTimer = Math.max(0, this.hurtFlashTimer - dt);
       this.heroLight.color.setHex(0xff3b30);
-      this.heroLight.intensity = 17.0;
+      this.heroLight.intensity = 13.5;
     } else {
       const baseColor = THEME_PALETTES_3D[this.theme()].torchLight;
       this.heroLight.color.setHex(baseColor);
-      this.heroLight.intensity = 14.5 * flicker;
+      this.heroLight.intensity = 10.2 * flicker;
     }
 
     for (const anchor of this.torchAnchors) {
       const wave = Math.sin(this.clockSeconds * 14 + anchor.phase);
-      const fScale = 0.88 + wave * 0.16;
-      anchor.flame.scale.set(fScale, fScale * 1.3, fScale);
-      const hScale = 0.56 + wave * 0.09;
-      anchor.halo.scale.set(hScale, hScale * 1.2, 1);
+      const fScale = 0.9 + wave * 0.12;
+      anchor.flame.scale.set(fScale, fScale * 1.2, fScale);
+      const hScale = 0.36 + wave * 0.05;
+      anchor.halo.scale.set(hScale, hScale * 1.15, 1);
     }
 
     // Re-evaluate nearest wall torches only when hero moves meaningfully (avoids 60fps sorting).
@@ -1867,22 +2100,72 @@ export class MazeBoard3d implements AfterViewInit {
         this.refreshNearestTorches(heroPos);
       }
 
+      const activeLightBudget = this.graphicsQuality() === 'low' ? 2 : this.wallTorchLights.length;
       for (let i = 0; i < this.wallTorchLights.length; i++) {
         const light = this.wallTorchLights[i];
-        const target = this.nearestTorches[i];
+        const target = i < activeLightBudget ? this.nearestTorches[i] : undefined;
         if (target) {
           light.position.copy(target.position);
-          light.intensity = 6.2 * (0.88 + Math.sin(this.clockSeconds * 10 + target.phase) * 0.15);
+          light.intensity = 2.65 * (0.9 + Math.sin(this.clockSeconds * 10 + target.phase) * 0.1);
         } else {
           light.intensity = 0;
         }
       }
     }
 
-    // 4b. Drift ambient catacomb dust motes or WWI rain around hero.
-    this.updateAmbientParticles(dt, heroPos);
+    // 4b. Dynamic AAA rim highlight + proximity alert stance + sweeping flashlights & HDR eye flares.
+    let closestGuardian: AnimatedActor | null = null;
+    let closestDistSq = 100;
+    let minEnemyDist = Infinity;
+    for (const enemy of this.enemyActors.values()) {
+      const dSq = enemy.group.position.distanceToSquared(heroPos);
+      const d = Math.sqrt(dSq);
+      if (d < minEnemyDist) minEnemyDist = d;
+      if (dSq < closestDistSq) {
+        closestDistSq = dSq;
+        closestGuardian = enemy;
+      }
 
-    // 5. Update particle bursts.
+      const alert = Math.max(0, Math.min(1, (5.2 - d) / 2.8));
+      enemy.alertLevel = alert;
+
+      if (enemy.vfx) {
+        const phase = enemy.proceduralRig?.phase ?? enemy.group.position.x * 1.7;
+        const flarePulse = 0.78 + Math.sin(this.clockSeconds * (4.5 + alert * 5.0) + phase) * 0.22;
+        for (const sp of enemy.vfx.flares) {
+          (sp.material as THREE.SpriteMaterial).opacity = Math.min(
+            1,
+            (0.68 + alert * 0.3) * flarePulse,
+          );
+        }
+        if (enemy.vfx.flashlight) {
+          const sweepAmp = 0.26 - alert * 0.16;
+          enemy.vfx.flashlight.rotation.y = Math.sin(this.clockSeconds * 1.6 + phase) * sweepAmp;
+        }
+      }
+    }
+    if (closestGuardian) {
+      const gp = closestGuardian.group.position;
+      this.guardianRimLight.position.set(gp.x + 0.45, 2.05, gp.z + 0.45);
+      this.guardianRimLight.color.setHex(THEME_PALETTES_3D[this.theme()].accentGold);
+      this.guardianRimLight.intensity = 3.2;
+    } else {
+      this.guardianRimLight.intensity = 0;
+    }
+
+    // Smooth danger heartbeat tension for crimson edge vignette when Guardian closes in or at 1 life.
+    const proxDanger =
+      minEnemyDist < 4.6 ? Math.max(0, Math.min(1, (4.6 - minEnemyDist) / 2.6)) : 0;
+    const lowLifeDanger = this.lives() <= 1 && !this.won() ? 0.55 : 0;
+    const targetDanger = this.lost() ? 0.9 : this.won() ? 0 : Math.max(proxDanger, lowLifeDanger);
+    this.currentDangerLevel += (targetDanger - this.currentDangerLevel) * Math.min(1, dt * 4.5);
+
+    // 4c. Drift ambient catacomb dust motes or WWI rain around hero.
+    if (this.graphicsQuality() !== 'low') {
+      this.updateAmbientParticles(dt, heroPos);
+    }
+
+    // 5. Update particle bursts & click-to-move floor ripples.
     for (let i = this.bursts.length - 1; i >= 0; i--) {
       const p = this.bursts[i];
       p.life += dt;
@@ -1899,10 +2182,28 @@ export class MazeBoard3d implements AfterViewInit {
       p.mesh.scale.setScalar(t);
     }
 
+    for (let i = this.clickRipples.length - 1; i >= 0; i--) {
+      const rip = this.clickRipples[i];
+      rip.life += dt;
+      if (rip.life >= rip.maxLife) {
+        this.effectsRoot.remove(rip.mesh);
+        (rip.mesh.material as THREE.Material).dispose();
+        this.clickRipples.splice(i, 1);
+        continue;
+      }
+      const prog = rip.life / rip.maxLife;
+      rip.mesh.scale.setScalar(0.32 + prog * 0.92);
+      (rip.mesh.material as THREE.MeshBasicMaterial).opacity = (1 - prog) * 0.85;
+    }
+
     // 6. Update camera position & mode smoothly.
     this.updateCamera(dt, heroPos);
 
-    this.renderer.render(this.scene, this.camera);
+    if (this.postFx) {
+      this.postFx.render(this.clockSeconds, this.currentDangerLevel);
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
   };
 
   private stepActor(actor: AnimatedActor, dt: number, moveClip: string, idleClip: string): void {
@@ -1923,16 +2224,35 @@ export class MazeBoard3d implements AfterViewInit {
     actor.isMoving = dist > 0.08;
     if (actor.proceduralRig) {
       const rig = actor.proceduralRig;
+      const alert = actor.alertLevel ?? 0;
+      const alertRaise = -alert * 0.36;
+      const damp = Math.max(0, 1 - dt * 10);
       if (actor.isMoving) {
         const stride = Math.sin(this.clockSeconds * 11 + rig.phase);
         rig.leftLeg.rotation.x = stride * 0.52;
         rig.rightLeg.rotation.x = -stride * 0.52;
-        rig.torso.position.y = 0.56 + Math.abs(stride) * 0.03;
+        if (rig.leftKnee) rig.leftKnee.rotation.x = Math.max(0, -stride) * 0.62;
+        if (rig.rightKnee) rig.rightKnee.rotation.x = Math.max(0, stride) * 0.62;
+        rig.leftArm.rotation.x = rig.baseLeftArmX + alertRaise - stride * 0.26;
+        rig.rightArm.rotation.x = rig.baseRightArmX + alertRaise + stride * 0.26;
+        if (rig.leftElbow)
+          rig.leftElbow.rotation.x = -0.22 - alert * 0.22 - Math.max(0, stride) * 0.22;
+        if (rig.rightElbow)
+          rig.rightElbow.rotation.x = -0.22 - alert * 0.22 - Math.max(0, -stride) * 0.22;
+        rig.torso.position.y = rig.baseTorsoY + Math.abs(stride) * 0.032;
+        rig.torso.rotation.x = 0.06 + alert * 0.1;
       } else {
-        const breath = Math.sin(this.clockSeconds * 2.4 + rig.phase);
-        rig.leftLeg.rotation.x *= Math.max(0, 1 - dt * 10);
-        rig.rightLeg.rotation.x *= Math.max(0, 1 - dt * 10);
-        rig.torso.position.y = 0.56 + breath * 0.014;
+        const breath = Math.sin(this.clockSeconds * (2.4 + alert * 1.8) + rig.phase);
+        rig.leftLeg.rotation.x *= damp;
+        rig.rightLeg.rotation.x *= damp;
+        if (rig.leftKnee) rig.leftKnee.rotation.x *= damp;
+        if (rig.rightKnee) rig.rightKnee.rotation.x *= damp;
+        rig.leftArm.rotation.x = rig.baseLeftArmX + alertRaise + breath * 0.04;
+        rig.rightArm.rotation.x = rig.baseRightArmX + alertRaise - breath * 0.04;
+        if (rig.leftElbow) rig.leftElbow.rotation.x = -0.18 - alert * 0.24;
+        if (rig.rightElbow) rig.rightElbow.rotation.x = -0.18 - alert * 0.24;
+        rig.torso.position.y = rig.baseTorsoY + breath * 0.015;
+        rig.torso.rotation.x = alert * 0.1;
       }
       return;
     }
@@ -2031,15 +2351,26 @@ export class MazeBoard3d implements AfterViewInit {
 
   private updateCamera(dt: number, heroPos: THREE.Vector3): void {
     const mode = this.cameraMode();
-    if (this.lastCameraMode !== null && this.lastCameraMode !== mode) {
-      this.targetOrbitYaw = 0;
-      this.targetOrbitPitch = 0;
+    if (this.lastCameraMode !== mode) {
+      if (mode === 'first-person') {
+        const initYaw = this.heroActor?.group.rotation.y ?? facingToYaw(this.facing());
+        this.fpYaw = initYaw;
+        this.targetFpYaw = initYaw;
+        this.fpPitch = 0;
+        this.targetFpPitch = 0;
+        this.emitFpFacingIfChanged(initYaw);
+      } else if (this.lastCameraMode !== null) {
+        this.targetOrbitYaw = 0;
+        this.targetOrbitPitch = 0;
+      }
     }
     this.lastCameraMode = mode;
 
     const orbitAlpha = Math.min(1, dt * 12);
     this.orbitYaw += (this.targetOrbitYaw - this.orbitYaw) * orbitAlpha;
     this.orbitPitch += (this.targetOrbitPitch - this.orbitPitch) * orbitAlpha;
+    this.fpYaw += (this.targetFpYaw - this.fpYaw) * orbitAlpha;
+    this.fpPitch += (this.targetFpPitch - this.fpPitch) * orbitAlpha;
 
     if (this.ceilingMesh) {
       this.ceilingMesh.visible = mode === 'first-person';
@@ -2049,10 +2380,10 @@ export class MazeBoard3d implements AfterViewInit {
 
     if (mode === 'first-person') {
       if (this.heroActor) this.heroActor.group.visible = false;
-      const baseYaw = this.heroActor?.group.rotation.y ?? facingToYaw(this.facing());
-      const yaw = baseYaw + this.orbitYaw;
+      // Completely free-look 1st-person camera: independent of hero movement or facing changes.
+      const yaw = this.fpYaw;
       const pitch = clampOrbitPitch(
-        -this.orbitPitch,
+        -this.fpPitch,
         -FIRST_PERSON_PITCH_LIMIT,
         FIRST_PERSON_PITCH_LIMIT,
       );
@@ -2139,14 +2470,25 @@ export class MazeBoard3d implements AfterViewInit {
       }
     }
 
-    // Gently soften exponential fog when zoomed far out in 3rd-person so distant corridors stay crisp.
-    if (this.scene.fog instanceof THREE.FogExp2) {
-      const baseDensity = THEME_PALETTES_3D[this.theme()].fogDensity;
+    // Apply user-selected Fog mode (tomb / light / off) and ease fog when zoomed out in 3rd-person.
+    const fogMult = fogDensityMultiplier(this.fogMode());
+    if (fogMult <= 0) {
+      if (this.scene.fog !== null) {
+        this.scene.fog = null;
+      }
+    } else {
+      const palette = THEME_PALETTES_3D[this.theme()];
+      const baseDensity = palette.fogDensity * fogMult;
       const targetDensity =
         mode === 'third-person' && this.thirdPersonZoom > 1
           ? baseDensity / Math.pow(this.thirdPersonZoom, 0.82)
           : baseDensity;
-      this.scene.fog.density += (targetDensity - this.scene.fog.density) * Math.min(1, dt * 8);
+      if (!(this.scene.fog instanceof THREE.FogExp2)) {
+        this.scene.fog = new THREE.FogExp2(palette.fog, targetDensity);
+      } else {
+        this.scene.fog.color.setHex(palette.fog);
+        this.scene.fog.density += (targetDensity - this.scene.fog.density) * Math.min(1, dt * 8);
+      }
     }
 
     // Clamp close-up and low 3rd-person cameras in front of any intervening wall to prevent clipping.
@@ -2191,6 +2533,11 @@ export class MazeBoard3d implements AfterViewInit {
     }
 
     this.camera.lookAt(renderLook);
+
+    // Sync smart 360-degree Bayer screen-door wall cutaway shader uniforms.
+    this.wallCutawayUniforms.uHeroPos.value.set(heroPos.x, 1.05, heroPos.z);
+    this.wallCutawayUniforms.uCamPos.value.copy(this.camera.position);
+    this.wallCutawayUniforms.uCutawayActive.value = mode === 'first-person' ? 0.0 : 1.0;
   }
 
   private disposeMaterialTextures(material: THREE.Material): void {
@@ -2234,7 +2581,8 @@ export class MazeBoard3d implements AfterViewInit {
           !disposedGeos.has(obj.geometry) &&
           obj.geometry !== this.sharedGemGeo &&
           obj.geometry !== this.sharedGemRingGeo &&
-          obj.geometry !== this.sharedBurstGeo
+          obj.geometry !== this.sharedBurstGeo &&
+          obj.geometry !== this.sharedRippleGeo
         ) {
           disposedGeos.add(obj.geometry);
           obj.geometry.dispose();
@@ -2266,8 +2614,8 @@ export class MazeBoard3d implements AfterViewInit {
       this.viewportEl.removeEventListener('pointermove', this.onPointerMove);
       this.viewportEl.removeEventListener('pointerup', this.onPointerUp);
       this.viewportEl.removeEventListener('pointercancel', this.onPointerUp);
+      this.viewportEl.removeEventListener('pointerleave', this.onPointerLeave);
       this.viewportEl.removeEventListener('contextmenu', this.onContextMenu);
-      this.viewportEl.removeEventListener('dblclick', this.onDoubleClick);
       this.viewportEl = null;
     }
 
@@ -2277,10 +2625,13 @@ export class MazeBoard3d implements AfterViewInit {
     this.sharedGemGeo.dispose();
     this.sharedGemRingGeo.dispose();
     this.sharedBurstGeo.dispose();
+    this.sharedRippleGeo.dispose();
     this.glowSpriteTex?.dispose();
     this.glowSpriteTex = null;
     this.pmremTarget?.dispose();
     this.pmremTarget = null;
+    this.postFx?.dispose();
+    this.postFx = null;
 
     this.renderer?.dispose();
     this.renderer = null;

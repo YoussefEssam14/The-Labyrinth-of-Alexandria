@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MazeTheme } from '../../../core/assets/sprite.types';
 import { Position } from '../../../shared/models';
-import { ENEMY_HEIGHT, ThemePalette3D, gridToWorld } from './maze-3d.utils';
+import { ENEMY_HEIGHT, HERO_HEIGHT, HeroSkin, ThemePalette3D, gridToWorld } from './maze-3d.utils';
 
 export type EnemyVariant = 'minion' | 'warrior' | 'mage';
 
@@ -26,24 +26,38 @@ export interface ProceduralBipedRig {
   torso: THREE.Group;
   leftLeg: THREE.Group;
   rightLeg: THREE.Group;
+  leftKnee?: THREE.Group;
+  rightKnee?: THREE.Group;
   leftArm: THREE.Group;
   rightArm: THREE.Group;
+  leftElbow?: THREE.Group;
+  rightElbow?: THREE.Group;
+  baseTorsoY: number;
+  baseLeftArmX: number;
+  baseRightArmX: number;
   phase: number;
 }
 
+export interface GuardianVfx {
+  flares: THREE.Sprite[];
+  flashlight?: THREE.Object3D;
+}
+
+export type RetainedEnemyModelKey =
+  | 'spartan'
+  | 'mummy'
+  | 'skeleton'
+  | 'procedural-raider'
+  | 'procedural-automaton'
+  | 'procedural-wwi';
+
 export interface ThemeEnemyBlueprint {
-  /** Model key to load from MODEL_PATHS, or 'procedural-wwi' for bespoke WWI soldiers. */
-  modelKey: 'spartan' | 'mummy' | 'skeleton' | 'rogue' | 'knight' | 'procedural-wwi';
-  /** Optional subtle color multiplier applied to cloned GLTF materials. */
+  modelKey: RetainedEnemyModelKey;
   tintHex?: number;
-  /** Optional metallic / roughness override for bronze statues or armored guards. */
   metalnessBoost?: number;
   roughnessOverride?: number;
-  /** Subtle scale tweak (e.g., broader silhouette for the Greek Minotaur). */
   scaleMultiplier?: [number, number, number];
-  /** Ground accent ring tint for immediate enemy readability. */
   auraHex: number;
-  /** Archetype key controlling theme-matched headgear, weapons, and shields. */
   style:
     | 'pharaonic-guard'
     | 'pharaonic-mummy'
@@ -57,11 +71,40 @@ export interface ThemeEnemyBlueprint {
     | 'wwi-infantry'
     | 'wwi-raider'
     | 'wwi-patrol';
-  /** Optional GLTF child node names to hide (e.g., crossbows on hooded rogue). */
-  hideNodes?: readonly string[];
 }
 
-/** Theme-matched enemy roster corresponding to each theme's 2D board sprites. */
+export interface HeroBlueprint {
+  modelKey: 'queen' | 'spartan' | 'procedural-scholar' | 'procedural-wwi-hero';
+  tintHex?: number;
+  metalnessBoost?: number;
+  roughnessOverride?: number;
+  style: 'pharaonic-queen' | 'alexandria-scholar' | 'greek-champion' | 'wwi-scout';
+}
+
+/** Playable hero character configurations matched to each theme. */
+export const THEME_HERO_BLUEPRINTS: Record<HeroSkin, HeroBlueprint> = {
+  pharaonic: {
+    modelKey: 'queen',
+    style: 'pharaonic-queen',
+  },
+  alexandria: {
+    modelKey: 'procedural-scholar',
+    style: 'alexandria-scholar',
+  },
+  greek: {
+    modelKey: 'spartan',
+    tintHex: 0xffd699,
+    metalnessBoost: 0.52,
+    roughnessOverride: 0.3,
+    style: 'greek-champion',
+  },
+  wwi: {
+    modelKey: 'procedural-wwi-hero',
+    style: 'wwi-scout',
+  },
+};
+
+/** Theme-matched AAA guardian roster using retained GLTFs + sculpted articulated 3D characters. */
 export const THEME_ENEMY_BLUEPRINTS: Record<
   MazeTheme,
   Record<EnemyVariant, ThemeEnemyBlueprint>
@@ -69,21 +112,23 @@ export const THEME_ENEMY_BLUEPRINTS: Record<
   pharaonic: {
     minion: {
       modelKey: 'spartan',
-      tintHex: 0xffd27a,
-      metalnessBoost: 0.32,
+      tintHex: 0xffd478,
+      metalnessBoost: 0.62,
+      roughnessOverride: 0.28,
       auraHex: 0xf4b942,
       style: 'pharaonic-guard',
     },
     warrior: {
       modelKey: 'mummy',
-      tintHex: 0xe8dcc2,
-      auraHex: 0xff6e40,
+      tintHex: 0xe8dac0,
+      auraHex: 0xe66430,
       style: 'pharaonic-mummy',
     },
     mage: {
       modelKey: 'skeleton',
-      tintHex: 0x36343a,
-      metalnessBoost: 0.25,
+      tintHex: 0x2b2930,
+      metalnessBoost: 0.4,
+      roughnessOverride: 0.42,
       auraHex: 0x35d4c8,
       style: 'pharaonic-anubis',
     },
@@ -91,47 +136,43 @@ export const THEME_ENEMY_BLUEPRINTS: Record<
   alexandria: {
     minion: {
       modelKey: 'spartan',
-      tintHex: 0xd4def2,
-      metalnessBoost: 0.22,
-      auraHex: 0x3f88f5,
+      tintHex: 0xd6e2f5,
+      metalnessBoost: 0.56,
+      roughnessOverride: 0.3,
+      auraHex: 0x458ef7,
       style: 'alexandria-hoplite',
     },
     warrior: {
-      modelKey: 'rogue',
-      tintHex: 0xd6b48a,
-      auraHex: 0xe6643c,
+      modelKey: 'procedural-raider',
+      auraHex: 0xd95830,
       style: 'alexandria-raider',
-      hideNodes: ['1H_Crossbow', '2H_Crossbow', 'Throwable'],
     },
     mage: {
-      modelKey: 'knight',
-      tintHex: 0xe5b858,
-      metalnessBoost: 0.72,
-      roughnessOverride: 0.34,
-      scaleMultiplier: [1.08, 1.05, 1.08],
-      auraHex: 0xffb838,
+      modelKey: 'procedural-automaton',
+      auraHex: 0xf5b842,
       style: 'alexandria-automaton',
-      hideNodes: ['Skeleton_Warrior_Helmet'],
     },
   },
   greek: {
     minion: {
       modelKey: 'spartan',
-      tintHex: 0xffc6aa,
-      metalnessBoost: 0.24,
-      auraHex: 0xd9382e,
+      tintHex: 0xffc8a6,
+      metalnessBoost: 0.58,
+      roughnessOverride: 0.28,
+      auraHex: 0xd6362c,
       style: 'greek-spartan',
     },
     warrior: {
       modelKey: 'mummy',
-      tintHex: 0x6e4228,
-      scaleMultiplier: [1.22, 1.1, 1.18],
-      auraHex: 0xc94226,
+      tintHex: 0x623922,
+      roughnessOverride: 0.9,
+      scaleMultiplier: [1.26, 1.14, 1.2],
+      auraHex: 0xc93b22,
       style: 'greek-minotaur',
     },
     mage: {
       modelKey: 'skeleton',
-      tintHex: 0xc4d4e0,
+      tintHex: 0xcbd8e4,
       auraHex: 0x4ca8e8,
       style: 'greek-archer',
     },
@@ -139,17 +180,17 @@ export const THEME_ENEMY_BLUEPRINTS: Record<
   wwi: {
     minion: {
       modelKey: 'procedural-wwi',
-      auraHex: 0xc95238,
+      auraHex: 0xb84c35,
       style: 'wwi-infantry',
     },
     warrior: {
       modelKey: 'procedural-wwi',
-      auraHex: 0xe07c2e,
+      auraHex: 0xd97a2c,
       style: 'wwi-raider',
     },
     mage: {
       modelKey: 'procedural-wwi',
-      auraHex: 0x8ea852,
+      auraHex: 0x8ea652,
       style: 'wwi-patrol',
     },
   },
@@ -160,6 +201,255 @@ function markOwned(root: THREE.Object3D): void {
   root.traverse((obj) => {
     obj.userData['owned'] = true;
   });
+}
+
+// ============================================================================
+// SHARED PROCEDURAL PBR BUMP MAPS & SCULPTED AAA GEOMETRY HELPERS
+// ============================================================================
+
+function createBrushedMetalBump(): THREE.CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(0, 0, size, size);
+    for (let y = 0; y < size; y += 2) {
+      const v = 112 + ((y * 37) % 36);
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(0, y, size, 1);
+    }
+    for (let i = 0; i < 48; i++) {
+      const x = (i * 53) % size;
+      const y = (i * 29) % size;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(220,220,220,0.35)' : 'rgba(50,50,50,0.35)';
+      ctx.fillRect(x, y, 16, 1);
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+function createFabricGrainBump(): THREE.CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(0, 0, size, size);
+    for (let y = 0; y < size; y += 4) {
+      for (let x = 0; x < size; x += 4) {
+        const v = (x + y) % 8 === 0 ? 152 : 108;
+        ctx.fillStyle = `rgb(${v},${v},${v})`;
+        ctx.fillRect(x, y, 2, 2);
+      }
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 3);
+  return tex;
+}
+
+/**
+ * Creates a AAA feathered dark contact-shadow + engraved theme sigil decal beneath a guardian,
+ * replacing harsh flat arcade circles.
+ */
+export function buildGuardianFloorDecal(auraHex: number, theme: MazeTheme): THREE.Mesh {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const cx = size / 2;
+    const hex = `#${auraHex.toString(16).padStart(6, '0')}`;
+
+    // Soft dark grounding contact shadow at center
+    const shadow = ctx.createRadialGradient(cx, cx, 8, cx, cx, 118);
+    shadow.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
+    shadow.addColorStop(0.55, 'rgba(0, 0, 0, 0.42)');
+    shadow.addColorStop(0.85, 'rgba(0, 0, 0, 0.08)');
+    shadow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = shadow;
+    ctx.fillRect(0, 0, size, size);
+
+    // Subtle engraved outer sigil halo
+    ctx.save();
+    ctx.globalAlpha = theme === 'wwi' ? 0.55 : 0.72;
+    ctx.strokeStyle = hex;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(cx, cx, 102, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.lineWidth = 2;
+    ctx.setLineDash(theme === 'wwi' ? [14, 10] : [8, 6]);
+    ctx.beginPath();
+    ctx.arc(cx, cx, 91, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 4 subtle cardinal chevrons
+    ctx.fillStyle = hex;
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * 102, cx + Math.sin(a) * 102, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.26, 1.26),
+    new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = 0.022;
+  mesh.userData['owned'] = true;
+  return mesh;
+}
+
+/** Sculpted sweeping Corinthian / Spartan / Pharaonic helmet horsehair crest. */
+function createSweepingCrestGeometry(): THREE.ExtrudeGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.02, 0);
+  shape.quadraticCurveTo(0.16, 0.06, 0.19, 0.2);
+  shape.quadraticCurveTo(0.06, 0.28, -0.14, 0.22);
+  shape.quadraticCurveTo(-0.26, 0.14, -0.27, -0.08);
+  shape.quadraticCurveTo(-0.18, -0.02, -0.1, 0.08);
+  shape.quadraticCurveTo(-0.04, 0.05, -0.02, 0);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.045,
+    bevelEnabled: true,
+    bevelThickness: 0.012,
+    bevelSize: 0.01,
+    bevelSegments: 3,
+  });
+  geo.center();
+  return geo;
+}
+
+/** Beveled double-curved Minoan Labrys battle-axe blade for the Greek Minotaur. */
+function createLabrysBladeGeometry(): THREE.ExtrudeGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0.05);
+  shape.quadraticCurveTo(0.14, 0.11, 0.26, 0.21);
+  shape.quadraticCurveTo(0.32, 0, 0.26, -0.21);
+  shape.quadraticCurveTo(0.14, -0.11, 0, -0.05);
+  shape.quadraticCurveTo(-0.14, -0.11, -0.26, -0.21);
+  shape.quadraticCurveTo(-0.32, 0, -0.26, 0.21);
+  shape.quadraticCurveTo(-0.14, 0.11, 0, 0.05);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.02,
+    bevelEnabled: true,
+    bevelThickness: 0.008,
+    bevelSize: 0.008,
+    bevelSegments: 2,
+  });
+  geo.center();
+  return geo;
+}
+
+/** Curved Damascus steel shamshir / khanjar dagger blade for the Alexandrian Raider. */
+function createCurvedDaggerGeometry(): THREE.ExtrudeGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.lineTo(0.036, 0);
+  shape.quadraticCurveTo(0.05, 0.16, 0.015, 0.34);
+  shape.quadraticCurveTo(-0.02, 0.2, 0, 0);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.008,
+    bevelEnabled: true,
+    bevelThickness: 0.004,
+    bevelSize: 0.004,
+    bevelSegments: 2,
+  });
+  return geo;
+}
+
+/** Organic curved bull horn using a smooth 3D CatmullRomCurve3 spline. */
+function createMinotaurHorn(side: -1 | 1, ivoryMat: THREE.Material): THREE.Mesh {
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(side * 0.12, 0, 0),
+    new THREE.Vector3(side * 0.28, 0.04, 0.04),
+    new THREE.Vector3(side * 0.36, 0.16, 0.12),
+    new THREE.Vector3(side * 0.28, 0.32, 0.16),
+  ]);
+  const tubeGeo = new THREE.TubeGeometry(curve, 18, 0.042, 8, false);
+  // Taper radius smoothly from thick horn base to sharp pointed tip.
+  const pos = tubeGeo.attributes['position'];
+  const radialSegs = 9;
+  for (let i = 0; i <= 18; i++) {
+    const t = i / 18;
+    const center = curve.getPoint(t);
+    const taper = 1 - t * 0.88;
+    for (let j = 0; j < radialSegs; j++) {
+      const idx = i * radialSegs + j;
+      if (idx >= pos.count) continue;
+      pos.setXYZ(
+        idx,
+        center.x + (pos.getX(idx) - center.x) * taper,
+        center.y + (pos.getY(idx) - center.y) * taper,
+        center.z + (pos.getZ(idx) - center.z) * taper,
+      );
+    }
+  }
+  tubeGeo.computeVertexNormals();
+  const horn = new THREE.Mesh(tubeGeo, ivoryMat);
+  horn.castShadow = true;
+  return horn;
+}
+
+/** Smooth LatheGeometry flared WWI steel helmet (German Stahlhelm or British Brodie). */
+function createWwiHelmetGeometry(kind: 'stahlhelm' | 'brodie' | 'raider'): THREE.LatheGeometry {
+  let pts: THREE.Vector2[];
+  if (kind === 'brodie') {
+    pts = [
+      new THREE.Vector2(0.0, 0.12),
+      new THREE.Vector2(0.09, 0.11),
+      new THREE.Vector2(0.14, 0.075),
+      new THREE.Vector2(0.155, 0.025),
+      new THREE.Vector2(0.24, 0.008),
+      new THREE.Vector2(0.245, -0.004),
+      new THREE.Vector2(0.15, 0.015),
+    ];
+  } else if (kind === 'stahlhelm') {
+    pts = [
+      new THREE.Vector2(0.0, 0.14),
+      new THREE.Vector2(0.1, 0.13),
+      new THREE.Vector2(0.15, 0.085),
+      new THREE.Vector2(0.158, 0.02),
+      new THREE.Vector2(0.185, -0.035),
+      new THREE.Vector2(0.178, -0.042),
+      new THREE.Vector2(0.148, 0.01),
+    ];
+  } else {
+    pts = [
+      new THREE.Vector2(0.0, 0.135),
+      new THREE.Vector2(0.105, 0.12),
+      new THREE.Vector2(0.155, 0.07),
+      new THREE.Vector2(0.172, 0.005),
+      new THREE.Vector2(0.19, -0.02),
+      new THREE.Vector2(0.15, 0.005),
+    ];
+  }
+  const geo = new THREE.LatheGeometry(pts, 20);
+  geo.computeVertexNormals();
+  return geo;
 }
 
 // ============================================================================
@@ -187,7 +477,6 @@ function createCompassDialTexture(): THREE.CanvasTexture {
     ctx.arc(cx, cx, 114, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Degree ticks
     for (let i = 0; i < 36; i++) {
       const a = (i / 36) * Math.PI * 2;
       const inner = i % 3 === 0 ? 96 : 104;
@@ -198,7 +487,6 @@ function createCompassDialTexture(): THREE.CanvasTexture {
       ctx.stroke();
     }
 
-    // 8-point brass & dark-iron star rose
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
       const len = i % 2 === 0 ? 78 : 54;
@@ -212,7 +500,6 @@ function createCompassDialTexture(): THREE.CanvasTexture {
       ctx.fill();
     }
 
-    // Cardinal letters
     ctx.fillStyle = '#24180c';
     ctx.font = 'bold 28px Georgia, serif';
     ctx.textAlign = 'center';
@@ -222,7 +509,6 @@ function createCompassDialTexture(): THREE.CanvasTexture {
     ctx.fillText('E', size - 36, cx + 2);
     ctx.fillText('W', 36, cx + 2);
 
-    // Gilded magnetic needle
     ctx.save();
     ctx.translate(cx, cx);
     ctx.rotate(-0.55);
@@ -275,13 +561,6 @@ function createGreekKeyPlinthTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/**
- * Builds a theme-matched 3D collectible artifact:
- * - pharaonic: Sacred turquoise-and-lapis golden scarab
- * - alexandria: Brilliant-cut royal sapphire in Ptolemaic gold astrolabe filigree
- * - greek: Sacred hexagonal emerald crystal hovering above a carved marble Greek-key plinth
- * - wwi: Brushed-brass officer's pocket compass with glass dome & vintage ivory dial
- */
 export function buildThemeGem(
   theme: MazeTheme,
   palette: ThemePalette3D,
@@ -294,8 +573,9 @@ export function buildThemeGem(
 
   const goldMat = new THREE.MeshStandardMaterial({
     color: palette.accentGold,
-    roughness: 0.26,
-    metalness: 0.88,
+    roughness: 0.24,
+    metalness: 0.9,
+    envMapIntensity: 1.8,
   });
 
   let glowColor = 0x3ef2ff;
@@ -304,15 +584,14 @@ export function buildThemeGem(
   if (theme === 'pharaonic') {
     glowColor = 0x38f0e4;
 
-    // Sacred Lapis & Turquoise Golden Scarab Beetle
     const turquoiseMat = new THREE.MeshPhysicalMaterial({
       color: 0x16b8c4,
       emissive: 0x064c56,
       emissiveIntensity: 0.65,
-      roughness: 0.12,
-      metalness: 0.2,
+      roughness: 0.1,
+      metalness: 0.22,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
+      clearcoatRoughness: 0.05,
       iridescence: 0.65,
     });
     const lapisMat = new THREE.MeshPhysicalMaterial({
@@ -324,37 +603,33 @@ export function buildThemeGem(
       clearcoat: 1.0,
     });
 
-    // Oval domed elytra (shell) tilted slightly upward so the turquoise-lapis wings shine in 3rd-person
     const scarabBody = new THREE.Group();
     scarabBody.rotation.x = 0.68;
 
-    const shell = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), turquoiseMat);
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 14), turquoiseMat);
     shell.scale.set(0.84, 1.18, 0.52);
     shell.castShadow = true;
     scarabBody.add(shell);
 
-    // Lapis thorax dome at upper half of the scarab
-    const thorax = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 10), lapisMat);
+    const thorax = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 12), lapisMat);
     thorax.scale.set(0.95, 0.62, 0.6);
     thorax.position.set(0, 0.17, 0.04);
     scarabBody.add(thorax);
 
-    // Sculpted gold collar & vertical center wing-case seam
     const seam = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.34, 0.14), goldMat);
     seam.position.set(0, -0.05, 0.06);
     scarabBody.add(seam);
 
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.022, 8, 20), goldMat);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.022, 8, 22), goldMat);
     collar.scale.set(1.0, 0.58, 1.0);
     collar.position.set(0, 0.11, 0.06);
     scarabBody.add(collar);
 
-    const frame = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.024, 8, 24), goldMat);
+    const frame = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.024, 8, 26), goldMat);
     frame.scale.set(0.86, 1.18, 1.0);
     scarabBody.add(frame);
 
-    // Tiny lapis head + golden mandibles
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), lapisMat);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), lapisMat);
     head.position.set(0, 0.28, 0.02);
     scarabBody.add(head);
 
@@ -364,7 +639,6 @@ export function buildThemeGem(
       horn.rotation.z = -sx * 0.35;
       scarabBody.add(horn);
 
-      // 3 articulated golden scarab legs per side
       for (let legIdx = 0; legIdx < 3; legIdx++) {
         const yOff = 0.14 - legIdx * 0.14;
         const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.012, 0.2, 6), goldMat);
@@ -376,7 +650,6 @@ export function buildThemeGem(
 
     crystalGroup.add(scarabBody);
 
-    // Subtle golden sun-disc orbit band
     orbitRing = new THREE.Mesh(
       new THREE.TorusGeometry(0.36, 0.013, 6, 32),
       new THREE.MeshStandardMaterial({
@@ -393,7 +666,6 @@ export function buildThemeGem(
   } else if (theme === 'greek') {
     glowColor = 0x52ff9b;
 
-    // Sacred Hexagonal Emerald Prism on a carved marble Greek-key pedestal
     const emeraldMat = new THREE.MeshPhysicalMaterial({
       color: 0x18cc62,
       emissive: 0x075c2b,
@@ -417,7 +689,6 @@ export function buildThemeGem(
     botCap.position.y = -0.09;
     crystalGroup.add(prismShaft, topCap, botCap);
 
-    // Miniature carved marble Greek-key stepped plinth underneath the emerald
     const plinthTex = createGreekKeyPlinthTexture();
     const marbleMat = new THREE.MeshStandardMaterial({
       map: plinthTex,
@@ -431,7 +702,6 @@ export function buildThemeGem(
     plinthLip.position.y = -0.17;
     crystalGroup.add(plinthBase, plinthLip);
 
-    // Subtle laurel-gold orbit ring around the emerald prism
     orbitRing = new THREE.Mesh(
       new THREE.TorusGeometry(0.32, 0.012, 6, 32),
       new THREE.MeshStandardMaterial({
@@ -449,35 +719,32 @@ export function buildThemeGem(
   } else if (theme === 'wwi') {
     glowColor = 0xffc864;
 
-    // Brushed-Brass WWI Officer's Pocket Compass
     const brassMat = new THREE.MeshStandardMaterial({
       color: 0xc99c4a,
-      roughness: 0.28,
-      metalness: 0.88,
+      roughness: 0.26,
+      metalness: 0.9,
+      envMapIntensity: 1.7,
     });
     const darkBrassMat = new THREE.MeshStandardMaterial({
       color: 0x6e5224,
-      roughness: 0.42,
-      metalness: 0.82,
+      roughness: 0.4,
+      metalness: 0.84,
     });
 
     const compassHolder = new THREE.Group();
     compassHolder.rotation.x = 0.92;
 
-    // Heavy machined brass drum casing
     const casing = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.08, 28), brassMat);
     casing.rotation.x = Math.PI / 2;
     casing.castShadow = true;
     compassHolder.add(casing);
 
-    // Stepped front & rear brass bezel rings
     for (const sz of [-0.04, 0.04]) {
       const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.025, 8, 28), brassMat);
       bezel.position.z = sz;
       compassHolder.add(bezel);
     }
 
-    // Printed vintage ivory compass dial on both sides so it reads cleanly from 360 degrees
     const dialTex = createCompassDialTexture();
     const dialMat = new THREE.MeshStandardMaterial({
       map: dialTex,
@@ -493,7 +760,6 @@ export function buildThemeGem(
     backDial.position.z = -0.044;
     compassHolder.add(frontDial, backDial);
 
-    // Subtle glass crystal sheen covering the front dial
     const glass = new THREE.Mesh(
       new THREE.CircleGeometry(0.235, 24),
       new THREE.MeshPhysicalMaterial({
@@ -507,7 +773,6 @@ export function buildThemeGem(
     glass.position.z = 0.052;
     compassHolder.add(glass);
 
-    // Top winding crown + brass lanyard loop
     const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.06, 10), darkBrassMat);
     crown.position.y = 0.285;
     const bailRing = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.018, 8, 20), brassMat);
@@ -516,7 +781,6 @@ export function buildThemeGem(
 
     crystalGroup.add(compassHolder);
 
-    // Thin subtle brass sheen ring (much dimmer than fantasy themes)
     orbitRing = new THREE.Mesh(
       new THREE.TorusGeometry(0.36, 0.008, 6, 32),
       new THREE.MeshStandardMaterial({
@@ -531,7 +795,6 @@ export function buildThemeGem(
     );
     orbitRing.rotation.x = Math.PI / 2.2;
   } else {
-    // Alexandria: Royal Brilliant-Cut Oval Sapphire in Ptolemaic Gold Astrolabe Filigree
     glowColor = 0x6ba6ff;
     const sapphireMat = new THREE.MeshPhysicalMaterial({
       color: 0x246ef5,
@@ -566,7 +829,6 @@ export function buildThemeGem(
       crystalGroup.add(prong);
     }
 
-    // Twin Ptolemaic brass astrolabe orbit rings
     const ringGroup = new THREE.Group();
     const ringMat = new THREE.MeshStandardMaterial({
       color: palette.accentGold,
@@ -602,8 +864,6 @@ export function buildThemeGem(
   markOwned(orbitRing);
   halo.userData['owned'] = true;
 
-  // Keep shared geometries un-disposed by clearing only individual mesh flags if needed:
-  // disposeGroup already guards against sharedGemGeo & sharedGemRingGeo!
   group.add(crystalGroup, orbitRing, halo);
   return { group, crystal: crystalGroup, ring: orbitRing, halo };
 }
@@ -642,7 +902,6 @@ function createWellStoneTexture(theme: MazeTheme): THREE.CanvasTexture {
         ctx.fillStyle = (r + col) % 2 === 0 ? c.stone : c.alt;
         ctx.fillRect(x, y, rw - 4, rh - 4);
 
-        // Pharaonic carved lotus motif on middle stone course!
         if (theme === 'pharaonic' && r === 1) {
           const cx = x + (rw - 4) / 2;
           const cy = y + (rh - 4) / 2 + 4;
@@ -746,13 +1005,6 @@ function createWellWaterTextures(theme: MazeTheme): {
   return { colorTex, bumpTex };
 }
 
-/**
- * Builds a theme-matched 3D well/hole trap directly aligned with each theme's 2D art:
- * - pharaonic: Lotus-carved golden sandstone well with dark oasis water
- * - alexandria: Weathered limestone cistern with mossy tufts & coiled spare rope
- * - greek: White Pentelic marble well with square-capital posts & Aegean water
- * - wwi: Muddy cobblestone sump well with puddle apron, A-frame braces, iron crank & tin pails
- */
 export function buildThemeWell(
   theme: MazeTheme,
   pos: Position,
@@ -802,7 +1054,6 @@ export function buildThemeWell(
     roughness: 0.95,
   });
 
-  // Outer carved masonry cylinder + wet inner shaft
   const outerWall = new THREE.Mesh(
     new THREE.CylinderGeometry(0.58, 0.65, 0.48, 16, 1, true),
     stoneMat,
@@ -820,7 +1071,6 @@ export function buildThemeWell(
   innerShaft.receiveShadow = true;
   group.add(innerShaft);
 
-  // 12 individual carved coping stones around rim
   const copingGeo = new THREE.BoxGeometry(0.28, 0.11, 0.18);
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
@@ -833,7 +1083,6 @@ export function buildThemeWell(
     group.add(block);
   }
 
-  // Base footing stones
   const footGeo = new THREE.BoxGeometry(0.24, 0.07, 0.16);
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2 + 0.15;
@@ -844,9 +1093,7 @@ export function buildThemeWell(
     group.add(foot);
   }
 
-  // Theme-specific ground accents around the well base
   if (theme === 'wwi') {
-    // Muddy rainwater puddle apron surrounding the trench well
     const mudPuddle = new THREE.Mesh(
       new THREE.CircleGeometry(0.88, 20),
       new THREE.MeshPhysicalMaterial({
@@ -862,13 +1109,11 @@ export function buildThemeWell(
     mudPuddle.receiveShadow = true;
     group.add(mudPuddle);
 
-    // Spare galvanized steel pail sitting beside the trench well
     const sparePail = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.095, 0.21, 12), ironMat);
     sparePail.position.set(0.62, 0.11, 0.56);
     sparePail.castShadow = true;
     group.add(sparePail);
   } else if (theme === 'alexandria' || theme === 'greek') {
-    // Mossy tufts at base stones
     const mossMat = new THREE.MeshStandardMaterial({ color: 0x3b592c, roughness: 0.92 });
     const tuftGeo = new THREE.ConeGeometry(0.06, 0.14, 5);
     for (const [tx, tz] of [
@@ -883,7 +1128,6 @@ export function buildThemeWell(
     }
 
     if (theme === 'alexandria') {
-      // Coiled hemp rope resting beside the Alexandria library well
       for (let i = 0; i < 3; i++) {
         const coil = new THREE.Mesh(
           new THREE.TorusGeometry(0.16 - i * 0.036, 0.018, 6, 16),
@@ -896,7 +1140,6 @@ export function buildThemeWell(
     }
   }
 
-  // Water surface inside shaft
   const { colorTex, bumpTex } = createWellWaterTextures(theme);
   const waterDisk = new THREE.Mesh(
     new THREE.CircleGeometry(0.53, 24),
@@ -918,7 +1161,6 @@ export function buildThemeWell(
   waterDisk.receiveShadow = true;
   group.add(waterDisk);
 
-  // Windlass timber frame
   const postGeo = new THREE.BoxGeometry(0.1, 1.02, 0.1);
   const collarGeo = new THREE.BoxGeometry(0.12, 0.06, 0.12);
   for (const sx of [-0.55, 0.55]) {
@@ -933,12 +1175,10 @@ export function buildThemeWell(
     group.add(collar);
 
     if (theme === 'greek') {
-      // Sculpted square timber/marble post cap
       const cap = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.06, 0.15), copingMat);
       cap.position.set(sx, 1.4, 0);
       group.add(cap);
     } else if (theme === 'wwi') {
-      // Diagonal trench timber A-frame braces
       const brace = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.92, 0.06), woodMat);
       brace.position.set(sx + Math.sign(sx) * 0.18, 0.48, 0);
       brace.rotation.z = Math.sign(sx) * 0.36;
@@ -954,7 +1194,6 @@ export function buildThemeWell(
   group.add(axle);
 
   if (theme === 'wwi') {
-    // Iron side crank handle on right end of WWI windlass
     const arm = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.24, 0.03), ironMat);
     arm.position.set(0.67, 1.22, 0);
     const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.14, 8), woodMat);
@@ -963,7 +1202,6 @@ export function buildThemeWell(
     group.add(arm, grip);
   }
 
-  // Coiled rope on axle + hanging rope + bucket (galvanized metal for WWI, banded wood otherwise)
   const coilGeo = new THREE.TorusGeometry(0.075, 0.02, 6, 14);
   for (let i = -3; i <= 3; i++) {
     const coil = new THREE.Mesh(coilGeo, ropeMat);
@@ -1007,7 +1245,6 @@ function createLoopholeSealTexture(theme: MazeTheme, palette: ThemePalette3D): T
     const gold = `#${palette.accentGold.toString(16).padStart(6, '0')}`;
 
     if (theme === 'wwi') {
-      // Dark iron riveted trench tunnel hatch opening into a deep subterranean shaft
       const shaft = ctx.createRadialGradient(cx, cx, 12, cx, cx, cx);
       shaft.addColorStop(0, '#040504');
       shaft.addColorStop(0.58, '#0c100c');
@@ -1017,7 +1254,6 @@ function createLoopholeSealTexture(theme: MazeTheme, palette: ThemePalette3D): T
       ctx.fillStyle = shaft;
       ctx.fillRect(0, 0, size, size);
 
-      // Subtle iron ladder rungs descending into tunnel
       ctx.fillStyle = '#3f423c';
       ctx.fillRect(cx - 32, cx - 55, 6, 110);
       ctx.fillRect(cx + 26, cx - 55, 6, 110);
@@ -1025,7 +1261,6 @@ function createLoopholeSealTexture(theme: MazeTheme, palette: ThemePalette3D): T
         ctx.fillRect(cx - 28, cx + y, 56, 5);
       }
 
-      // Riveted steel collar
       ctx.strokeStyle = '#70746c';
       ctx.lineWidth = 6;
       ctx.beginPath();
@@ -1039,7 +1274,6 @@ function createLoopholeSealTexture(theme: MazeTheme, palette: ThemePalette3D): T
         ctx.fill();
       }
     } else if (theme === 'pharaonic') {
-      // Eye of Horus & Sun Cartouche teleport seal
       const bg = ctx.createRadialGradient(cx, cx, 10, cx, cx, cx);
       bg.addColorStop(0, '#0c2b30');
       bg.addColorStop(0.6, '#1b1610');
@@ -1059,7 +1293,6 @@ function createLoopholeSealTexture(theme: MazeTheme, palette: ThemePalette3D): T
       ctx.arc(cx, cx, 86, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Stylized Eye of Horus in center
       ctx.strokeStyle = gold;
       ctx.lineWidth = 5;
       ctx.beginPath();
@@ -1076,7 +1309,6 @@ function createLoopholeSealTexture(theme: MazeTheme, palette: ThemePalette3D): T
       ctx.arc(cx, cx, 8, 0, Math.PI * 2);
       ctx.fill();
 
-      // Hieroglyphic perimeter ticks
       ctx.strokeStyle = gold;
       ctx.lineWidth = 2.5;
       for (let i = 0; i < 16; i++) {
@@ -1087,7 +1319,6 @@ function createLoopholeSealTexture(theme: MazeTheme, palette: ThemePalette3D): T
         ctx.stroke();
       }
     } else if (theme === 'alexandria') {
-      // Ptolemaic Star-Chart / Astrolabe Zodiac Dial
       const bg = ctx.createRadialGradient(cx, cx, 8, cx, cx, cx);
       bg.addColorStop(0, '#0a2048');
       bg.addColorStop(0.65, '#111a2c');
@@ -1103,7 +1334,6 @@ function createLoopholeSealTexture(theme: MazeTheme, palette: ThemePalette3D): T
         ctx.stroke();
       }
 
-      // 12 zodiac spokes
       ctx.lineWidth = 2;
       for (let i = 0; i < 12; i++) {
         const a = (i / 12) * Math.PI * 2;
@@ -1113,7 +1343,6 @@ function createLoopholeSealTexture(theme: MazeTheme, palette: ThemePalette3D): T
         ctx.stroke();
       }
 
-      // Glowing celestial star inside
       ctx.fillStyle = accent;
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2;
@@ -1126,7 +1355,6 @@ function createLoopholeSealTexture(theme: MazeTheme, palette: ThemePalette3D): T
         ctx.fill();
       }
     } else {
-      // Greek Marble Meander & Laurel Oracle Mosaic
       const bg = ctx.createRadialGradient(cx, cx, 10, cx, cx, cx);
       bg.addColorStop(0, '#103c4e');
       bg.addColorStop(0.55, '#2b3236');
@@ -1141,7 +1369,6 @@ function createLoopholeSealTexture(theme: MazeTheme, palette: ThemePalette3D): T
       ctx.arc(cx, cx, 108, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Dotted meander border
       ctx.strokeStyle = gold;
       ctx.setLineDash([12, 8]);
       ctx.lineWidth = 5;
@@ -1150,7 +1377,6 @@ function createLoopholeSealTexture(theme: MazeTheme, palette: ThemePalette3D): T
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Glowing Oracle swirl
       ctx.strokeStyle = accent;
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -1163,13 +1389,6 @@ function createLoopholeSealTexture(theme: MazeTheme, palette: ThemePalette3D): T
   return tex;
 }
 
-/**
- * Builds a theme-matched 3D teleport / loophole gateway:
- * - pharaonic: Eye-of-Horus floor seal + 4 mini gilded-tip sandstone obelisks + swirling glyph ring
- * - alexandria: Ptolemaic star-chart dial + twin counter-rotating brass astrolabe armillary rings
- * - greek: Carved marble meander seal + 4 short broken Doric column stumps + Oracle cyan mist
- * - wwi: Sandbagged riveted-iron underground trench tunnel hatch + barbed-wire stakes + field signal lantern
- */
 export function buildThemeLoophole(
   theme: MazeTheme,
   pos: Position,
@@ -1205,7 +1424,6 @@ export function buildThemeLoophole(
   ];
 
   if (theme === 'wwi') {
-    // Heavy steel tunnel collar
     const ironMat = new THREE.MeshStandardMaterial({
       color: 0x4b4f4a,
       roughness: 0.48,
@@ -1217,7 +1435,6 @@ export function buildThemeLoophole(
     hatchRim.castShadow = true;
     group.add(hatchRim);
 
-    // Burlap sandbags ringed around the diagonal edges (leaving N/S/E/W walkways open)
     const bagMat = new THREE.MeshStandardMaterial({ color: 0x877758, roughness: 0.96 });
     const bagGeo = new THREE.BoxGeometry(0.32, 0.13, 0.18);
     for (const [cx, cz] of corners) {
@@ -1232,7 +1449,6 @@ export function buildThemeLoophole(
       }
     }
 
-    // Wooden dugout posts + warm tactical field signal lantern beacon on one corner
     const woodMat = new THREE.MeshStandardMaterial({ color: 0x3b2a19, roughness: 0.9 });
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.72, 6), woodMat);
     post.position.set(-0.68, 0.36, -0.68);
@@ -1260,7 +1476,6 @@ export function buildThemeLoophole(
     halo.scale.set(0.65, 0.65, 1);
     group.add(halo);
 
-    // Subtle green-amber tactical pulse ring on the hatch rim so players instantly read it as a teleport
     const tacticalRing = new THREE.Mesh(
       new THREE.TorusGeometry(0.5, 0.02, 6, 28),
       new THREE.MeshBasicMaterial({
@@ -1281,7 +1496,6 @@ export function buildThemeLoophole(
       metalness: 0.86,
     });
 
-    // 4 mini gilded-tip sandstone obelisk corner markers
     for (const [cx, cz] of corners) {
       const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.09, 0.56, 4), stoneMat);
       shaft.position.set(cx, 0.28, cz);
@@ -1337,7 +1551,6 @@ export function buildThemeLoophole(
     baseRim.position.y = 0.045;
     group.add(baseRim);
 
-    // Twin tilted counter-rotating Ptolemaic brass astrolabe armillary rings
     const armillary1 = new THREE.Mesh(
       new THREE.TorusGeometry(0.56, 0.022, 8, 32),
       new THREE.MeshStandardMaterial({
@@ -1373,7 +1586,6 @@ export function buildThemeLoophole(
     beam.position.y = 0.42;
     group.add(armillary1, armillary2, beam);
   } else {
-    // Greek: Marble Oracle Rift framed by 4 short broken fluted Doric column stumps
     const marbleMat = new THREE.MeshStandardMaterial({ color: 0xd8d2c4, roughness: 0.72 });
     const heights = [0.54, 0.38, 0.48, 0.62];
     corners.forEach(([cx, cz], i) => {
@@ -1426,487 +1638,1624 @@ export function buildThemeLoophole(
 }
 
 // ============================================================================
-// 4. THEME-MATCHED NPCs (ENEMY CUSTOMIZATIONS & ARTICULATED WWI SOLDIERS)
+// 4. AAA GUARDIANS & THEME-MATCHED PLAYABLE HEROES
 // ============================================================================
 
+function cloneAndStyleMaterials(
+  modelRoot: THREE.Object3D,
+  tintHex?: number,
+  metalnessBoost?: number,
+  roughnessOverride?: number,
+): void {
+  if (tintHex === undefined && metalnessBoost === undefined && roughnessOverride === undefined) {
+    return;
+  }
+  const tint = tintHex !== undefined ? new THREE.Color(tintHex) : null;
+  modelRoot.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh) || !obj.material) return;
+    const cloneMat = (m: THREE.Material): THREE.Material => {
+      const cloned = m.clone();
+      if (cloned instanceof THREE.MeshStandardMaterial) {
+        if (tint) cloned.color.multiply(tint);
+        if (metalnessBoost !== undefined) {
+          cloned.metalness = Math.min(0.95, Math.max(cloned.metalness, metalnessBoost));
+          cloned.envMapIntensity = 1.65;
+        }
+        if (roughnessOverride !== undefined) {
+          cloned.roughness = roughnessOverride;
+        }
+      }
+      return cloned;
+    };
+    obj.material = Array.isArray(obj.material)
+      ? obj.material.map(cloneMat)
+      : cloneMat(obj.material);
+    obj.userData['clonedMaterials'] = true;
+  });
+}
+
+function normalizeProceduralActor(root: THREE.Group, targetHeight: number): void {
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root);
+  const h = box.max.y - box.min.y;
+  const scale = h > 1e-4 ? targetHeight / h : 1;
+  root.scale.setScalar(scale);
+  root.position.y = -box.min.y * scale;
+}
+
+function findSkeletonBone(
+  root: THREE.Object3D,
+  patterns: readonly RegExp[],
+): THREE.Object3D | null {
+  for (const rx of patterns) {
+    let found: THREE.Object3D | null = null;
+    root.traverse((obj) => {
+      if (!found && rx.test(obj.name)) {
+        found = obj;
+      }
+    });
+    if (found) return found;
+  }
+  return null;
+}
+
 /**
- * Clones materials on a rigged enemy GLTF so per-theme color/metalness styling never
- * mutates the cached model, then attaches bespoke theme headgear/weapons/shields.
+ * Safely re-parents world-positioned gear/headgear onto a real GLTF skeleton bone so horns,
+ * crests, capes, and weapons move organically with idle breathing & walk cycles.
+ */
+function attachToSkeletonBone(
+  actorGroup: THREE.Group,
+  modelRoot: THREE.Object3D,
+  partGroup: THREE.Group,
+  bonePatterns: readonly RegExp[],
+): void {
+  markOwned(partGroup);
+  actorGroup.add(partGroup);
+  actorGroup.updateMatrixWorld(true);
+  const bone = findSkeletonBone(modelRoot, bonePatterns);
+  if (bone) {
+    bone.updateWorldMatrix(true, false);
+    bone.attach(partGroup);
+  }
+}
+
+function createPaintedFaceTexture(kind: 'soldier' | 'scholar' | 'raider'): THREE.CanvasTexture {
+  const w = 128;
+  const h = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    // Base skin tone across sphere UV (front face sits at u=0.25..0.75; centered at u=0.5 after rotation.y=-PI/2)
+    ctx.fillStyle = kind === 'raider' ? '#a8724a' : '#c99672';
+    ctx.fillRect(0, 0, w, h);
+
+    const cx = w * 0.5;
+    // Soft cheek/jaw shading
+    const jaw = ctx.createLinearGradient(0, h * 0.5, 0, h);
+    jaw.addColorStop(0, 'rgba(70, 38, 22, 0)');
+    jaw.addColorStop(1, 'rgba(55, 28, 16, 0.35)');
+    ctx.fillStyle = jaw;
+    ctx.fillRect(0, h * 0.5, w, h * 0.5);
+
+    // Eyebrows
+    ctx.strokeStyle = kind === 'scholar' ? '#2c1c10' : '#3a2718';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx - 18, h * 0.43);
+    ctx.lineTo(cx - 6, h * 0.45);
+    ctx.moveTo(cx + 6, h * 0.45);
+    ctx.lineTo(cx + 18, h * 0.43);
+    ctx.stroke();
+
+    // Eyes with crisp highlights
+    for (const dx of [-12, 12]) {
+      ctx.fillStyle = '#f2ede4';
+      ctx.beginPath();
+      ctx.ellipse(cx + dx, h * 0.5, 5, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = kind === 'raider' ? '#28180a' : '#2a3a4a';
+      ctx.beginPath();
+      ctx.arc(cx + dx, h * 0.5, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Nose shadow & mouth/beard
+    ctx.fillStyle = 'rgba(90, 50, 30, 0.35)';
+    ctx.fillRect(cx - 2, h * 0.52, 4, 11);
+
+    if (kind === 'scholar') {
+      ctx.fillStyle = '#332012';
+      ctx.beginPath();
+      ctx.arc(cx, h * 0.74, 22, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (kind === 'soldier') {
+      ctx.fillStyle = 'rgba(65, 42, 26, 0.32)';
+      ctx.fillRect(cx - 12, h * 0.66, 24, 10);
+      ctx.fillStyle = '#6e4032';
+      ctx.fillRect(cx - 7, h * 0.67, 14, 3);
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createWwiCoatTexture(baseHex: string): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, size, size);
+
+    // Subtle wool twill weave
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+    for (let y = 0; y < size; y += 4) {
+      ctx.fillRect(0, y, size, 1);
+    }
+
+    // Center coat placket seam + brass buttons
+    ctx.fillStyle = 'rgba(18, 15, 10, 0.4)';
+    ctx.fillRect(size * 0.49, 0, 4, size);
+    ctx.fillStyle = '#d9b152';
+    for (let y = 36; y <= 156; y += 30) {
+      ctx.beginPath();
+      ctx.arc(size * 0.5, y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Stitched breast pockets
+    ctx.strokeStyle = 'rgba(20, 16, 10, 0.45)';
+    ctx.lineWidth = 2.5;
+    for (const px of [size * 0.28, size * 0.58]) {
+      ctx.strokeRect(px, 52, 34, 38);
+      ctx.fillStyle = 'rgba(0,0,0,0.12)';
+      ctx.fillRect(px, 52, 34, 12);
+    }
+
+    // Mud splatter along the trench coat hem
+    const mud = ctx.createLinearGradient(0, size * 0.72, 0, size);
+    mud.addColorStop(0, 'rgba(42, 30, 18, 0)');
+    mud.addColorStop(1, 'rgba(38, 26, 15, 0.68)');
+    ctx.fillStyle = mud;
+    ctx.fillRect(0, size * 0.72, size, size * 0.28);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createAutomatonPlateTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, 0, size, size);
+    grad.addColorStop(0, '#f2ca68');
+    grad.addColorStop(0.5, '#d4a23c');
+    grad.addColorStop(1, '#9f7424');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+
+    // Panel seams + verdigris patina lines + bronze rivets
+    ctx.strokeStyle = '#3d2c12';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(10, 10, size - 20, size - 20);
+    ctx.strokeRect(10, size * 0.5, size - 20, 2);
+
+    ctx.fillStyle = 'rgba(45, 138, 126, 0.28)';
+    ctx.fillRect(14, size * 0.46, size - 28, 14);
+    ctx.fillRect(14, size - 28, size - 28, 14);
+
+    ctx.fillStyle = '#fff0b8';
+    for (let x = 24; x < size - 16; x += 36) {
+      ctx.beginPath();
+      ctx.arc(x, 22, 3.5, 0, Math.PI * 2);
+      ctx.arc(x, size - 22, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createScholarRobeTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#e7ddc6';
+    ctx.fillRect(0, 0, size, size);
+    // Vertical chiton pleats
+    for (let x = 0; x < size; x += 16) {
+      ctx.fillStyle = 'rgba(110, 96, 74, 0.14)';
+      ctx.fillRect(x, 0, 4, size);
+    }
+    // Royal-blue Greek key embroidery along hem
+    ctx.fillStyle = '#1b4b92';
+    ctx.fillRect(0, size - 44, size, 32);
+    ctx.strokeStyle = '#e8c15e';
+    ctx.lineWidth = 3;
+    for (let x = 8; x < size; x += 24) {
+      ctx.strokeRect(x, size - 38, 16, 20);
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createFlashlightBeamTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 0, 128);
+    grad.addColorStop(0, 'rgba(255, 240, 190, 0.38)');
+    grad.addColorStop(0.55, 'rgba(235, 220, 170, 0.12)');
+    grad.addColorStop(1, 'rgba(220, 205, 160, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 64, 128);
+  }
+  return new THREE.CanvasTexture(canvas);
+}
+
+/**
+ * Applies AAA PBR material upgrades, bone-parented sculpted weapons/regalia, and HDR eye flares
+ * to GLTF-backed Guardians.
  */
 export function applyThemeEnemyStyling(
   actorGroup: THREE.Group,
   modelRoot: THREE.Object3D,
   blueprint: ThemeEnemyBlueprint,
-): void {
+  glowTex?: THREE.CanvasTexture,
+): GuardianVfx {
+  const vfx: GuardianVfx = { flares: [] };
   if (blueprint.scaleMultiplier) {
     const [sx, sy, sz] = blueprint.scaleMultiplier;
     modelRoot.scale.multiply(new THREE.Vector3(sx, sy, sz));
   }
 
-  // Clone mesh materials safely so each theme's tint/metallic finish stays isolated.
-  if (
-    blueprint.tintHex !== undefined ||
-    blueprint.metalnessBoost !== undefined ||
-    blueprint.roughnessOverride !== undefined
-  ) {
-    const tint = blueprint.tintHex !== undefined ? new THREE.Color(blueprint.tintHex) : null;
-    modelRoot.traverse((obj) => {
-      if (!(obj instanceof THREE.Mesh) || !obj.material) return;
-      const cloneMat = (m: THREE.Material): THREE.Material => {
-        const cloned = m.clone();
-        if (cloned instanceof THREE.MeshStandardMaterial) {
-          if (tint) cloned.color.multiply(tint);
-          if (blueprint.metalnessBoost !== undefined) {
-            cloned.metalness = Math.min(0.95, Math.max(cloned.metalness, blueprint.metalnessBoost));
-          }
-          if (blueprint.roughnessOverride !== undefined) {
-            cloned.roughness = blueprint.roughnessOverride;
-          }
-        }
-        return cloned;
-      };
-      obj.material = Array.isArray(obj.material)
-        ? obj.material.map(cloneMat)
-        : cloneMat(obj.material);
-      obj.userData['clonedMaterials'] = true;
-    });
-  }
+  cloneAndStyleMaterials(
+    modelRoot,
+    blueprint.tintHex,
+    blueprint.metalnessBoost,
+    blueprint.roughnessOverride,
+  );
 
-  // Measure normalized height so headgear/weapons attach accurately regardless of GLTF origin.
   actorGroup.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(modelRoot);
   const h = Math.max(1.1, box.max.y - box.min.y);
 
+  const metalBump = createBrushedMetalBump();
+  const fabricBump = createFabricGrainBump();
+
   const goldMat = new THREE.MeshStandardMaterial({
-    color: 0xeec258,
-    roughness: 0.26,
-    metalness: 0.88,
+    color: 0xf0c55b,
+    bumpMap: metalBump,
+    bumpScale: 0.015,
+    roughness: 0.22,
+    metalness: 0.92,
+    envMapIntensity: 1.9,
   });
   const lapisMat = new THREE.MeshStandardMaterial({
-    color: 0x1b468c,
-    roughness: 0.38,
-    metalness: 0.35,
+    color: 0x184896,
+    bumpMap: fabricBump,
+    bumpScale: 0.012,
+    roughness: 0.36,
+    metalness: 0.32,
   });
   const crimsonMat = new THREE.MeshStandardMaterial({
-    color: 0xa81f1b,
-    roughness: 0.65,
-    metalness: 0.1,
+    color: 0x9e1b18,
+    bumpMap: fabricBump,
+    bumpScale: 0.018,
+    roughness: 0.68,
+    metalness: 0.08,
   });
   const darkBronzeMat = new THREE.MeshStandardMaterial({
-    color: 0x3b2c1e,
-    roughness: 0.45,
-    metalness: 0.72,
+    color: 0x453320,
+    bumpMap: metalBump,
+    bumpScale: 0.018,
+    roughness: 0.36,
+    metalness: 0.82,
+    envMapIntensity: 1.6,
+  });
+  const damascusMat = new THREE.MeshStandardMaterial({
+    color: 0xc4ccd4,
+    bumpMap: metalBump,
+    bumpScale: 0.02,
+    roughness: 0.22,
+    metalness: 0.94,
+    envMapIntensity: 2.0,
   });
 
-  const adornments = new THREE.Group();
+  const headParts = new THREE.Group();
+  const torsoParts = new THREE.Group();
+
+  const addFlare = (
+    parent: THREE.Group,
+    x: number,
+    y: number,
+    z: number,
+    color: number,
+    s = 0.14,
+  ) => {
+    if (!glowTex) return;
+    const sp = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTex,
+        color,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    sp.position.set(x, y, z);
+    sp.scale.set(s, s, 1);
+    parent.add(sp);
+    vfx.flares.push(sp);
+  };
 
   switch (blueprint.style) {
     case 'pharaonic-guard': {
-      // Golden Uraeus crest & lapis-gold Egyptian collar + spear shaft
-      const crest = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.2, 0.24), goldMat);
-      crest.position.set(0, h + 0.04, 0);
-      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.045, 6, 16), lapisMat);
-      collar.rotation.x = Math.PI / 2;
-      collar.position.set(0, h * 0.74, 0.02);
-      adornments.add(crest, collar);
+      const crest = new THREE.Mesh(createSweepingCrestGeometry(), goldMat);
+      crest.rotation.y = Math.PI / 2;
+      crest.position.set(0, h + 0.05, -0.02);
+      crest.castShadow = true;
+      headParts.add(crest);
+
+      const collarOuter = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.042, 8, 20), goldMat);
+      collarOuter.rotation.x = Math.PI / 2;
+      collarOuter.position.set(0, h * 0.74, 0.02);
+      const collarInlay = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.035, 8, 20), lapisMat);
+      collarInlay.rotation.x = Math.PI / 2;
+      collarInlay.position.set(0, h * 0.75, 0.02);
+      torsoParts.add(collarOuter, collarInlay);
       break;
     }
     case 'pharaonic-mummy': {
-      // Golden pharaonic collar & brow uraeus medallion
-      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.042, 6, 16), goldMat);
-      collar.rotation.x = Math.PI / 2;
-      collar.position.set(0, h * 0.75, 0.02);
-      const brow = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), goldMat);
-      brow.position.set(0, h * 0.94, 0.17);
-      adornments.add(collar, brow);
+      const collarGold = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.04, 8, 20), goldMat);
+      collarGold.rotation.x = Math.PI / 2;
+      collarGold.position.set(0, h * 0.75, 0.02);
+      const collarLapis = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.028, 8, 20), lapisMat);
+      collarLapis.rotation.x = Math.PI / 2;
+      collarLapis.position.set(0, h * 0.76, 0.025);
+      torsoParts.add(collarGold, collarLapis);
+
+      const uraeus = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.13, 6), goldMat);
+      uraeus.position.set(0, h * 0.96, 0.16);
+      uraeus.rotation.x = 0.25;
+      headParts.add(uraeus);
+
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x7affdf });
+      for (const sx of [-0.048, 0.048]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), eyeMat);
+        eye.position.set(sx, h * 0.89, 0.14);
+        headParts.add(eye);
+        addFlare(headParts, sx, h * 0.89, 0.16, 0x5effd0, 0.13);
+      }
       break;
     }
     case 'pharaonic-anubis': {
-      // Sculpted obsidian Anubis jackal head with tall pointed ears, gold-lapis Nemes & Ankh staff
       const obsidianMat = new THREE.MeshStandardMaterial({
-        color: 0x1b1a1f,
-        roughness: 0.42,
-        metalness: 0.35,
+        color: 0x16151c,
+        bumpMap: metalBump,
+        bumpScale: 0.01,
+        roughness: 0.34,
+        metalness: 0.45,
+        envMapIntensity: 1.5,
       });
-      const snout = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.24, 6), obsidianMat);
-      snout.rotation.x = Math.PI / 2;
-      snout.position.set(0, h * 0.89, 0.2);
 
-      // Tall pointed jackal ears
-      for (const sx of [-0.09, 0.09]) {
-        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.28, 5), obsidianMat);
-        ear.position.set(sx, h + 0.09, 0.01);
-        ear.rotation.z = -sx * 1.1;
-        const innerEar = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.2, 5), goldMat);
-        innerEar.position.set(sx, h + 0.08, 0.03);
-        innerEar.rotation.z = -sx * 1.1;
-        adornments.add(ear, innerEar);
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), obsidianMat);
+      skull.scale.set(0.92, 1.05, 1.08);
+      skull.position.set(0, h * 0.9, 0.02);
+      const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.088, 0.24, 10), obsidianMat);
+      snout.rotation.x = Math.PI / 2 + 0.12;
+      snout.position.set(0, h * 0.87, 0.18);
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), obsidianMat);
+      nose.position.set(0, h * 0.855, 0.295);
+      headParts.add(skull, snout, nose);
+
+      for (const sx of [-0.085, 0.085]) {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.32, 8), obsidianMat);
+        ear.position.set(sx, h + 0.11, -0.01);
+        ear.rotation.z = -sx * 0.9;
+        ear.castShadow = true;
+        const innerEar = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.24, 6), goldMat);
+        innerEar.position.set(sx, h + 0.1, 0.02);
+        innerEar.rotation.z = -sx * 0.9;
+        headParts.add(ear, innerEar);
       }
 
-      // Striped Nemes side flaps framing the shoulders
       for (const sx of [-0.18, 0.18]) {
-        const flap = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.32, 0.16), lapisMat);
+        const flap = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.34, 8), lapisMat);
+        flap.scale.set(0.8, 1, 1.3);
         flap.position.set(sx, h * 0.8, 0.02);
         flap.rotation.z = sx * 0.65;
-        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.096, 0.04, 0.165), goldMat);
-        stripe.position.set(sx, h * 0.82, 0.02);
-        stripe.rotation.z = sx * 0.65;
-        adornments.add(flap, stripe);
+        headParts.add(flap);
+        for (let st = 0; st < 3; st++) {
+          const band = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.028, 0.17), goldMat);
+          band.position.set(sx, h * 0.74 + st * 0.075, 0.025);
+          band.rotation.z = sx * 0.65;
+          headParts.add(band);
+        }
       }
 
-      // Glowing golden jackal eyes
-      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffd24d });
-      for (const sx of [-0.055, 0.055]) {
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 6), eyeMat);
-        eye.position.set(sx, h * 0.91, 0.15);
-        adornments.add(eye);
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffe478 });
+      for (const sx of [-0.056, 0.056]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), eyeMat);
+        eye.position.set(sx, h * 0.91, 0.13);
+        headParts.add(eye);
+        addFlare(headParts, sx, h * 0.91, 0.155, 0xffcc42, 0.16);
       }
 
-      // Golden Ankh staff held vertically beside the right hand
-      const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.48, 8), goldMat);
-      staff.position.set(0.38, 0.78, 0.18);
-      const crossbar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.036, 0.036), goldMat);
-      crossbar.position.set(0.38, 1.38, 0.18);
-      const loop = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.024, 8, 18), goldMat);
-      loop.scale.set(0.82, 1.15, 1);
-      loop.position.set(0.38, 1.5, 0.18);
-      adornments.add(snout, staff, crossbar, loop);
+      const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 1.56, 10), goldMat);
+      staff.position.set(0.39, 0.8, 0.18);
+      staff.castShadow = true;
+      const crossbar = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.04, 0.04), goldMat);
+      crossbar.position.set(0.39, 1.4, 0.18);
+      const loop = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.026, 10, 22), goldMat);
+      loop.scale.set(0.84, 1.18, 1);
+      loop.position.set(0.39, 1.54, 0.18);
+      const coreOrb = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.044, 1),
+        new THREE.MeshBasicMaterial({ color: 0x62fff2 }),
+      );
+      coreOrb.position.set(0.39, 1.54, 0.18);
+      torsoParts.add(staff, crossbar, loop, coreOrb);
+      addFlare(torsoParts, 0.39, 1.54, 0.18, 0x3ef2e6, 0.36);
       break;
     }
     case 'alexandria-hoplite': {
-      // Royal cobalt-blue Macedonian helmet crest & gilded shoulder cape
-      const plume = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.22, 0.3), lapisMat);
-      plume.position.set(0, h + 0.05, -0.02);
-      const cape = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.72, 0.05), lapisMat);
-      cape.position.set(0, h * 0.48, -0.2);
-      cape.rotation.x = 0.14;
-      adornments.add(plume, cape);
-      break;
-    }
-    case 'alexandria-raider': {
-      // KayKit hooded rogue already has a sculpted hood, cloak, and dual daggers;
-      // rely on the desert-sand material tint so nothing floats off its animated upper body.
-      break;
-    }
-    case 'alexandria-automaton': {
-      // Gleaming Golden Pharaoh Automaton: Nemes crown, broad bronze pauldrons & glowing amber eyes
-      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.24, 8), goldMat);
-      crown.position.set(0, h * 0.93, -0.02);
-      for (const sx of [-0.21, 0.21]) {
-        const flap = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.3, 0.18), lapisMat);
-        flap.position.set(sx, h * 0.82, 0.02);
-        flap.rotation.z = sx * 0.55;
-        const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), goldMat);
-        pauldron.position.set(sx * 1.45, h * 0.73, 0);
-        adornments.add(flap, pauldron);
-      }
-      const visor = new THREE.Mesh(
-        new THREE.BoxGeometry(0.16, 0.036, 0.04),
-        new THREE.MeshBasicMaterial({ color: 0xffe066 }),
+      const crest = new THREE.Mesh(createSweepingCrestGeometry(), lapisMat);
+      crest.rotation.y = Math.PI / 2;
+      crest.position.set(0, h + 0.05, -0.02);
+      crest.castShadow = true;
+      headParts.add(crest);
+
+      const cape = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.2, 0.34, 0.82, 10, 1, true, Math.PI * 0.65, Math.PI * 0.7),
+        lapisMat,
       );
-      visor.position.set(0, h * 0.88, 0.17);
-      adornments.add(crown, visor);
+      cape.position.set(0, h * 0.44, -0.04);
+      cape.castShadow = true;
+      const clasp = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), goldMat);
+      clasp.position.set(0.16, h * 0.72, 0.1);
+      torsoParts.add(cape, clasp);
       break;
     }
     case 'greek-spartan': {
-      // Iconic crimson Spartan horsehair plume & flowing crimson cape
-      const plume = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.24, 0.34), crimsonMat);
-      plume.position.set(0, h + 0.06, -0.03);
-      const cape = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.82, 0.05), crimsonMat);
-      cape.position.set(0, h * 0.45, -0.22);
-      cape.rotation.x = 0.16;
-      adornments.add(plume, cape);
+      const crest = new THREE.Mesh(createSweepingCrestGeometry(), crimsonMat);
+      crest.rotation.y = Math.PI / 2;
+      crest.position.set(0, h + 0.06, -0.03);
+      crest.castShadow = true;
+      headParts.add(crest);
+
+      const cape = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22, 0.36, 0.88, 12, 1, true, Math.PI * 0.62, Math.PI * 0.76),
+        crimsonMat,
+      );
+      cape.position.set(0, h * 0.42, -0.04);
+      cape.castShadow = true;
+      const clasp = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), goldMat);
+      clasp.position.set(-0.16, h * 0.73, 0.11);
+      torsoParts.add(cape, clasp);
       break;
     }
     case 'greek-minotaur': {
-      // Curved ivory Minotaur bull horns, snout, bronze nose-ring & double-headed Labrys axe
-      const ivoryMat = new THREE.MeshStandardMaterial({ color: 0xe6d9b8, roughness: 0.55 });
-      const furMat = new THREE.MeshStandardMaterial({ color: 0x472816, roughness: 0.92 });
+      const furMat = new THREE.MeshStandardMaterial({
+        color: 0x452616,
+        bumpMap: fabricBump,
+        bumpScale: 0.03,
+        roughness: 0.92,
+      });
+      const ivoryMat = new THREE.MeshStandardMaterial({
+        color: 0xeae0c2,
+        bumpMap: metalBump,
+        bumpScale: 0.015,
+        roughness: 0.46,
+        metalness: 0.08,
+      });
 
-      const bullHead = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.24, 0.28), furMat);
-      bullHead.position.set(0, h * 0.9, 0.06);
-      const noseRing = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.012, 6, 14), goldMat);
-      noseRing.position.set(0, h * 0.84, 0.21);
+      const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 12), furMat);
+      cranium.scale.set(1.05, 0.96, 1.12);
+      cranium.position.set(0, h * 0.91, 0.04);
+      cranium.castShadow = true;
+      const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.125, 0.22, 10), furMat);
+      muzzle.rotation.x = Math.PI / 2 + 0.2;
+      muzzle.position.set(0, h * 0.86, 0.19);
+      const noseRing = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.014, 8, 18), goldMat);
+      noseRing.position.set(0, h * 0.81, 0.29);
+      headParts.add(cranium, muzzle, noseRing);
 
-      for (const sx of [-1, 1]) {
-        const hornBase = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.032, 0.052, 0.24, 8),
-          ivoryMat,
-        );
-        hornBase.position.set(sx * 0.22, h * 0.99, 0.04);
-        hornBase.rotation.z = -sx * 1.15;
-        const hornTip = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.22, 8), ivoryMat);
-        hornTip.position.set(sx * 0.32, h + 0.11, 0.09);
-        hornTip.rotation.z = -sx * 0.35;
-        hornTip.rotation.x = 0.25;
-        adornments.add(hornBase, hornTip);
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff5430 });
+      for (const sx of [-0.075, 0.075]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), eyeMat);
+        eye.position.set(sx, h * 0.92, 0.17);
+        headParts.add(eye);
+        addFlare(headParts, sx, h * 0.92, 0.19, 0xff4526, 0.16);
       }
 
-      // Double-headed Minoan Labrys battle axe
-      const steelMat = new THREE.MeshStandardMaterial({
-        color: 0xaab0b6,
-        roughness: 0.3,
-        metalness: 0.88,
-      });
+      for (const sx of [-1, 1] as const) {
+        const horn = createMinotaurHorn(sx, ivoryMat);
+        horn.position.set(0, h * 0.95, 0.03);
+        headParts.add(horn);
+      }
+
+      const harness = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.038, 8, 20), darkBronzeMat);
+      harness.rotation.x = Math.PI / 2;
+      harness.position.set(0, h * 0.72, 0);
+      const beltBoss = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.04, 14), goldMat);
+      beltBoss.rotation.x = Math.PI / 2;
+      beltBoss.position.set(0, h * 0.48, 0.24);
+
       const axeHandle = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.025, 0.025, 1.38, 8),
+        new THREE.CylinderGeometry(0.026, 0.03, 1.5, 10),
         darkBronzeMat,
       );
-      axeHandle.position.set(0.42, 0.72, 0.22);
-      axeHandle.rotation.x = 0.25;
-      for (const sx of [-1, 1]) {
-        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.24, 0.025), steelMat);
-        blade.position.set(0.42 + sx * 0.12, 1.24, 0.36);
-        blade.rotation.x = 0.25;
-        adornments.add(blade);
-      }
-      adornments.add(bullHead, noseRing, axeHandle);
+      axeHandle.position.set(0.45, 0.74, 0.22);
+      axeHandle.rotation.x = 0.24;
+      axeHandle.castShadow = true;
+      const labrysBlade = new THREE.Mesh(createLabrysBladeGeometry(), damascusMat);
+      labrysBlade.position.set(0.45, 1.32, 0.36);
+      labrysBlade.rotation.x = 0.24;
+      labrysBlade.castShadow = true;
+      const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), goldMat);
+      pommel.position.set(0.45, 0.06, 0.05);
+      torsoParts.add(harness, beltBoss, axeHandle, labrysBlade, pommel);
       break;
     }
     case 'greek-archer': {
-      // Aegean-blue tattered Greek cloak, back quiver & curved bow
-      const cloakMat = new THREE.MeshStandardMaterial({ color: 0x2c5c8a, roughness: 0.85 });
-      const bowWood = new THREE.MeshStandardMaterial({ color: 0x5c381a, roughness: 0.82 });
-      const cloak = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.72, 0.045), cloakMat);
-      cloak.position.set(0, h * 0.48, -0.19);
-      cloak.rotation.x = 0.12;
+      const cloakMat = new THREE.MeshStandardMaterial({
+        color: 0x26588a,
+        bumpMap: fabricBump,
+        bumpScale: 0.02,
+        roughness: 0.84,
+      });
+      const bowWood = new THREE.MeshStandardMaterial({ color: 0x5c3618, roughness: 0.72 });
+
+      const cape = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.32, 0.8, 10, 1, true, Math.PI * 0.65, Math.PI * 0.7),
+        cloakMat,
+      );
+      cape.position.set(0, h * 0.45, -0.05);
+      torsoParts.add(cape);
+
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x6ae8ff });
+      for (const sx of [-0.045, 0.045]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.017, 6, 6), eyeMat);
+        eye.position.set(sx, h * 0.9, 0.13);
+        headParts.add(eye);
+        addFlare(headParts, sx, h * 0.9, 0.15, 0x5ce0ff, 0.12);
+      }
+
       const quiver = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.055, 0.045, 0.42, 8),
+        new THREE.CylinderGeometry(0.058, 0.045, 0.46, 10),
         darkBronzeMat,
       );
-      quiver.position.set(0.12, h * 0.68, -0.22);
-      quiver.rotation.z = -0.35;
-      const bow = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.022, 6, 18, Math.PI), bowWood);
-      bow.position.set(-0.34, h * 0.56, 0.24);
-      bow.rotation.y = Math.PI / 2;
-      bow.rotation.z = -Math.PI / 2;
-      adornments.add(cloak, quiver, bow);
+      quiver.position.set(0.14, h * 0.68, -0.22);
+      quiver.rotation.z = -0.34;
+      torsoParts.add(quiver);
+      for (let i = -1; i <= 1; i++) {
+        const fletch = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.08, 4), crimsonMat);
+        fletch.position.set(0.2 + i * 0.025, h * 0.88, -0.22);
+        torsoParts.add(fletch);
+      }
+
+      const bowCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.34, h * 0.25, 0.16),
+        new THREE.Vector3(-0.34, h * 0.42, 0.34),
+        new THREE.Vector3(-0.34, h * 0.58, 0.38),
+        new THREE.Vector3(-0.34, h * 0.74, 0.34),
+        new THREE.Vector3(-0.34, h * 0.91, 0.16),
+      ]);
+      const bow = new THREE.Mesh(new THREE.TubeGeometry(bowCurve, 20, 0.02, 8, false), bowWood);
+      bow.castShadow = true;
+      const bowstring = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.004, 0.004, h * 0.66, 4),
+        new THREE.MeshBasicMaterial({ color: 0xe6dec8 }),
+      );
+      bowstring.position.set(-0.34, h * 0.58, 0.16);
+      const arrow = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.55, 6), bowWood);
+      arrow.rotation.x = Math.PI / 2;
+      arrow.position.set(-0.34, h * 0.58, 0.35);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.07, 4), damascusMat);
+      tip.rotation.x = Math.PI / 2;
+      tip.position.set(-0.34, h * 0.58, 0.64);
+      torsoParts.add(bow, bowstring, arrow, tip);
       break;
     }
     default:
       break;
   }
 
-  markOwned(adornments);
-  actorGroup.add(adornments);
+  // Bone-parent headgear to real Head bone and capes/weapons to Spine bone for organic animation!
+  if (headParts.children.length > 0) {
+    attachToSkeletonBone(actorGroup, modelRoot, headParts, [/^Bip001 Head$/i, /^Head$/i]);
+  }
+  if (torsoParts.children.length > 0) {
+    attachToSkeletonBone(actorGroup, modelRoot, torsoParts, [
+      /^Spine02$/i,
+      /^Bip001 Spine1$/i,
+      /^Spine01$/i,
+      /^Spine$/i,
+    ]);
+  }
+  return vfx;
 }
 
 /**
- * Builds an articulated 3D WWI trench soldier actor with authentic era gear:
- * - wwi-infantry: Field-grey greatcoat, Stahlhelm steel helmet, leather Y-straps, Mauser rifle + bayonet
- * - wwi-raider: Muddy olive tunic, spiked camo helmet, gas-scarf, spiked trench mace & knife
- * - wwi-patrol: Khaki uniform, Brodie dish helmet, rolled canvas bedroll pack & dispatch satchel
+ * Applies theme hero styling & bone-parented regalia to GLTF-backed Heroes.
  */
-export function buildWwiSoldierVisual(style: 'wwi-infantry' | 'wwi-raider' | 'wwi-patrol'): {
+export function applyThemeHeroStyling(
+  actorGroup: THREE.Group,
+  modelRoot: THREE.Object3D,
+  blueprint: HeroBlueprint,
+): void {
+  cloneAndStyleMaterials(
+    modelRoot,
+    blueprint.tintHex,
+    blueprint.metalnessBoost,
+    blueprint.roughnessOverride,
+  );
+
+  if (blueprint.style !== 'greek-champion') return;
+
+  actorGroup.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(modelRoot);
+  const h = Math.max(1.1, box.max.y - box.min.y);
+  const fabricBump = createFabricGrainBump();
+
+  const athenianBlue = new THREE.MeshStandardMaterial({
+    color: 0x1a56b8,
+    bumpMap: fabricBump,
+    bumpScale: 0.015,
+    roughness: 0.52,
+    metalness: 0.14,
+  });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xf4c860,
+    roughness: 0.24,
+    metalness: 0.9,
+    envMapIntensity: 1.9,
+  });
+
+  const headParts = new THREE.Group();
+  const crest = new THREE.Mesh(createSweepingCrestGeometry(), athenianBlue);
+  crest.rotation.y = Math.PI / 2;
+  crest.position.set(0, h + 0.06, -0.02);
+  crest.castShadow = true;
+  headParts.add(crest);
+
+  const torsoParts = new THREE.Group();
+  const cape = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.2, 0.36, 0.84, 12, 1, true, Math.PI * 0.62, Math.PI * 0.76),
+    athenianBlue,
+  );
+  cape.position.set(0, h * 0.43, -0.04);
+  cape.castShadow = true;
+  const clasp = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), goldMat);
+  clasp.position.set(0.16, h * 0.73, 0.1);
+  torsoParts.add(cape, clasp);
+
+  attachToSkeletonBone(actorGroup, modelRoot, headParts, [/^Bip001 Head$/i, /^Head$/i]);
+  attachToSkeletonBone(actorGroup, modelRoot, torsoParts, [
+    /^Bip001 Spine1$/i,
+    /^Spine02$/i,
+    /^Spine$/i,
+  ]);
+}
+
+/**
+ * AAA Sculpted Articulated Alexandrian Desert Raider (dual Damascus shamshirs, wrapped turban & veil).
+ */
+export function buildAlexandriaRaiderVisual(glowTex?: THREE.CanvasTexture): {
   root: THREE.Group;
   rig: ProceduralBipedRig;
+  vfx: GuardianVfx;
 } {
   const root = new THREE.Group();
+  const vfx: GuardianVfx = { flares: [] };
+  const metalBump = createBrushedMetalBump();
+  const fabricBump = createFabricGrainBump();
+  const faceTex = createPaintedFaceTexture('raider');
 
-  const coatColor =
-    style === 'wwi-infantry' ? 0x4d564e : style === 'wwi-raider' ? 0x5c533c : 0x766644;
-  const pantsColor = style === 'wwi-infantry' ? 0x3b423c : 0x4b412e;
+  const clothMat = new THREE.MeshStandardMaterial({
+    color: 0x6b543a,
+    bumpMap: fabricBump,
+    bumpScale: 0.02,
+    roughness: 0.86,
+  });
+  const turbanMat = new THREE.MeshStandardMaterial({
+    color: 0xdcc59b,
+    bumpMap: fabricBump,
+    bumpScale: 0.02,
+    roughness: 0.84,
+  });
+  const veilMat = new THREE.MeshStandardMaterial({ color: 0x2c241d, roughness: 0.9 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xb67d52, roughness: 0.72 });
+  const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.72 });
+  const crimsonMat = new THREE.MeshStandardMaterial({
+    color: 0x9c2420,
+    bumpMap: fabricBump,
+    bumpScale: 0.015,
+    roughness: 0.74,
+  });
+  const bronzeMat = new THREE.MeshStandardMaterial({
+    color: 0xc29346,
+    bumpMap: metalBump,
+    bumpScale: 0.015,
+    roughness: 0.28,
+    metalness: 0.86,
+    envMapIntensity: 1.7,
+  });
+  const bladeMat = new THREE.MeshStandardMaterial({
+    color: 0xd2dce4,
+    bumpMap: metalBump,
+    bumpScale: 0.02,
+    roughness: 0.2,
+    metalness: 0.94,
+    envMapIntensity: 2.0,
+  });
+
+  const makeLeg = (sx: number): { leg: THREE.Group; knee: THREE.Group } => {
+    const leg = new THREE.Group();
+    leg.position.set(sx * 0.12, 0.58, 0);
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.072, 0.26, 10), clothMat);
+    thigh.position.y = -0.13;
+    thigh.castShadow = true;
+    const knee = new THREE.Group();
+    knee.position.y = -0.26;
+    const calf = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.17, 10), clothMat);
+    calf.position.y = -0.085;
+    calf.castShadow = true;
+    const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.068, 0.18, 10), veilMat);
+    boot.position.set(0, -0.23, 0.02);
+    knee.add(calf, boot);
+    leg.add(thigh, knee);
+    return { leg, knee };
+  };
+  const lLeg = makeLeg(-1);
+  const rLeg = makeLeg(1);
+  root.add(lLeg.leg, rLeg.leg);
+
+  const torso = new THREE.Group();
+  torso.position.y = 0.58;
+  root.add(torso);
+
+  // Tunic skirt + athletic vest + crimson waist sash
+  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.3, 12), clothMat);
+  skirt.position.y = 0.02;
+  skirt.castShadow = true;
+  const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.17, 0.44, 12), clothMat);
+  chest.scale.set(1.05, 1, 0.72);
+  chest.position.y = 0.34;
+  chest.castShadow = true;
+  const sash = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.048, 8, 20), crimsonMat);
+  sash.rotation.x = Math.PI / 2;
+  sash.position.y = 0.15;
+  const sashTail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.26, 0.03), crimsonMat);
+  sashTail.position.set(0, 0.0, 0.19);
+  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.055, 8, 18), turbanMat);
+  scarf.rotation.x = Math.PI / 2;
+  scarf.position.y = 0.55;
+  torso.add(skirt, chest, sash, sashTail, scarf);
+
+  // Painted head + layered wrapped desert turban + dark lower face veil + intense eyes
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 14, 12), faceMat);
+  head.position.set(0, 0.7, 0);
+  head.rotation.y = -Math.PI / 2;
+  const veil = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.125, 0.1, 12), veilMat);
+  veil.position.set(0, 0.655, 0.015);
+  const turbanBase = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.068, 10, 22), turbanMat);
+  turbanBase.rotation.x = Math.PI / 2;
+  turbanBase.position.set(0, 0.77, 0);
+  const turbanCrown = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 10), turbanMat);
+  turbanCrown.scale.set(1.05, 0.7, 1.05);
+  turbanCrown.position.set(0, 0.81, 0);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffd27a });
+  for (const sx of [-0.046, 0.046]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), eyeMat);
+    eye.position.set(sx, 0.71, 0.126);
+    torso.add(eye);
+  }
+  torso.add(head, veil, turbanBase, turbanCrown);
+
+  // Muscular multi-jointed arms with bronze bracers + dual beveled curved Damascus daggers
+  const makeArmedArm = (sx: number): { arm: THREE.Group; elbow: THREE.Group } => {
+    const arm = new THREE.Group();
+    arm.position.set(sx * 0.25, 0.5, 0);
+    arm.rotation.x = -0.35;
+    arm.rotation.z = sx * 0.14;
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.056, 0.24, 10), skinMat);
+    upper.position.y = -0.11;
+    upper.castShadow = true;
+    const elbow = new THREE.Group();
+    elbow.position.y = -0.22;
+    elbow.rotation.x = -0.22;
+    const bracer = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.052, 0.2, 10), bronzeMat);
+    bracer.position.y = -0.1;
+    bracer.castShadow = true;
+    const fist = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), skinMat);
+    fist.position.y = -0.21;
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.025, 0.03), bronzeMat);
+    guard.position.set(0, -0.21, 0.06);
+    const blade = new THREE.Mesh(createCurvedDaggerGeometry(), bladeMat);
+    blade.rotation.x = Math.PI / 2;
+    blade.position.set(-0.015, -0.21, 0.07);
+    blade.castShadow = true;
+    elbow.add(bracer, fist, guard, blade);
+    arm.add(upper, elbow);
+    return { arm, elbow };
+  };
+  const lArm = makeArmedArm(-1);
+  const rArm = makeArmedArm(1);
+  torso.add(lArm.arm, rArm.arm);
+
+  normalizeProceduralActor(root, ENEMY_HEIGHT);
+
+  if (glowTex) {
+    for (const sx of [-0.046, 0.046]) {
+      const sp = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: glowTex,
+          color: 0xffbf58,
+          transparent: true,
+          opacity: 0.72,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      sp.position.set(sx, 0.71, 0.145);
+      sp.scale.set(0.11, 0.11, 1);
+      torso.add(sp);
+      vfx.flares.push(sp);
+    }
+  }
+
+  markOwned(root);
+  return {
+    root,
+    rig: {
+      torso,
+      leftLeg: lLeg.leg,
+      rightLeg: rLeg.leg,
+      leftKnee: lLeg.knee,
+      rightKnee: rLeg.knee,
+      leftArm: lArm.arm,
+      rightArm: rArm.arm,
+      leftElbow: lArm.elbow,
+      rightElbow: rArm.elbow,
+      baseTorsoY: 0.58,
+      baseLeftArmX: -0.35,
+      baseRightArmX: -0.35,
+      phase: Math.random() * Math.PI * 2,
+    },
+    vfx,
+  };
+}
+
+/**
+ * AAA Sculpted Articulated Golden Pharaoh Automaton (ancient bronze clockwork sentinel).
+ */
+export function buildGoldenAutomatonVisual(glowTex?: THREE.CanvasTexture): {
+  root: THREE.Group;
+  rig: ProceduralBipedRig;
+  vfx: GuardianVfx;
+} {
+  const root = new THREE.Group();
+  const vfx: GuardianVfx = { flares: [] };
+  const metalBump = createBrushedMetalBump();
+  const plateTex = createAutomatonPlateTexture();
+
+  const goldArmor = new THREE.MeshStandardMaterial({
+    map: plateTex,
+    color: 0xf2d488,
+    bumpMap: metalBump,
+    bumpScale: 0.022,
+    roughness: 0.24,
+    metalness: 0.92,
+    envMapIntensity: 2.0,
+  });
+  const darkJoint = new THREE.MeshStandardMaterial({
+    color: 0x2b241d,
+    bumpMap: metalBump,
+    bumpScale: 0.018,
+    roughness: 0.42,
+    metalness: 0.85,
+  });
+  const lapisMat = new THREE.MeshStandardMaterial({
+    color: 0x1a4c94,
+    roughness: 0.34,
+    metalness: 0.35,
+  });
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0xffe885 });
+
+  const makeLeg = (sx: number): { leg: THREE.Group; knee: THREE.Group } => {
+    const leg = new THREE.Group();
+    leg.position.set(sx * 0.16, 0.6, 0);
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.082, 0.28, 10), goldArmor);
+    thigh.position.y = -0.14;
+    thigh.castShadow = true;
+    const knee = new THREE.Group();
+    knee.position.y = -0.29;
+    const kneeJoint = new THREE.Mesh(new THREE.SphereGeometry(0.088, 10, 10), darkJoint);
+    const greave = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.1, 0.28, 10), goldArmor);
+    greave.position.y = -0.16;
+    greave.castShadow = true;
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.22), goldArmor);
+    foot.position.set(0, -0.29, 0.03);
+    knee.add(kneeJoint, greave, foot);
+    leg.add(thigh, knee);
+    return { leg, knee };
+  };
+  const lLeg = makeLeg(-1);
+  const rLeg = makeLeg(1);
+  root.add(lLeg.leg, rLeg.leg);
+
+  const torso = new THREE.Group();
+  torso.position.y = 0.6;
+  root.add(torso);
+
+  const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.14, 0.2, 10), goldArmor);
+  pelvis.position.y = 0.06;
+  const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.17, 0.14, 10), darkJoint);
+  waist.position.y = 0.2;
+  const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.2, 0.38, 12), goldArmor);
+  chest.scale.set(1.06, 1, 0.8);
+  chest.position.y = 0.44;
+  chest.castShadow = true;
+  const coreRing = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.018, 8, 18), darkJoint);
+  coreRing.position.set(0, 0.44, 0.21);
+  const coreGlow = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), glowMat);
+  coreGlow.position.set(0, 0.44, 0.21);
+  torso.add(pelvis, waist, chest, coreRing, coreGlow);
+
+  // Sculpted golden Pharaoh death mask + Nemes headdress + glowing amber eyes
+  const mask = new THREE.Mesh(new THREE.SphereGeometry(0.145, 14, 12), goldArmor);
+  mask.scale.set(0.92, 1.12, 0.96);
+  mask.position.set(0, 0.78, 0.02);
+  mask.castShadow = true;
+  const nemesTop = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.18, 10), lapisMat);
+  nemesTop.position.set(0, 0.87, -0.02);
+  const beard = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.018, 0.12, 6), goldArmor);
+  beard.position.set(0, 0.63, 0.13);
+  torso.add(mask, nemesTop, beard);
+
+  for (const sx of [-1, 1]) {
+    const flap = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.3, 0.18), lapisMat);
+    flap.position.set(sx * 0.2, 0.72, 0.02);
+    flap.rotation.z = sx * 0.28;
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.036, 0.185), goldArmor);
+    stripe.position.set(sx * 0.2, 0.74, 0.02);
+    stripe.rotation.z = sx * 0.28;
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.018, 0.02), glowMat);
+    eye.position.set(sx * 0.052, 0.8, 0.145);
+    torso.add(flap, stripe, eye);
+  }
+
+  // Broad domed bronze pauldrons + heavy articulated mechanical arms with elbow joints
+  const makeArm = (sx: number): { arm: THREE.Group; elbow: THREE.Group } => {
+    const arm = new THREE.Group();
+    arm.position.set(sx * 0.34, 0.56, 0);
+    arm.rotation.x = -0.18;
+    const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 10), goldArmor);
+    pauldron.scale.set(1.05, 0.85, 1.05);
+    pauldron.castShadow = true;
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.072, 0.24, 10), goldArmor);
+    upper.position.y = -0.16;
+    const elbow = new THREE.Group();
+    elbow.position.y = -0.3;
+    elbow.rotation.x = -0.16;
+    const elbowBall = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), darkJoint);
+    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.095, 0.24, 10), goldArmor);
+    forearm.position.y = -0.14;
+    forearm.castShadow = true;
+    const fist = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.11), darkJoint);
+    fist.position.y = -0.28;
+    elbow.add(elbowBall, forearm, fist);
+    arm.add(pauldron, upper, elbow);
+    return { arm, elbow };
+  };
+  const lArm = makeArm(-1);
+  const rArm = makeArm(1);
+  torso.add(lArm.arm, rArm.arm);
+
+  normalizeProceduralActor(root, ENEMY_HEIGHT * 1.06);
+
+  if (glowTex) {
+    const addFlare = (x: number, y: number, z: number, color: number, s: number) => {
+      const sp = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: glowTex,
+          color,
+          transparent: true,
+          opacity: 0.9,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      sp.position.set(x, y, z);
+      sp.scale.set(s, s, 1);
+      torso.add(sp);
+      vfx.flares.push(sp);
+    };
+    addFlare(0, 0.44, 0.26, 0xffd058, 0.34);
+    addFlare(-0.052, 0.8, 0.165, 0xffd862, 0.12);
+    addFlare(0.052, 0.8, 0.165, 0xffd862, 0.12);
+  }
+
+  markOwned(root);
+  return {
+    root,
+    rig: {
+      torso,
+      leftLeg: lLeg.leg,
+      rightLeg: rLeg.leg,
+      leftKnee: lLeg.knee,
+      rightKnee: rLeg.knee,
+      leftArm: lArm.arm,
+      rightArm: rArm.arm,
+      leftElbow: lArm.elbow,
+      rightElbow: rArm.elbow,
+      baseTorsoY: 0.6,
+      baseLeftArmX: -0.18,
+      baseRightArmX: -0.18,
+      phase: Math.random() * Math.PI * 2,
+    },
+    vfx,
+  };
+}
+
+/**
+ * AAA Sculpted Articulated WWI Trench Soldier (both Guardians with volumetric flashlight cones and Allied Hero Scout).
+ */
+export function buildWwiSoldierVisual(
+  style: 'wwi-infantry' | 'wwi-raider' | 'wwi-patrol' | 'wwi-scout',
+  glowTex?: THREE.CanvasTexture,
+): { root: THREE.Group; rig: ProceduralBipedRig; vfx: GuardianVfx } {
+  const root = new THREE.Group();
+  const vfx: GuardianVfx = { flares: [] };
+  const metalBump = createBrushedMetalBump();
+  const fabricBump = createFabricGrainBump();
+  const faceTex = createPaintedFaceTexture('soldier');
+
+  const isHero = style === 'wwi-scout';
+  const coatHex =
+    style === 'wwi-infantry'
+      ? '#4b554e'
+      : style === 'wwi-raider'
+        ? '#564e39'
+        : style === 'wwi-scout'
+          ? '#8a7549'
+          : '#726342';
+  const coatTex = createWwiCoatTexture(coatHex);
+  const pantsColor = style === 'wwi-infantry' ? 0x38403a : 0x4f442e;
   const helmetColor =
-    style === 'wwi-infantry' ? 0x484e4a : style === 'wwi-raider' ? 0x6b5d3f : 0x5d5a48;
+    style === 'wwi-infantry' ? 0x454c48 : style === 'wwi-raider' ? 0x66583b : 0x625e49;
 
-  const coatMat = new THREE.MeshStandardMaterial({ color: coatColor, roughness: 0.88 });
-  const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.9 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xc99c7c, roughness: 0.78 });
-  const leatherMat = new THREE.MeshStandardMaterial({ color: 0x3b2615, roughness: 0.72 });
+  const coatMat = new THREE.MeshStandardMaterial({
+    map: coatTex,
+    bumpMap: fabricBump,
+    bumpScale: 0.018,
+    roughness: 0.86,
+  });
+  const sleeveMat = new THREE.MeshStandardMaterial({
+    color: coatHex,
+    bumpMap: fabricBump,
+    bumpScale: 0.018,
+    roughness: 0.86,
+  });
+  const pantsMat = new THREE.MeshStandardMaterial({
+    color: pantsColor,
+    bumpMap: fabricBump,
+    bumpScale: 0.016,
+    roughness: 0.9,
+  });
+  const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.76 });
+  const leatherMat = new THREE.MeshStandardMaterial({
+    color: 0x3c2614,
+    bumpMap: fabricBump,
+    bumpScale: 0.012,
+    roughness: 0.62,
+    metalness: 0.08,
+  });
   const steelMat = new THREE.MeshStandardMaterial({
     color: helmetColor,
-    roughness: 0.36,
-    metalness: 0.74,
+    bumpMap: metalBump,
+    bumpScale: 0.022,
+    roughness: 0.3,
+    metalness: 0.8,
+    envMapIntensity: 1.75,
   });
   const gunmetalMat = new THREE.MeshStandardMaterial({
-    color: 0x383a3c,
-    roughness: 0.32,
-    metalness: 0.86,
+    color: 0x333639,
+    bumpMap: metalBump,
+    bumpScale: 0.018,
+    roughness: 0.28,
+    metalness: 0.9,
+    envMapIntensity: 1.8,
   });
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0x5e381c, roughness: 0.76 });
+  const brassMat = new THREE.MeshStandardMaterial({
+    color: 0xd9af54,
+    roughness: 0.26,
+    metalness: 0.9,
+    envMapIntensity: 1.8,
+  });
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c361a, roughness: 0.7 });
+  const packMat = new THREE.MeshStandardMaterial({
+    color: 0x7d7052,
+    bumpMap: fabricBump,
+    bumpScale: 0.02,
+    roughness: 0.92,
+  });
 
-  const makeLeg = (sx: number): THREE.Group => {
+  const makeLeg = (sx: number): { leg: THREE.Group; knee: THREE.Group } => {
     const leg = new THREE.Group();
     leg.position.set(sx * 0.12, 0.56, 0);
-    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.068, 0.42, 8), pantsMat);
-    thigh.position.y = -0.21;
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.084, 0.068, 0.26, 10), pantsMat);
+    thigh.position.y = -0.13;
     thigh.castShadow = true;
-    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.16, 0.19), leatherMat);
-    boot.position.set(0, -0.48, 0.03);
+    const knee = new THREE.Group();
+    knee.position.y = -0.25;
+    const puttee = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.058, 0.18, 10), packMat);
+    puttee.position.y = -0.09;
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 0.2), leatherMat);
+    boot.position.set(0, -0.24, 0.03);
     boot.castShadow = true;
-    leg.add(thigh, boot);
-    return leg;
+    knee.add(puttee, boot);
+    leg.add(thigh, knee);
+    return { leg, knee };
   };
-
-  const leftLeg = makeLeg(-1);
-  const rightLeg = makeLeg(1);
-  root.add(leftLeg, rightLeg);
+  const lLeg = makeLeg(-1);
+  const rLeg = makeLeg(1);
+  root.add(lLeg.leg, rLeg.leg);
 
   const torso = new THREE.Group();
   torso.position.y = 0.56;
   root.add(torso);
 
-  // Greatcoat skirt + chest + leather belt & ammo pouches
-  const coatSkirt = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.24, 0.3, 10), coatMat);
+  // Tapered sculpted greatcoat skirt + chest (rotated PI so painted front placket faces +Z)
+  const coatSkirt = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.25, 0.32, 12), coatMat);
   coatSkirt.position.y = 0.02;
+  coatSkirt.rotation.y = Math.PI;
   coatSkirt.castShadow = true;
-  const chest = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.44, 0.22), coatMat);
+  const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.18, 0.44, 12), coatMat);
+  chest.scale.set(1.06, 1, 0.72);
   chest.position.y = 0.34;
+  chest.rotation.y = Math.PI;
   chest.castShadow = true;
-  const belt = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.065, 0.24), leatherMat);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.028, 6, 16), sleeveMat);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.y = 0.56;
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.205, 0.065, 14), leatherMat);
+  belt.scale.set(1.06, 1, 0.76);
   belt.position.y = 0.17;
-  torso.add(coatSkirt, chest, belt);
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.058, 0.03), brassMat);
+  buckle.position.set(0, 0.17, 0.155);
+  torso.add(coatSkirt, chest, collar, belt, buckle);
 
-  // Front ammo pouches & leather Y-straps
   for (const sx of [-0.11, 0.11]) {
-    const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.09, 0.06), leatherMat);
-    pouch.position.set(sx, 0.19, 0.13);
-    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.4, 0.24), leatherMat);
+    const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.088, 0.055), leatherMat);
+    pouch.position.set(sx, 0.19, 0.145);
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.42, 0.26), leatherMat);
     strap.position.set(sx * 0.9, 0.36, 0);
-    torso.add(pouch, strap);
+    const shoulderBoard = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.022, 0.055), brassMat);
+    shoulderBoard.position.set(sx * 1.5, 0.56, 0);
+    torso.add(pouch, strap, shoulderBoard);
   }
 
-  // Backpack / bedroll pack
-  const packMat = new THREE.MeshStandardMaterial({ color: 0x7c6f52, roughness: 0.92 });
+  // Canteen on hip + field pack + bedroll
+  const canteen = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), packMat);
+  canteen.scale.set(0.7, 1.05, 0.9);
+  canteen.position.set(0.21, 0.12, -0.02);
   const pack = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.32, 0.13), packMat);
   pack.position.set(0, 0.36, -0.17);
   pack.castShadow = true;
-  torso.add(pack);
-  if (style === 'wwi-patrol') {
-    const bedroll = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.34, 10), packMat);
+  torso.add(canteen, pack);
+  if (style === 'wwi-patrol' || isHero) {
+    const bedroll = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.36, 12), packMat);
     bedroll.rotation.z = Math.PI / 2;
     bedroll.position.set(0, 0.55, -0.16);
     torso.add(bedroll);
   }
 
-  // Head + theme-authentic WWI helmet
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), skinMat);
-  head.position.set(0, 0.69, 0);
+  if (isHero) {
+    // Glowing brass officer's trench lantern clipped to belt
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.1, 8), brassMat);
+    lamp.position.set(-0.2, 0.16, 0.1);
+    const lampGlow = new THREE.Mesh(
+      new THREE.SphereGeometry(0.032, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffd875 }),
+    );
+    lampGlow.position.set(-0.2, 0.16, 0.14);
+    torso.add(lamp, lampGlow);
+  } else {
+    // Chest-mounted brass WWI trench signal lamp casing
+    const torchBox = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.11, 0.06), brassMat);
+    torchBox.position.set(-0.11, 0.37, 0.16);
+    const lens = new THREE.Mesh(
+      new THREE.CircleGeometry(0.026, 12),
+      new THREE.MeshBasicMaterial({ color: 0xfff2ba }),
+    );
+    lens.position.set(-0.11, 0.37, 0.193);
+    torso.add(torchBox, lens);
+  }
+
+  // Painted Head + smooth sculpted LatheGeometry WWI steel helmet
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), faceMat);
+  head.position.set(0, 0.7, 0);
+  head.rotation.y = -Math.PI / 2;
   head.castShadow = true;
   torso.add(head);
 
-  if (style === 'wwi-infantry') {
-    // Classic German Stahlhelm (deep domed crown + flared neck guard brim)
-    const dome = new THREE.Mesh(
-      new THREE.SphereGeometry(0.155, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58),
-      steelMat,
-    );
-    dome.position.set(0, 0.72, -0.005);
-    dome.castShadow = true;
-    const brim = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.155, 0.185, 0.065, 14, 1, true),
-      steelMat,
-    );
-    brim.position.set(0, 0.69, -0.015);
-    torso.add(dome, brim);
-  } else if (style === 'wwi-patrol') {
-    // Classic British Brodie wide dish helmet
-    const dome = new THREE.Mesh(
-      new THREE.SphereGeometry(0.145, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.45),
-      steelMat,
-    );
-    dome.position.set(0, 0.73, 0);
-    dome.castShadow = true;
-    const wideBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.24, 0.022, 18), steelMat);
-    wideBrim.position.set(0, 0.74, 0);
-    wideBrim.castShadow = true;
-    torso.add(dome, wideBrim);
-  } else {
-    // Trench Raider: dark gas-mask scarf + camouflaged spiked trench helmet
-    const mask = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.125, 0.13, 0.11, 10),
-      new THREE.MeshStandardMaterial({ color: 0x26282b, roughness: 0.86 }),
-    );
+  const helmKind =
+    style === 'wwi-infantry' ? 'stahlhelm' : style === 'wwi-raider' ? 'raider' : 'brodie';
+  const helmet = new THREE.Mesh(createWwiHelmetGeometry(helmKind), steelMat);
+  helmet.position.set(0, 0.73, 0);
+  helmet.castShadow = true;
+  torso.add(helmet);
+
+  if (style === 'wwi-raider') {
+    // Gas-mask respirator + twin glass goggles + helmet spike
+    const mask = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.125, 0.12, 12), gunmetalMat);
     mask.position.set(0, 0.65, 0.02);
-    const dome = new THREE.Mesh(
-      new THREE.SphereGeometry(0.15, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55),
-      steelMat,
-    );
-    dome.position.set(0, 0.72, 0);
-    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.09, 6), gunmetalMat);
-    spike.position.set(0, 0.89, 0);
-    torso.add(mask, dome, spike);
+    const filter = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.045, 0.07, 10), steelMat);
+    filter.rotation.x = Math.PI / 2;
+    filter.position.set(0, 0.63, 0.13);
+    const lensMat = new THREE.MeshBasicMaterial({ color: 0xffb84d });
+    for (const sx of [-0.048, 0.048]) {
+      const goggleRim = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.008, 6, 14), brassMat);
+      goggleRim.position.set(sx, 0.7, 0.125);
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.025, 12), lensMat);
+      lens.position.set(sx, 0.7, 0.128);
+      torso.add(goggleRim, lens);
+    }
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.095, 8), gunmetalMat);
+    spike.position.set(0, 0.9, 0);
+    torso.add(mask, filter, spike);
   }
 
-  // Articulated arms + authentic era weapons
-  const leftArm = new THREE.Group();
-  leftArm.position.set(-0.23, 0.5, 0);
-  const lSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.055, 0.42, 8), coatMat);
-  lSleeve.position.y = -0.19;
-  lSleeve.castShadow = true;
-  const lGlove = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), leatherMat);
-  lGlove.position.y = -0.4;
-  leftArm.add(lSleeve, lGlove);
+  // Multi-jointed articulated arms (upper arm + elbow pivot + forearm/glove/weapons)
+  const makeWwiArm = (sx: number): { arm: THREE.Group; elbow: THREE.Group } => {
+    const arm = new THREE.Group();
+    arm.position.set(sx * 0.24, 0.5, 0);
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.058, 0.22, 10), sleeveMat);
+    upper.position.y = -0.1;
+    upper.castShadow = true;
+    const elbow = new THREE.Group();
+    elbow.position.y = -0.21;
+    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.05, 0.21, 10), sleeveMat);
+    forearm.position.y = -0.1;
+    forearm.castShadow = true;
+    const glove = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), leatherMat);
+    glove.position.y = -0.21;
+    elbow.add(forearm, glove);
+    arm.add(upper, elbow);
+    return { arm, elbow };
+  };
+  const lArm = makeWwiArm(-1);
+  const rArm = makeWwiArm(1);
 
-  const rightArm = new THREE.Group();
-  rightArm.position.set(0.23, 0.5, 0);
-  const rSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.055, 0.42, 8), coatMat);
-  rSleeve.position.y = -0.19;
-  rSleeve.castShadow = true;
-  const rGlove = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), leatherMat);
-  rGlove.position.y = -0.4;
-  rightArm.add(rSleeve, rGlove);
+  let baseLeftArmX = 0;
+  let baseRightArmX = 0;
 
-  if (style === 'wwi-infantry') {
-    // Bolt-action Mauser rifle with steel bayonet held across the ready stance
-    rightArm.rotation.x = -0.75;
-    leftArm.rotation.x = -0.6;
-    const stock = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.065, 0.72), woodMat);
-    stock.position.set(-0.04, -0.38, 0.28);
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.48, 8), gunmetalMat);
+  if (style === 'wwi-infantry' || isHero) {
+    baseRightArmX = -0.58;
+    baseLeftArmX = -0.44;
+    rArm.arm.rotation.x = baseRightArmX;
+    lArm.arm.rotation.x = baseLeftArmX;
+    rArm.elbow.rotation.x = -0.24;
+    lArm.elbow.rotation.x = -0.22;
+
+    const stock = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.068, 0.74), woodMat);
+    stock.position.set(-0.04, -0.19, 0.26);
+    stock.castShadow = true;
+    const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.05, 0.2), gunmetalMat);
+    receiver.position.set(-0.04, -0.165, 0.36);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.017, 0.52, 10), gunmetalMat);
     barrel.rotation.x = Math.PI / 2;
-    barrel.position.set(-0.04, -0.36, 0.76);
-    const bayonet = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.025, 0.26), gunmetalMat);
-    bayonet.position.set(-0.04, -0.38, 1.02);
-    rightArm.add(stock, barrel, bayonet);
-  } else if (style === 'wwi-raider') {
-    // Spiked wooden trench club in right hand + trench knife in left hand
-    rightArm.rotation.x = -0.55;
-    leftArm.rotation.x = -0.45;
-    const club = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.024, 0.48, 8), woodMat);
-    club.rotation.x = Math.PI / 2;
-    club.position.set(0, -0.39, 0.24);
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      const stud = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.055, 5), gunmetalMat);
-      stud.position.set(Math.cos(a) * 0.055, -0.39 + Math.sin(a) * 0.055, 0.4);
-      stud.rotation.z = a - Math.PI / 2;
-      rightArm.add(stud);
+    barrel.position.set(-0.04, -0.165, 0.78);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.03, 8), brassMat);
+    band.rotation.x = Math.PI / 2;
+    band.position.set(-0.04, -0.165, 0.62);
+    rArm.elbow.add(stock, receiver, barrel, band);
+    if (style === 'wwi-infantry') {
+      const bayonet = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.024, 0.26), gunmetalMat);
+      bayonet.position.set(-0.04, -0.19, 1.06);
+      rArm.elbow.add(bayonet);
     }
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.04, 0.28), gunmetalMat);
-    blade.position.set(0, -0.39, 0.18);
-    rightArm.add(club);
-    leftArm.add(blade);
+  } else if (style === 'wwi-raider') {
+    baseRightArmX = -0.44;
+    baseLeftArmX = -0.34;
+    rArm.arm.rotation.x = baseRightArmX;
+    lArm.arm.rotation.x = baseLeftArmX;
+    rArm.elbow.rotation.x = -0.22;
+    lArm.elbow.rotation.x = -0.2;
+    const club = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.024, 0.5, 10), woodMat);
+    club.rotation.x = Math.PI / 2;
+    club.position.set(0, -0.2, 0.24);
+    club.castShadow = true;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const stud = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.058, 5), gunmetalMat);
+      stud.position.set(Math.cos(a) * 0.056, -0.2 + Math.sin(a) * 0.056, 0.4);
+      stud.rotation.z = a - Math.PI / 2;
+      rArm.elbow.add(stud);
+    }
+    const knife = new THREE.Mesh(createCurvedDaggerGeometry(), gunmetalMat);
+    knife.rotation.x = Math.PI / 2;
+    knife.position.set(-0.015, -0.21, 0.06);
+    rArm.elbow.add(club);
+    lArm.elbow.add(knife);
   } else {
-    // Field Patrolman: satchel on hip + compact carbine / trench baton
     const satchel = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.22), packMat);
     satchel.position.set(-0.22, 0.14, 0.04);
-    const cross = new THREE.Mesh(
-      new THREE.BoxGeometry(0.125, 0.04, 0.1),
-      new THREE.MeshStandardMaterial({ color: 0xb82420, roughness: 0.7 }),
-    );
-    cross.position.set(-0.22, 0.14, 0.04);
-    const crossV = new THREE.Mesh(
-      new THREE.BoxGeometry(0.125, 0.1, 0.04),
-      new THREE.MeshStandardMaterial({ color: 0xb82420, roughness: 0.7 }),
-    );
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xb82420, roughness: 0.7 });
+    const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.04, 0.1), redMat);
+    crossH.position.set(-0.22, 0.14, 0.04);
+    const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.1, 0.04), redMat);
     crossV.position.set(-0.22, 0.14, 0.04);
-    torso.add(satchel, cross, crossV);
+    torso.add(satchel, crossH, crossV);
   }
 
-  torso.add(leftArm, rightArm);
+  torso.add(lArm.arm, rArm.arm);
 
-  // Normalize exact height to ENEMY_HEIGHT (1.5m) with feet resting cleanly at y = 0.
-  root.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(root);
-  const currentH = box.max.y - box.min.y;
-  const scale = currentH > 1e-4 ? ENEMY_HEIGHT / currentH : 1;
-  root.scale.setScalar(scale);
-  root.position.y = -box.min.y * scale;
+  normalizeProceduralActor(root, isHero ? HERO_HEIGHT : ENEMY_HEIGHT);
+
+  // Attach volumetric sweeping flashlight beam + HDR lens flare AFTER height normalization!
+  if (!isHero) {
+    const beamPivot = new THREE.Group();
+    beamPivot.position.set(-0.11, 0.37, 0.2);
+    beamPivot.rotation.x = 0.22;
+    const beamLen = 2.4;
+    const beamMesh = new THREE.Mesh(
+      new THREE.ConeGeometry(0.46, beamLen, 16, 1, true),
+      new THREE.MeshBasicMaterial({
+        map: createFlashlightBeamTexture(),
+        color: 0xffe4a8,
+        transparent: true,
+        opacity: 0.38,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    beamMesh.rotation.x = -Math.PI / 2;
+    beamMesh.position.z = beamLen / 2;
+    beamPivot.add(beamMesh);
+    torso.add(beamPivot);
+    vfx.flashlight = beamPivot;
+
+    if (glowTex) {
+      const lampFlare = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: glowTex,
+          color: 0xffd678,
+          transparent: true,
+          opacity: 0.85,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      lampFlare.position.set(-0.11, 0.37, 0.22);
+      lampFlare.scale.set(0.22, 0.22, 1);
+      torso.add(lampFlare);
+      vfx.flares.push(lampFlare);
+
+      if (style === 'wwi-raider') {
+        for (const sx of [-0.048, 0.048]) {
+          const gFlare = new THREE.Sprite(
+            new THREE.SpriteMaterial({
+              map: glowTex,
+              color: 0xffa030,
+              transparent: true,
+              opacity: 0.72,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            }),
+          );
+          gFlare.position.set(sx, 0.7, 0.15);
+          gFlare.scale.set(0.11, 0.11, 1);
+          torso.add(gFlare);
+          vfx.flares.push(gFlare);
+        }
+      }
+    }
+  }
 
   markOwned(root);
   return {
     root,
-    rig: { torso, leftLeg, rightLeg, leftArm, rightArm, phase: Math.random() * Math.PI * 2 },
+    rig: {
+      torso,
+      leftLeg: lLeg.leg,
+      rightLeg: rLeg.leg,
+      leftKnee: lLeg.knee,
+      rightKnee: rLeg.knee,
+      leftArm: lArm.arm,
+      rightArm: rArm.arm,
+      leftElbow: lArm.elbow,
+      rightElbow: rArm.elbow,
+      baseTorsoY: 0.56,
+      baseLeftArmX,
+      baseRightArmX,
+      phase: Math.random() * Math.PI * 2,
+    },
+    vfx,
+  };
+}
+
+/**
+ * AAA Sculpted Articulated Alexandria Scholar Hero (matching alexandria/board/hero.png:
+ * pleated ivory & royal-blue embroidered chiton, painted bearded scholar, leather satchel, scroll & gilded tome).
+ */
+export function buildAlexandriaScholarHeroVisual(): { root: THREE.Group; rig: ProceduralBipedRig } {
+  const root = new THREE.Group();
+  const fabricBump = createFabricGrainBump();
+  const robeTex = createScholarRobeTexture();
+  const faceTex = createPaintedFaceTexture('scholar');
+
+  const ivoryRobeMat = new THREE.MeshStandardMaterial({
+    map: robeTex,
+    bumpMap: fabricBump,
+    bumpScale: 0.018,
+    roughness: 0.84,
+  });
+  const ivorySleeveMat = new THREE.MeshStandardMaterial({
+    color: 0xe6dcc4,
+    bumpMap: fabricBump,
+    bumpScale: 0.018,
+    roughness: 0.84,
+  });
+  const blueTrimMat = new THREE.MeshStandardMaterial({
+    color: 0x1d4e94,
+    bumpMap: fabricBump,
+    bumpScale: 0.016,
+    roughness: 0.76,
+  });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xc9946c, roughness: 0.74 });
+  const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.74 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x3b2616, roughness: 0.88 });
+  const leatherMat = new THREE.MeshStandardMaterial({ color: 0x5c381c, roughness: 0.72 });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xe8bd58,
+    roughness: 0.28,
+    metalness: 0.88,
+    envMapIntensity: 1.7,
+  });
+  const papyrusMat = new THREE.MeshStandardMaterial({ color: 0xe2cc9a, roughness: 0.86 });
+
+  const makeLeg = (sx: number): { leg: THREE.Group; knee: THREE.Group } => {
+    const leg = new THREE.Group();
+    leg.position.set(sx * 0.11, 0.54, 0);
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.064, 0.22, 10), skinMat);
+    thigh.position.y = -0.11;
+    const knee = new THREE.Group();
+    knee.position.y = -0.22;
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.052, 0.2, 10), skinMat);
+    shin.position.y = -0.1;
+    const sandal = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.07, 0.18), leatherMat);
+    sandal.position.set(0, -0.23, 0.03);
+    knee.add(shin, sandal);
+    leg.add(thigh, knee);
+    return { leg, knee };
+  };
+  const lLeg = makeLeg(-1);
+  const rLeg = makeLeg(1);
+  root.add(lLeg.leg, rLeg.leg);
+
+  const torso = new THREE.Group();
+  torso.position.y = 0.54;
+  root.add(torso);
+
+  // Flowing pleated ivory chiton tunic + royal-blue scholar sash & gold brooches
+  const tunic = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.25, 0.42, 14), ivoryRobeMat);
+  tunic.position.y = 0.04;
+  tunic.castShadow = true;
+  const trimRing = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.018, 6, 22), blueTrimMat);
+  trimRing.rotation.x = Math.PI / 2;
+  trimRing.position.y = -0.15;
+  const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.18, 0.36, 12), ivorySleeveMat);
+  chest.scale.set(1.06, 1, 0.78);
+  chest.position.y = 0.38;
+  chest.castShadow = true;
+  const drape = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.052, 8, 20), blueTrimMat);
+  drape.rotation.x = Math.PI / 2 + 0.32;
+  drape.position.set(0, 0.48, 0.02);
+  const sashDrop = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.52, 0.04), blueTrimMat);
+  sashDrop.position.set(0.06, 0.14, 0.18);
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.2, 0.055, 14), leatherMat);
+  belt.position.y = 0.21;
+  const brooch = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.02, 12), goldMat);
+  brooch.rotation.x = Math.PI / 2;
+  brooch.position.set(0, 0.32, 0.18);
+  const satchel = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.18, 0.16), leatherMat);
+  satchel.position.set(-0.22, 0.18, 0.04);
+  torso.add(tunic, trimRing, chest, drape, sashDrop, belt, brooch, satchel);
+
+  // Painted bearded Alexandrian Scholar head with sculpted wavy hair
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 14, 12), faceMat);
+  head.position.set(0, 0.72, 0);
+  head.rotation.y = -Math.PI / 2;
+  head.castShadow = true;
+  const hair = new THREE.Mesh(
+    new THREE.SphereGeometry(0.148, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.62),
+    hairMat,
+  );
+  hair.position.set(0, 0.735, -0.015);
+  const beard = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), hairMat);
+  beard.scale.set(0.95, 0.9, 0.85);
+  beard.position.set(0, 0.635, 0.07);
+  torso.add(head, hair, beard);
+
+  // Multi-jointed right arm holding rolled ancient papyrus scroll; left arm carrying gilded codex tome
+  const rightArm = new THREE.Group();
+  rightArm.position.set(0.24, 0.5, 0);
+  rightArm.rotation.x = -0.25;
+  const rSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.056, 0.2, 10), ivorySleeveMat);
+  rSleeve.position.y = -0.1;
+  const rightElbow = new THREE.Group();
+  rightElbow.position.y = -0.2;
+  rightElbow.rotation.x = -0.18;
+  const rForearm = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.046, 0.22, 10), leatherMat);
+  rForearm.position.y = -0.1;
+  const scroll = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.34, 12), papyrusMat);
+  scroll.rotation.x = Math.PI / 2;
+  scroll.position.set(0, -0.2, 0.08);
+  scroll.castShadow = true;
+  rightElbow.add(rForearm, scroll);
+  rightArm.add(rSleeve, rightElbow);
+
+  const leftArm = new THREE.Group();
+  leftArm.position.set(-0.24, 0.5, 0);
+  leftArm.rotation.x = -0.25;
+  const lSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.056, 0.2, 10), ivorySleeveMat);
+  lSleeve.position.y = -0.1;
+  const leftElbow = new THREE.Group();
+  leftElbow.position.y = -0.2;
+  leftElbow.rotation.x = -0.18;
+  const lForearm = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.046, 0.22, 10), leatherMat);
+  lForearm.position.y = -0.1;
+  const tome = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.24, 0.19), leatherMat);
+  tome.position.set(-0.04, -0.17, 0.06);
+  tome.castShadow = true;
+  const tomeSpine = new THREE.Mesh(new THREE.BoxGeometry(0.076, 0.22, 0.03), goldMat);
+  tomeSpine.position.set(-0.04, -0.17, 0.14);
+  leftElbow.add(lForearm, tome, tomeSpine);
+  leftArm.add(lSleeve, leftElbow);
+
+  torso.add(leftArm, rightArm);
+
+  normalizeProceduralActor(root, HERO_HEIGHT);
+  markOwned(root);
+  return {
+    root,
+    rig: {
+      torso,
+      leftLeg: lLeg.leg,
+      rightLeg: rLeg.leg,
+      leftKnee: lLeg.knee,
+      rightKnee: rLeg.knee,
+      leftArm,
+      rightArm,
+      leftElbow,
+      rightElbow,
+      baseTorsoY: 0.54,
+      baseLeftArmX: -0.25,
+      baseRightArmX: -0.25,
+      phase: 0,
+    },
   };
 }
