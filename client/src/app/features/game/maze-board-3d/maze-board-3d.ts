@@ -86,6 +86,12 @@ const BIPED_CLIP_PATHS = {
 const HIDDEN_HERO_NODES = new Set(['1H_Crossbow', '2H_Crossbow', 'Throwable', 'Knife_Offhand']);
 const POOL_TORCH_LIGHT_COUNT = 4;
 
+// Gameplay cameras sit a few units from the hero, where dense fog reads as
+// atmosphere. The overview cameras are pulled far back to frame the whole
+// board, so the same density would erase it; they use a much thinner haze.
+const GAMEPLAY_FOG_DENSITY = 0.016;
+const OVERVIEW_FOG_DENSITY = 0.0022;
+
 /**
  * Pure Three.js 3D viewport for the labyrinth board.
  * Consumes the exact same server state signals as {@link MazeBoard} without
@@ -138,7 +144,9 @@ export class MazeBoard3d implements AfterViewInit {
 
   private renderer: THREE.WebGLRenderer | null = null;
   private scene = new THREE.Scene();
-  private camera = new THREE.PerspectiveCamera(50, 1, 0.1, 140);
+  // Far plane must clear the widest overview framing on narrow/portrait
+  // viewports, where the horizontal FOV pushes the camera far back.
+  private camera = new THREE.PerspectiveCamera(50, 1, 0.1, 600);
   private worldRoot = new THREE.Group();
   private dynamicRoot = new THREE.Group();
   private effectsRoot = new THREE.Group();
@@ -544,7 +552,9 @@ export class MazeBoard3d implements AfterViewInit {
 
     // 1b. Open themed courtyard around the maze so the overview cameras read a
     // real outdoor site instead of a black void.
-    const courtMargin = TILE_SIZE * 7;
+    // Wide enough that even a narrow portrait viewport's overview camera lands
+    // on paving instead of the plane's edge (portrait pushes the camera back).
+    const courtMargin = TILE_SIZE * 56;
     const courtWidth = worldWidth + courtMargin * 2;
     const courtDepth = worldDepth + courtMargin * 2;
     const courtTex = this.createCourtyardTexture(palette);
@@ -677,7 +687,7 @@ export class MazeBoard3d implements AfterViewInit {
     const fog = new THREE.Color(palette.fog).lerp(skyTint, 0.10);
 
     this.scene.background = sky;
-    this.scene.fog = new THREE.FogExp2(fog.getHex(), 0.016);
+    this.scene.fog = new THREE.FogExp2(fog.getHex(), GAMEPLAY_FOG_DENSITY);
     this.hemiLight.color.setHex(palette.hemiSky);
     this.hemiLight.groundColor.setHex(palette.hemiGround);
     this.heroLight.color.setHex(palette.torchLight);
@@ -1487,8 +1497,17 @@ export class MazeBoard3d implements AfterViewInit {
     }
   }
 
+  private setFogDensity(density: number): void {
+    const fog = this.scene.fog;
+    if (fog instanceof THREE.FogExp2 && fog.density !== density) {
+      fog.density = density;
+    }
+  }
+
   private updateCamera(dt: number, heroPos: THREE.Vector3): void {
     const mode = this.cameraMode();
+    const isOverview = mode === 'isometric' || mode === 'top-down';
+    this.setFogDensity(isOverview ? OVERVIEW_FOG_DENSITY : GAMEPLAY_FOG_DENSITY);
     const desiredPos = new THREE.Vector3();
     const desiredTarget = new THREE.Vector3();
 

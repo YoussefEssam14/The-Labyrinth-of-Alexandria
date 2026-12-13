@@ -149,6 +149,9 @@ export interface OverviewCameraFrame {
 
 const OVERVIEW_FOV_DEG = 46;
 
+/** Pulls the overview cameras closer than the conservative bounding-sphere fit. */
+const OVERVIEW_ZOOM = 0.87;
+
 /**
  * Frames the entire maze for the top-down or isometric overview camera.
  *
@@ -170,7 +173,7 @@ export function overviewCameraFrame(
   const vFov = (OVERVIEW_FOV_DEG * Math.PI) / 180;
   const hFov = 2 * Math.atan(Math.tan(vFov / 2) * safeAspect);
   const radius = 0.5 * Math.hypot(worldWidth, worldDepth) + TILE_SIZE * 2;
-  const distance = (radius / Math.sin(Math.min(vFov, hFov) / 2)) * 1.12;
+  const distance = (radius / Math.sin(Math.min(vFov, hFov) / 2)) * OVERVIEW_ZOOM;
 
   if (mode === 'top-down') {
     return {
