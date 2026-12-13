@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { computed, Injectable, signal } from '@angular/core';
 import { MazeTheme } from '../assets/sprite.types';
 import { AudioPreferences, SoundEffectId } from './audio.types';
 
@@ -50,6 +50,7 @@ export class AudioService {
   readonly activeTheme = signal<MazeTheme>('pharaonic');
   readonly musicEnabled = signal<boolean>(true);
   readonly sfxEnabled = signal<boolean>(true);
+  readonly muted = computed(() => !this.musicEnabled() && !this.sfxEnabled());
 
   private ambiencePlayer: HTMLAudioElement | null = null;
   private ambienceTheme: MazeTheme | null = null;
@@ -92,6 +93,25 @@ export class AudioService {
     if (this.sfxEnabled()) {
       this.playSfx('ui-blip');
     }
+  }
+
+  toggleMute(): void {
+    const nextEnabled = this.muted();
+    this.musicEnabled.set(nextEnabled);
+    this.sfxEnabled.set(nextEnabled);
+    this.savePreferences();
+    this.syncAmbiencePlayback();
+    if (nextEnabled) {
+      this.playSfx('ui-blip');
+    }
+  }
+
+  startMusic(): void {
+    this.startAmbience();
+  }
+
+  stopMusic(): void {
+    this.stopAmbience();
   }
 
   /** Plays a one-shot sound effect for the active or specified maze theme. */
