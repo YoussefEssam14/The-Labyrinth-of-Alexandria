@@ -20,6 +20,12 @@ import { EventDto, MazeDto, MazeSummaryDto } from '../../core/api/dtos';
 import { EndScreen } from './end-screen/end-screen';
 import { Hud } from './hud/hud';
 import { Facing, MazeBoard } from './maze-board/maze-board';
+import { MazeBoard3d } from './maze-board-3d/maze-board-3d';
+import {
+  Camera3dMode,
+  CameraViewMode,
+  relativeDirectionForFirstPerson,
+} from './maze-board-3d/maze-3d.utils';
 import { describeLifeLoss } from './life-loss';
 import { backgroundForMazeName, themeForMazeName } from '../../core/assets/maze-theme';
 
@@ -46,7 +52,7 @@ interface Toast {
 @Component({
   selector: 'app-game',
   standalone: true,
-  imports: [EndScreen, Hud, MazeBoard],
+  imports: [EndScreen, Hud, MazeBoard, MazeBoard3d],
   templateUrl: './game.html',
   styleUrl: './game.css',
 })
@@ -78,6 +84,22 @@ export class GameComponent implements OnInit {
   protected readonly hurt = signal(false);
   protected readonly gemFlash = signal(false);
   protected readonly elapsedSeconds = signal(0);
+  protected readonly viewMode = signal<CameraViewMode>('third-person');
+  protected readonly is3dMode = computed(() => this.viewMode() !== '2d');
+  protected readonly active3dMode = computed((): Camera3dMode => {
+    const mode = this.viewMode();
+    return mode === '2d' ? 'third-person' : mode;
+  });
+  protected readonly hurtPulse = signal(0);
+  protected readonly gemPulse = signal(0);
+  protected readonly teleportPulse = signal(0);
+
+  protected readonly viewModes: readonly { id: CameraViewMode; label: string }[] = [
+    { id: 'first-person', label: '1ST-PERSON' },
+    { id: 'third-person', label: '3RD-PERSON' },
+    { id: 'close-up', label: 'CLOSE-UP' },
+    { id: '2d', label: '2D VIEW' },
+  ];
 
   // Computed theme based on maze name
   protected readonly mazeTheme = computed(() => themeForMazeName(this.mazeName()));
@@ -96,6 +118,7 @@ export class GameComponent implements OnInit {
   });
   protected readonly gameStatus = computed(() => this.game()?.status ?? 'IN_PROGRESS');
   protected readonly isLost = computed(() => this.game()?.status === 'LOST');
+  protected readonly isWon = computed(() => this.game()?.status === 'WON');
 
   protected readonly activeTheme = computed(() => themeForMazeName(this.mazeName()));
   protected readonly mazeTitle = computed(() => this.mazeName() ?? MAZE_TITLE);
@@ -237,11 +260,21 @@ export class GameComponent implements OnInit {
       this.togglePause();
       return;
     }
+    if (event.key === 'v' || event.key === 'V') {
+      event.preventDefault();
+      this.cycleViewMode();
+      return;
+    }
     if (this.isPaused() || this.isGameOver()) return;
 
-    const direction = this.directionFromKey(event.key);
-    if (direction) {
+    const rawDirection = this.directionFromKey(event.key);
+    if (rawDirection) {
       event.preventDefault();
+      const mode = this.viewMode();
+      const direction =
+        mode === 'first-person' || mode === 'close-up'
+          ? relativeDirectionForFirstPerson(rawDirection, this.currentFacing())
+          : rawDirection;
       this.move(direction);
     }
   }
@@ -262,6 +295,17 @@ export class GameComponent implements OnInit {
   }
 
   // ---- Actions -----------------------------------------------------------
+  protected setViewMode(mode: CameraViewMode): void {
+    this.audio.playSfx('ui-blip');
+    this.viewMode.set(mode);
+  }
+
+  protected cycleViewMode(): void {
+    const idx = this.viewModes.findIndex((m) => m.id === this.viewMode());
+    const next = this.viewModes[(idx + 1) % this.viewModes.length];
+    this.setViewMode(next.id);
+  }
+
   protected togglePause(): void {
     this.isPaused.update((p) => !p);
     if (this.isPaused()) this.audio.playSfx('ui-blip');
@@ -285,11 +329,13 @@ export class GameComponent implements OnInit {
       case 'GEM_COLLECTED':
         this.audio.playSfx('gem-collect');
         this.pulse(this.gemFlash);
+        this.gemPulse.update((v) => v + 1);
         this.showToast('success', 'gem', 'Gem collected! +10 points');
         break;
       case 'LIFE_LOST':
         this.audio.playSfx('life-loss');
         this.pulse(this.hurt);
+        this.hurtPulse.update((v) => v + 1);
         this.showToast(
           'warning',
           'heart',
@@ -297,6 +343,7 @@ export class GameComponent implements OnInit {
         );
         break;
       case 'TELEPORTED_THROUGH_LOOPHOLE':
+        this.teleportPulse.update((v) => v + 1);
         this.showToast('info', 'scroll', 'Teleported through a secret passage!');
         break;
       case 'GAME_ENDED':

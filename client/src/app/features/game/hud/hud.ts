@@ -227,11 +227,20 @@ const UI = 'assets/pharaonic/ui';
     }
 
     @media (max-width: 980px) {
+      .name-plaque {
+        width: clamp(180px, 38vw, 300px);
+      }
+    }
+
+    @media (max-width: 640px) {
       .hud-bar {
         grid-template-columns: 1fr auto;
+        row-gap: 0.25rem;
       }
       .name-plaque {
-        display: none;
+        grid-column: 1 / -1;
+        grid-row: 2;
+        width: min(290px, 86vw);
       }
     }
 

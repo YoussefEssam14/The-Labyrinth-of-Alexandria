@@ -35,7 +35,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: clamp(16px, 3.5vw, 56px);
+  padding: clamp(10px, 2vh, 32px) clamp(16px, 3.5vw, 48px);
   box-sizing: border-box;
   overflow-y: auto;
   background: #0b0907 url('/assets/backgrounds/gameplay-scene.png') center / cover no-repeat;
@@ -129,7 +129,7 @@
   grid-template-columns: 34% 1fr;
   align-items: center;
   gap: 0;
-  padding: clamp(12px, 1.8vw, 18px) 0;
+  padding: clamp(8px, 1.3vh, 14px) 0;
   border-bottom: 1px solid var(--divider);
 }
 
