@@ -218,6 +218,14 @@ export class GameComponent implements OnInit {
       .pipe(takeUntilDestroyed())
       .subscribe((event) => this.handleGameEvent(event));
 
+    // Once a run is won or lost, delete the finished session from the server and
+    // drop its local maze mapping. The snapshot stays in memory for the end screen.
+    effect(() => {
+      const game = this.game();
+      if (!game || (game.status !== 'WON' && game.status !== 'LOST')) return;
+      untracked(() => this.facade.cleanupFinishedGame(game.gameId));
+    });
+
     // Keep theme-matched SFX & looping ambience aligned with the loaded maze.
     effect(() => {
       const theme = this.activeTheme();
@@ -492,6 +500,20 @@ export class GameComponent implements OnInit {
     this.audio.playSfx('ui-blip');
     this.isPaused.set(false);
     this.facade.restart();
+  }
+
+  /**
+   * Restart from the end screen.
+   *
+   * The finished session was already deleted from the server, so the old
+   * restart endpoint would return 404. Start a brand-new session with the same
+   * maze and difficulty instead.
+   */
+  protected restartAfterEnd(): void {
+    this.audio.playSfx('ui-blip');
+    this.facade.restartFresh().subscribe({
+      error: () => this.showToast('warning', 'heart', 'Could not start a new expedition.'),
+    });
   }
 
   protected exitToMenu(): void {

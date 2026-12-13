@@ -375,4 +375,79 @@ describe('GameFacadeService', () => {
             expect(service.loading()).toBe(false);
         });
     });
+
+    describe('cleanupFinishedGame', () => {
+        const storageKey = 'labyrinth_maze_id_game-123';
+
+        it('should delete the server session and local mapping but keep the snapshot', () => {
+            const finished = createGame('WON');
+            service.game.set(finished);
+            service.hud.set(hud);
+            service.mazeId.set(2);
+            localStorage.setItem(storageKey, '2');
+
+            service.cleanupFinishedGame(finished.gameId);
+
+            expect(api.deleteGame).toHaveBeenCalledWith(finished.gameId);
+            expect(service.game()).toEqual(finished);
+            expect(service.hud()).toEqual(hud);
+            expect(service.mazeId()).toBe(2);
+            expect(localStorage.getItem(storageKey)).toBeNull();
+        });
+
+        it('should delete a session only once', () => {
+            const finished = createGame('LOST');
+            service.game.set(finished);
+
+            service.cleanupFinishedGame(finished.gameId);
+            service.cleanupFinishedGame(finished.gameId);
+
+            expect(api.deleteGame).toHaveBeenCalledTimes(1);
+        });
+
+        it('should still clear the local mapping when the server delete fails', () => {
+            const finished = createGame('WON');
+            service.game.set(finished);
+            localStorage.setItem(storageKey, '1');
+            api.deleteGame.mockReturnValue(
+                throwError(() => new Error('Not found')),
+            );
+
+            service.cleanupFinishedGame(finished.gameId);
+
+            expect(service.game()).toEqual(finished);
+            expect(localStorage.getItem(storageKey)).toBeNull();
+        });
+    });
+
+    describe('restartFresh', () => {
+        it('should start a new session with the same maze and difficulty', () => {
+            const finished = { ...createGame('WON'), levelId: 'HARD' } as GameStateDto;
+            const started = createGame('IN_PROGRESS');
+            service.game.set(finished);
+            service.mazeId.set(3);
+            api.startGame.mockReturnValue(of(started));
+
+            service.restartFresh();
+
+            expect(api.startGame).toHaveBeenCalledWith({
+                mazeId: 3,
+                level: 'HARD',
+                seed: null,
+            });
+            expect(service.game()).toEqual(started);
+        });
+
+        it('should fail when there is no game to restart', () => {
+            let received: unknown;
+            service.restartFresh().subscribe({
+                error: (error) => {
+                    received = error;
+                },
+            });
+
+            expect(received).toBeInstanceOf(Error);
+            expect(api.startGame).not.toHaveBeenCalled();
+        });
+    });
 });

@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from "@angular/core";
-import { Observable, ReplaySubject, finalize } from "rxjs";
+import { Observable, ReplaySubject, finalize, throwError } from "rxjs";
 import { GameApiService } from "../api/services/game-api.service";
 import { GameEventBusService } from "../events/game-event-bus.service";
 import { GameStateDto, HudDto, MoveRequestDto, StartGameRequestDto } from "../api/dtos";
@@ -34,6 +34,8 @@ export class GameFacadeService {
     readonly loading = signal<boolean>(false);
     readonly error = signal<string|null>(null);
     readonly hud = signal<HudDto | null>(null);
+    /** Finished sessions already purged, so repeated status effects cannot delete twice. */
+    private readonly purgedGameIds = new Set<string>();
     readonly canMove = computed(()=>{
         const currentGame = this.game();
         return currentGame != null && !this.loading() && currentGame.status === `IN_PROGRESS`;
@@ -218,6 +220,50 @@ export class GameFacadeService {
                     this.error.set('Could not delete the game');
                 }
             });
+    }
+
+    /**
+     * @brief Deletes a finished session from the server and removes its local mapping.
+     *
+     * The in-memory snapshot is intentionally kept so the end screen can still
+     * show the final status, score and statistics after the server session and
+     * the localStorage entry are gone.
+     *
+     * @param gameId identifier of the finished session
+     */
+    cleanupFinishedGame(gameId: string): void {
+        if (!gameId || this.purgedGameIds.has(gameId)) return;
+        this.purgedGameIds.add(gameId);
+
+        this.api.deleteGame(gameId)
+            .pipe(finalize(() => this.removeMazeId(gameId)))
+            .subscribe({
+                error: () => {
+                    // Already removed (404) or temporarily unreachable; the local
+                    // mapping is still cleared by finalize.
+                }
+            });
+    }
+
+    /**
+     * @brief Starts a fresh session with the same maze and difficulty.
+     *
+     * The end screen uses this after the finished session has been deleted from
+     * the server, so the old restart endpoint would return 404.
+     *
+     * @returns Observable emitting the initial state of the new session
+     */
+    restartFresh(): Observable<GameStateDto> {
+        const currentGame = this.game();
+        const mazeId = this.mazeId();
+        if (!currentGame || mazeId === null) {
+            return throwError(() => new Error('No game to restart'));
+        }
+        return this.startGame({
+            mazeId,
+            level: currentGame.levelId,
+            seed: null,
+        });
     }
 
     private saveMazeId(gameId: string, mazeId: number): void {
