@@ -43,7 +43,7 @@ describe('Home', () => {
       (fixture.nativeElement as HTMLElement).querySelectorAll('.menu .btn'),
     ).map((el) => el.textContent?.trim());
 
-    expect(buttons).toEqual(['NEW GAME', 'CONTINUE', 'OPTIONS']);
+    expect(buttons).toEqual(['NEW GAME', 'CONTINUE', 'OPTIONS', 'CREDITS']);
   });
 
   it('should verify Game ID through the facade and route to /game when valid', () => {

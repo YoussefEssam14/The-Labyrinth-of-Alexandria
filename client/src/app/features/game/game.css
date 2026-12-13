@@ -8,6 +8,13 @@
 }
 
 .stage {
+  --panel-bg-top: #141c2e;
+  --panel-bg-bot: #0a0f1a;
+  --panel-border: #c99738;
+  --panel-accent: #f2cf66;
+  --panel-glow: rgba(56, 232, 216, 0.22);
+  --btn-top: #1e2a42;
+  --btn-bot: #0f1626;
   position: relative;
   display: grid;
   grid-template-rows: auto 1fr auto;
@@ -24,10 +31,20 @@
 
 /* ---- Stone cards (minimap / compass / controls) ---- */
 .stone-card {
-  background: linear-gradient(180deg, rgba(33, 25, 16, 0.92), rgba(18, 13, 8, 0.94));
-  border: 1px solid #8a662e;
-  box-shadow: inset 0 1px 0 rgba(255, 224, 148, 0.18), 0 4px 12px rgba(0, 0, 0, 0.6);
+  background: linear-gradient(180deg, var(--panel-bg-top), var(--panel-bg-bot));
+  border: 1px solid var(--panel-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 6px 16px rgba(0, 0, 0, 0.65);
   border-radius: 6px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stone-card:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 6px 18px rgba(0, 0, 0, 0.72),
+    0 0 10px var(--panel-glow);
 }
 
 /* ---- Arena ---- */
@@ -59,7 +76,8 @@
 .card-lbl {
   font-size: 0.64rem;
   letter-spacing: 0.14em;
-  color: #caa968;
+  color: var(--panel-accent);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
 .board-wrap {
@@ -164,26 +182,78 @@
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
 }
 
+.stage[data-theme='alexandria'] {
+  --panel-bg-top: #182224;
+  --panel-bg-bot: #0c1214;
+  --panel-border: #b88a44;
+  --panel-accent: #e8be72;
+  --panel-glow: rgba(78, 242, 200, 0.22);
+  --btn-top: #233236;
+  --btn-bot: #11191b;
+}
+
+.stage[data-theme='greek'] {
+  --panel-bg-top: #1c2026;
+  --panel-bg-bot: #0e1115;
+  --panel-border: #a69554;
+  --panel-accent: #e3ca78;
+  --panel-glow: rgba(108, 229, 255, 0.22);
+  --btn-top: #282e38;
+  --btn-bot: #14181e;
+}
+
+.stage[data-theme='wwi'] {
+  --panel-bg-top: #1f2118;
+  --panel-bg-bot: #10120c;
+  --panel-border: #9c6b3b;
+  --panel-accent: #d49758;
+  --panel-glow: rgba(255, 176, 72, 0.22);
+  --btn-top: #2c2f22;
+  --btn-bot: #161810;
+}
+
 /* ---- D-Pad ---- */
 .dpad-card {
   display: grid;
-  grid-template-columns: repeat(3, 34px);
-  grid-template-rows: repeat(3, 30px);
-  gap: 3px;
+  grid-template-columns: repeat(3, clamp(30px, 3vw, 42px));
+  grid-template-rows: repeat(3, clamp(28px, 2.7vw, 38px));
+  gap: 4px;
   justify-content: center;
-  padding: 0.5rem;
+  padding: 0.6rem;
+  background: linear-gradient(180deg, var(--panel-bg-top), var(--panel-bg-bot));
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 6px 16px rgba(0, 0, 0, 0.65);
 }
 
 .dpad-btn {
-  border: 1px solid #8a662e;
+  border: 1px solid var(--panel-border);
+  border-top-color: var(--panel-accent);
   border-radius: 4px;
-  background: linear-gradient(180deg, #3c2c1a, #21170e);
-  color: #f4d284;
+  background: linear-gradient(180deg, var(--btn-top), var(--btn-bot));
+  color: var(--panel-accent);
   cursor: pointer;
-  font-size: 0.75rem;
+  font-size: 0.78rem;
+  box-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
 }
 
-.dpad-btn:hover { filter: brightness(1.2); }
+.dpad-btn:hover {
+  filter: brightness(1.18);
+  box-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.8),
+    0 0 8px var(--panel-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.dpad-btn:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7);
+}
 .dpad-up { grid-column: 2; grid-row: 1; }
 .dpad-left { grid-column: 1; grid-row: 2; }
 .dpad-right { grid-column: 3; grid-row: 2; }
@@ -460,4 +530,20 @@
     padding: 0.24rem 0.42rem;
     font-size: 0.58rem;
   }
+}
+
+.stage--loading {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  background: #0b0907;
+}
+
+.loading-text {
+  font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+  font-size: 1rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #cbb083;
+  opacity: 0.85;
 }

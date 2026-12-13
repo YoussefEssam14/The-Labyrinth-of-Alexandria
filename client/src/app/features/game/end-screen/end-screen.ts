@@ -28,7 +28,6 @@ const UI = 'assets/pharaonic/ui';
       <div class="end-card" [class.end-card--won]="won()">
         <div class="plate">
           <img [src]="ui.plate" alt="" draggable="false" />
-          <p class="kicker">{{ won() ? 'The labyrinth yields' : 'The labyrinth claims you' }}</p>
           <h1 id="end-title" class="title">{{ won() ? 'Victory' : 'Defeat' }}</h1>
           <p class="maze">{{ mazeName() }}</p>
         </div>
@@ -49,10 +48,6 @@ const UI = 'assets/pharaonic/ui';
           <div class="stat">
             <dt><img [src]="ui.stopwatch" alt="" /> Time</dt>
             <dd>{{ stats().time }}</dd>
-          </div>
-          <div class="stat stat--total">
-            <dt><img [src]="ui.medallion" alt="" /> Final Score</dt>
-            <dd>{{ score() }}</dd>
           </div>
         </dl>
 
@@ -123,8 +118,8 @@ const UI = 'assets/pharaonic/ui';
     }
 
     .title {
-      top: 42%;
-      font-size: 9.2cqw;
+      top: 34%;
+      font-size: 10.5cqw;
       line-height: 1;
       font-weight: 700;
       letter-spacing: 0.18em;
@@ -138,8 +133,8 @@ const UI = 'assets/pharaonic/ui';
     }
 
     .maze {
-      top: 72%;
-      font-size: 2.5cqw;
+      top: 67%;
+      font-size: 2.8cqw;
       font-weight: 700;
       letter-spacing: 0.14em;
       color: #3a2310;
@@ -148,8 +143,8 @@ const UI = 'assets/pharaonic/ui';
     .stats {
       margin: 0;
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 0.5rem;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.65rem;
     }
 
     .stat {

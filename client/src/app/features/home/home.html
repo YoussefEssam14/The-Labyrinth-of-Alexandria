@@ -10,16 +10,20 @@
     <div class="vignette" aria-hidden="true"></div>
 
     <nav class="menu" aria-label="Main Menu">
-      <button type="button" class="btn btn--new" aria-label="New Game" (click)="startNewExpedition()">
-        <span class="sr-only">NEW GAME</span>
+      <button type="button" class="btn credits-btn" (click)="startNewExpedition()">
+        NEW GAME
       </button>
 
-      <button type="button" class="btn btn--continue" aria-label="Continue" (click)="openContinueDialog()">
-        <span class="sr-only">CONTINUE</span>
+      <button type="button" class="btn credits-btn" (click)="openContinueDialog()">
+        CONTINUE
       </button>
 
-      <button type="button" class="btn btn--options" aria-label="Options" (click)="openOptions()">
-        <span class="sr-only">OPTIONS</span>
+      <button type="button" class="btn credits-btn" (click)="openOptions()">
+        OPTIONS
+      </button>
+
+      <button type="button" class="btn credits-btn" (click)="openCredits()">
+        CREDITS
       </button>
     </nav>
   </div>
@@ -140,3 +144,33 @@
     </div>
   }
 </main>
+
+@if (showIntro()) {
+  <div class="intro-overlay" role="dialog" aria-modal="true" aria-label="Intro video">
+    <video
+      class="intro-video"
+      src="assets/video/intro.mp4"
+      autoplay
+      playsinline
+      (ended)="skipIntro()"
+    ></video>
+    <button type="button" class="skip-intro-btn" (click)="skipIntro()">
+      Skip
+    </button>
+  </div>
+}
+
+@if (showCredits()) {
+  <div class="intro-overlay" role="dialog" aria-modal="true" aria-label="Credits video">
+    <video
+      class="intro-video"
+      src="assets/video/credits.mp4"
+      autoplay
+      playsinline
+      (ended)="closeCredits()"
+    ></video>
+    <button type="button" class="skip-intro-btn" (click)="closeCredits()">
+      Return to Home
+    </button>
+  </div>
+}

@@ -45,9 +45,27 @@ export class Home implements OnInit {
     }
   }
 
+  protected readonly showIntro = signal(false);
+  protected readonly showCredits = signal(false);
+
   protected startNewExpedition(): void {
     this.audio.playSfx('ui-blip');
+    this.showIntro.set(true);
+  }
+
+  protected skipIntro(): void {
+    this.showIntro.set(false);
     void this.router.navigate(['/setup']);
+  }
+
+  protected openCredits(): void {
+    this.audio.playSfx('ui-blip');
+    this.showCredits.set(true);
+  }
+
+  protected closeCredits(): void {
+    this.audio.playSfx('ui-blip');
+    this.showCredits.set(false);
   }
 
   protected openContinueDialog(): void {
