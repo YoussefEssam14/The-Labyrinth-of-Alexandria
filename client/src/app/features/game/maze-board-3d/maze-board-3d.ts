@@ -352,7 +352,7 @@ export class MazeBoard3d implements AfterViewInit {
     box.getSize(size);
     box.getCenter(center);
 
-    const scale = size.y > 0.05 ? targetHeight / size.y : 1;
+    const scale = size.y > 1e-4 ? targetHeight / size.y : 1;
     root.scale.setScalar(scale);
     root.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
 
