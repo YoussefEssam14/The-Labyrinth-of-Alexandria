@@ -5,8 +5,12 @@ const STORAGE_KEY = 'labyrinth_audio_prefs';
 
 const SFX_URLS: Record<SoundEffectId, string> = {
   'ui-blip': 'assets/audio/ui-click.wav',
-  'gem-collect': 'assets/audio/gem-pickup.wav',
-  'life-loss': 'assets/audio/player-hit.wav',
+  'gem-collect': 'assets/audio/02_gem_collect.wav',
+  'life-loss': 'assets/audio/01_enemy_eats_player.wav',
+  teleport: 'assets/audio/03_loophole_teleport.wav',
+  'well-fall': 'assets/audio/04_fall_into_well.wav',
+  victory: 'assets/audio/pharaonic_victory_theme.wav',
+  defeat: 'assets/audio/pharaonic_defeat_theme.wav',
 };
 
 @Injectable({
