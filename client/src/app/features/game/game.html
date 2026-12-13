@@ -1,14 +1,82 @@
-@if (maze(); as m) {
-  <main
-    class="stage"
-    [class.stage--3d]="is3dMode()"
-    [style.background-image]="is3dMode() ? 'none' : stageBackground()"
-    [attr.data-theme]="activeTheme()"
-  >
-    @if (is3dMode()) {
-      <div class="board-backdrop-3d">
-        @defer (on immediate) {
-          <app-maze-board-3d
+<main
+  class="stage"
+  [class.stage--3d]="is3dMode()"
+  [style.background-image]="is3dMode() ? 'none' : stageBackground()"
+  [attr.data-theme]="activeTheme()"
+>
+  @if (is3dMode() && maze(); as m) {
+    <div class="board-backdrop-3d">
+      @defer (on immediate) {
+        <app-maze-board-3d
+          [maze]="m"
+          [theme]="activeTheme()"
+          [hero]="heroPosition()"
+          [enemies]="enemies()"
+          [gems]="gems()"
+          [facing]="currentFacing()"
+          [level]="levelId()"
+          [lost]="isLost()"
+          [won]="isWon()"
+          [cameraMode]="active3dMode()"
+          [hurtPulse]="hurtPulse()"
+          [gemPulse]="gemPulse()"
+          [teleportPulse]="teleportPulse()"
+        />
+      } @placeholder {
+        <div class="loading-box">Igniting torches&hellip;</div>
+      }
+    </div>
+  }
+
+  <!-- ============ Top HUD ============ -->
+  <app-hud
+    [theme]="activeTheme()"
+    [gameId]="game()?.gameId ?? ''"
+    [mazeTitle]="mazeTitle()"
+    [gemsCollected]="gemsCollected()"
+    [hurt]="hurt()"
+    [gemFlash]="gemFlash()"
+    [muted]="audio.muted()"
+    (toggleMute)="audio.toggleMute()"
+    (togglePause)="togglePause()"
+  />
+
+  <!-- ============ Center Arena ============ -->
+  <section class="arena">
+    <aside class="side-panel" aria-label="Map and position">
+      <div class="stone-card minimap-card">
+        <span class="card-lbl">MINIMAP</span>
+        @if (maze(); as m) {
+          <svg
+            class="minimap-svg"
+            [attr.viewBox]="'0 0 ' + m.width + ' ' + m.height"
+            aria-label="Maze minimap"
+          >
+            @for (w of miniWalls(); track $index) {
+              <rect [attr.x]="w.x" [attr.y]="w.y" width="1" height="1" class="mm-wall" />
+            }
+            @for (well of miniWells(); track $index) {
+              <circle [attr.cx]="well.x + 0.5" [attr.cy]="well.y + 0.5" r="0.34" class="mm-well" />
+            }
+            @if (miniExit(); as exit) {
+              <rect [attr.x]="exit.x + 0.14" [attr.y]="exit.y + 0.14" width="0.72" height="0.72" class="mm-exit" />
+            }
+            <circle
+              [attr.cx]="heroPosition().x + 0.5"
+              [attr.cy]="heroPosition().y + 0.5"
+              r="0.38"
+              class="mm-hero"
+            />
+          </svg>
+        }
+        <div class="coords">X:{{ heroPosition().x }} &middot; Y:{{ heroPosition().y }}</div>
+      </div>
+    </aside>
+
+    <div class="board-wrap">
+      @if (maze(); as m) {
+        @if (!is3dMode()) {
+          <app-maze-board
             [maze]="m"
             [theme]="activeTheme()"
             [hero]="heroPosition()"
@@ -17,301 +85,130 @@
             [facing]="currentFacing()"
             [level]="levelId()"
             [lost]="isLost()"
-            [won]="isWon()"
-            [cameraMode]="active3dMode()"
-            [fogMode]="fogMode()"
-            [graphicsQuality]="graphicsQuality()"
-            [lives]="livesLeft()"
-            [heroSkin]="effectiveHeroSkin()"
-            [resetCameraPulse]="resetCameraPulse()"
-            [fpTurnStep]="fpTurnStep()"
-            [hurtPulse]="hurtPulse()"
-            [gemPulse]="gemPulse()"
-            [teleportPulse]="teleportPulse()"
-            (tileMove)="move($event)"
-            (lookFacingChange)="onFirstPersonLookChange($event)"
           />
-        } @placeholder {
-          <div class="loading-box">Igniting torches&hellip;</div>
         }
-      </div>
-    }
-
-    <!-- ============ Top HUD ============ -->
-    <app-hud
-      [theme]="activeTheme()"
-      [gameId]="game()?.gameId ?? ''"
-      [mazeTitle]="mazeTitle()"
-      [turn]="turnNumber()"
-      [gemsCollected]="gemsCollected()"
-      [hurt]="hurt()"
-      [gemFlash]="gemFlash()"
-      [sfxEnabled]="audio.sfxEnabled()"
-      (toggleSfx)="audio.toggleSfx()"
-      (togglePause)="togglePause()"
-    />
-
-    <!-- ============ Center Arena ============ -->
-    <section class="arena">
-      <aside class="side-panel" aria-label="Map and position">
-        <div class="stone-card minimap-card">
-          <span class="card-lbl">MINIMAP</span>
-          @if (maze(); as m) {
-            <svg
-              class="minimap-svg"
-              [attr.viewBox]="'0 0 ' + m.width + ' ' + m.height"
-              aria-label="Maze minimap"
-            >
-              @for (w of miniWalls(); track $index) {
-                <rect [attr.x]="w.x" [attr.y]="w.y" width="1" height="1" class="mm-wall" />
-              }
-              @for (well of miniWells(); track $index) {
-                <circle
-                  [attr.cx]="well.x + 0.5"
-                  [attr.cy]="well.y + 0.5"
-                  r="0.34"
-                  class="mm-well"
-                />
-              }
-              @if (miniExit(); as exit) {
-                <rect
-                  [attr.x]="exit.x + 0.14"
-                  [attr.y]="exit.y + 0.14"
-                  width="0.72"
-                  height="0.72"
-                  class="mm-exit"
-                />
-              }
-              <circle
-                [attr.cx]="heroPosition().x + 0.5"
-                [attr.cy]="heroPosition().y + 0.5"
-                r="0.38"
-                class="mm-hero"
-              />
-            </svg>
-          }
-          <div class="coords">X:{{ heroPosition().x }} &middot; Y:{{ heroPosition().y }}</div>
+      } @else if (mazeLoadFailed()) {
+        <div class="loading-box loading-box--error" role="alert">
+          <p>Could not load this labyrinth.</p>
+          <button type="button" class="stone-btn stone-btn--primary" (click)="retryMaze()">
+            Retry
+          </button>
         </div>
-      </aside>
+      } @else {
+        <div class="loading-box">Loading labyrinth&hellip;</div>
+      }
+    </div>
 
-      <div class="board-wrap">
-        @if (maze(); as m) {
-          @if (!is3dMode()) {
-            <app-maze-board
-              [maze]="m"
-              [theme]="activeTheme()"
-              [hero]="heroPosition()"
-              [enemies]="enemies()"
-              [gems]="gems()"
-              [facing]="currentFacing()"
-              [level]="levelId()"
-              [lost]="isLost()"
-            />
-          }
-        } @else {
-          <div class="loading-box">Loading labyrinth&hellip;</div>
-        }
-      </div>
-
-      <aside class="side-panel" aria-label="Compass and controls">
-        <div
-          class="lives-plaque"
-          [class.is-hurt]="hurt()"
-          role="group"
-          [attr.aria-label]="'Lives remaining: ' + livesLeft()"
-        >
-          <img class="lives-bg" [src]="ui.livesPanel" alt="" draggable="false" />
-          <div class="lives-row">
-            @for (full of hearts(); track $index) {
-              <img
-                class="life-heart"
-                [class.life-heart--empty]="!full"
-                [src]="full ? ui.heartFull : ui.heartEmpty"
-                alt=""
-                draggable="false"
-              />
-            }
-            @if (extraLives() > 0) {
-              <span class="life-extra">+{{ extraLives() }}</span>
-            }
-          </div>
-        </div>
-
-        <div class="stone-card compass-card">
-          <span class="card-lbl">EXIT BEARING</span>
-          <div class="compass-dial">
-            <img class="compass-bg" [src]="ui.compass" alt="" draggable="false" />
+    <aside class="side-panel" aria-label="Compass and controls">
+      <div
+        class="lives-plaque"
+        [class.is-hurt]="hurt()"
+        role="group"
+        [attr.aria-label]="'Lives remaining: ' + livesLeft()"
+      >
+        <img class="lives-bg" [src]="ui.livesPanel" alt="" draggable="false" />
+        <div class="lives-row">
+          @for (full of hearts(); track $index) {
             <img
-              class="compass-needle"
-              [src]="ui.compassNeedle"
-              [style.transform]="'rotate(' + compassRotation() + 'deg)'"
+              class="life-heart"
+              [class.life-heart--empty]="!full"
+              [src]="full ? ui.heartFull : ui.heartEmpty"
               alt=""
               draggable="false"
             />
-          </div>
-        </div>
-
-        <div class="stone-card dpad-card" role="group" aria-label="Movement controls">
-          <button type="button" class="dpad-btn dpad-up" aria-label="Move up" (click)="move('UP')">
-            &#9650;
-          </button>
-          <button
-            type="button"
-            class="dpad-btn dpad-left"
-            aria-label="Move left"
-            (click)="move('LEFT')"
-          >
-            &#9664;
-          </button>
-          <button
-            type="button"
-            class="dpad-btn dpad-right"
-            aria-label="Move right"
-            (click)="move('RIGHT')"
-          >
-            &#9654;
-          </button>
-          <button
-            type="button"
-            class="dpad-btn dpad-down"
-            aria-label="Move down"
-            (click)="move('DOWN')"
-          >
-            &#9660;
-          </button>
-        </div>
-      </aside>
-    </section>
-
-    <!-- ============ Bottom bar ============ -->
-    <footer class="bottombar">
-      <span class="hint">
-        @if (viewMode() === 'first-person') {
-          WASD &mdash; Move &amp; Strafe &nbsp;&bull;&nbsp; Drag / Q&middot;E &mdash; Free Look
-          360&deg; &nbsp;&bull;&nbsp; R &mdash; Level
-        } @else if (is3dMode()) {
-          Left-Click / WASD &mdash; Move &nbsp;&bull;&nbsp; Right-Drag &mdash; Rotate 360&deg;
-          @if (viewMode() === 'third-person') {
-            &nbsp;&bull;&nbsp; Scroll &mdash; Zoom
           }
-          &nbsp;&bull;&nbsp; R &mdash; Reset
-        } @else {
-          WASD / Arrows &mdash; Move &nbsp;&bull;&nbsp; V &mdash; Camera &nbsp;&bull;&nbsp; P / Esc
-          &mdash; Pause
-        }
-      </span>
-      <div class="cam-controls">
-        <nav class="cam-switcher" aria-label="Camera view mode">
-          @for (mode of viewModes; track mode.id) {
-            <button
-              type="button"
-              class="cam-btn"
-              [class.cam-btn--active]="viewMode() === mode.id"
-              [attr.aria-pressed]="viewMode() === mode.id"
-              (click)="setViewMode(mode.id)"
-            >
-              {{ mode.label }}
-            </button>
+          @if (extraLives() > 0) {
+            <span class="life-extra">+{{ extraLives() }}</span>
           }
-        </nav>
-        @if (is3dMode()) {
-          <select
-            class="cam-select"
-            aria-label="Select hero character"
-            [value]="heroSelection()"
-            (change)="onHeroSelect($event)"
-          >
-            @for (opt of heroOptions; track opt.id) {
-              <option [value]="opt.id">{{ opt.label }}</option>
-            }
-          </select>
-          <button
-            type="button"
-            class="cam-tool-btn"
-            [class.cam-tool-btn--off]="fogMode() === 'off'"
-            title="Cycle 3D fog intensity (F)"
-            (click)="cycleFogMode()"
-          >
-            {{ fogLabel() }}
-          </button>
-          <button
-            type="button"
-            class="cam-tool-btn"
-            [class.cam-tool-btn--off]="graphicsQuality() !== 'ultra'"
-            title="Cycle 3D Graphics Quality (Ultra / Medium / Low)"
-            (click)="toggleGraphicsQuality()"
-          >
-            {{ graphicsLabel() }}
-          </button>
-          <button
-            type="button"
-            class="cam-tool-btn"
-            title="Reset camera angle & zoom (R)"
-            aria-label="Reset camera"
-            (click)="resetCamera()"
-          >
-            &#8634;
-          </button>
-        }
+        </div>
       </div>
-      <span class="level-badge">{{ levelId() }}</span>
-    </footer>
 
-    <!-- ============ Toasts ============ -->
-    <div class="toast-stack" aria-live="polite">
-      @for (t of activeToasts(); track t.id) {
-        <div class="toast" [class]="'toast toast--' + t.kind">{{ t.message }}</div>
+      <div class="stone-card compass-card">
+        <span class="card-lbl">EXIT BEARING</span>
+        <div class="compass-dial">
+          <img class="compass-bg" [src]="ui.compass" alt="" draggable="false" />
+          <img
+            class="compass-needle"
+            [src]="ui.compassNeedle"
+            [style.transform]="'rotate(' + compassRotation() + 'deg)'"
+            alt=""
+            draggable="false"
+          />
+        </div>
+      </div>
+
+      <div class="stone-card dpad-card" role="group" aria-label="Movement controls">
+        <button type="button" class="dpad-btn dpad-up" aria-label="Move up" (click)="move('UP')">&#9650;</button>
+        <button type="button" class="dpad-btn dpad-left" aria-label="Move left" (click)="move('LEFT')">&#9664;</button>
+        <button type="button" class="dpad-btn dpad-right" aria-label="Move right" (click)="move('RIGHT')">&#9654;</button>
+        <button type="button" class="dpad-btn dpad-down" aria-label="Move down" (click)="move('DOWN')">&#9660;</button>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ============ Bottom bar ============ -->
+  <footer class="bottombar">
+    <span class="hint">WASD / Arrows &mdash; Move &nbsp;&bull;&nbsp; V &mdash; Camera &nbsp;&bull;&nbsp; P / Esc &mdash; Pause</span>
+    <nav class="cam-switcher" aria-label="Camera view mode">
+      @for (mode of viewModes; track mode.id) {
+        <button
+          type="button"
+          class="cam-btn"
+          [class.cam-btn--active]="viewMode() === mode.id"
+          [attr.aria-pressed]="viewMode() === mode.id"
+          (click)="setViewMode(mode.id)"
+        >
+          {{ mode.label }}
+        </button>
       }
-    </div>
-  </main>
+    </nav>
+    <span class="level-badge">{{ levelId() }}</span>
+  </footer>
 
-  <!-- ============ Pause modal ============ -->
-  @if (isPaused() && !isGameOver()) {
-    <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title">
-      <div class="pause-modal">
-        <h2 id="pause-title">Expedition Paused</h2>
-        <dl class="pause-stats">
-          <div>
-            <dt>Turn</dt>
-            <dd>{{ turnNumber() }}</dd>
-          </div>
-          <div>
-            <dt>Gems</dt>
-            <dd>{{ gemsCollected() }} / {{ gemsRequired() }}</dd>
-          </div>
-          <div>
-            <dt>Lives</dt>
-            <dd>{{ livesLeft() }}</dd>
-          </div>
-        </dl>
-        <div class="pause-actions">
-          <button type="button" class="stone-btn stone-btn--primary" (click)="togglePause()">
-            Resume
-          </button>
-          <button type="button" class="stone-btn" (click)="restart()">Restart</button>
-          <button type="button" class="stone-btn" (click)="exitToMenu()">Main Menu</button>
-        </div>
+  <!-- ============ Toasts ============ -->
+  <div class="toast-stack" aria-live="polite">
+    @for (t of activeToasts(); track t.id) {
+      <div class="toast" [class]="'toast toast--' + t.kind">{{ t.message }}</div>
+    }
+  </div>
+</main>
+
+<!-- ============ Pause modal ============ -->
+@if (isPaused() && !isGameOver()) {
+  <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="pause-modal">
+      <h2 id="pause-title">Expedition Paused</h2>
+      <dl class="pause-stats">
+        <div><dt>Turn</dt><dd>{{ turnNumber() }}</dd></div>
+        <div><dt>Gems</dt><dd>{{ gemsCollected() }} / {{ gemsRequired() }}</dd></div>
+        <div><dt>Lives</dt><dd>{{ livesLeft() }}</dd></div>
+      </dl>
+      <div class="pause-actions">
+        <button type="button" class="stone-btn stone-btn--primary" (click)="togglePause()">Resume</button>
+        <button type="button" class="stone-btn" (click)="restart()">Restart</button>
+        <button type="button" class="stone-btn" (click)="exitToMenu()">Main Menu</button>
       </div>
     </div>
-  }
+  </div>
+}
 
-  <!-- ============ Victory / defeat ============ -->
-  @if (isGameOver()) {
-    <app-end-screen
-      [status]="gameStatus()"
-      [score]="finalScore()"
-      [mazeName]="mazeTitle()"
-      [stats]="endStats()"
-      (restart)="restart()"
-      (mainMenu)="exitToMenu()"
-    />
-  }
-} @else {
+<!-- ============ Victory / defeat / error ============ -->
+@if (serverDown()) {
+  <app-server-error
+    (retry)="retryConnection()"
+    (mainMenu)="exitToMenu()"
+  />
+} @else if (isGameOver()) {
+  <app-end-screen
+    [status]="gameStatus()"
+    [score]="finalScore()"
+    [mazeName]="mazeTitle()"
+    [stats]="endStats()"
+    (restart)="restart()"
+    (mainMenu)="exitToMenu()"
+  />
+} @else if (isLoading()) {
   <main class="stage stage--loading" aria-busy="true" aria-label="Loading maze">
     <p class="loading-text">Loading expedition…</p>
   </main>
-}
-
-@if (serverDown()) {
-  <app-server-error (retry)="retryConnection()" (mainMenu)="exitToMenu()" />
 }

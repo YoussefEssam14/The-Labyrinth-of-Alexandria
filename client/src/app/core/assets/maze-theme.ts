@@ -97,39 +97,3 @@ export function backgroundForMazeName(mazeName: string | null | undefined): stri
   
   return DEFAULT_MAZE_BACKGROUND;
 }
-
-/**
- * @deprecated Use themeForMazeName instead. This ID-based lookup is kept for backward compatibility.
- * Resolves the art theme for a maze id (legacy).
- */
-export function themeForMaze(id: number | null | undefined): MazeTheme {
-  // Legacy ID-to-theme mapping for backward compatibility
-  const legacyMap: Record<number, MazeTheme> = {
-    1: 'wwi',
-    2: 'alexandria',
-    3: 'pharaonic',
-    4: 'greek',
-  };
-  return id != null ? legacyMap[id] ?? DEFAULT_MAZE_THEME : DEFAULT_MAZE_THEME;
-}
-
-/**
- * @deprecated Use backgroundForMazeName instead. This ID-based lookup is kept for backward compatibility.
- * Resolves the full-screen background for a maze id (legacy).
- */
-export function backgroundForMaze(id: number | null | undefined): string {
-  const legacyMap: Record<number, string> = {
-    1: 'assets/themes/wwi/gameplay-ui.png',
-    2: 'assets/themes/alexandria/gameplay-ui.png',
-    3: 'assets/themes/pharaonic/gameplay-ui.png',
-    4: 'assets/themes/greek/gameplay-ui.png',
-  };
-  return id != null ? legacyMap[id] ?? DEFAULT_MAZE_BACKGROUND : DEFAULT_MAZE_BACKGROUND;
-}
-
-/**
- * @deprecated Legacy function kept for backward compatibility. Use themeForMazeName instead.
- */
-export function themeMazeFor(id: number | null | undefined): any {
-  return null;
-}

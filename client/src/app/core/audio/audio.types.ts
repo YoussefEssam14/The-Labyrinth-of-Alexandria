@@ -11,4 +11,5 @@ export type SoundEffectId = ThemedSoundEffectId | GlobalSoundEffectId;
 export interface AudioPreferences {
   musicEnabled: boolean;
   sfxEnabled: boolean;
+  muted: boolean;
 }

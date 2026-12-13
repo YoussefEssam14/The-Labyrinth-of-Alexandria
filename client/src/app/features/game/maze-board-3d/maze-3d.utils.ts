@@ -26,7 +26,13 @@ export const ORBIT_YAW_SENSITIVITY = 0.0075;
 export const ORBIT_PITCH_SENSITIVITY = 0.0055;
 
 /** Camera/board view modes available from the bottom toggle bar. */
-export type CameraViewMode = 'first-person' | 'third-person' | 'close-up' | '2d';
+export type CameraViewMode =
+  | 'first-person'
+  | 'third-person'
+  | 'close-up'
+  | 'isometric'
+  | 'top-down'
+  | '2d';
 export type Camera3dMode = Exclude<CameraViewMode, '2d'>;
 
 /** Fog intensity options selectable in 3D view. */
@@ -262,6 +268,67 @@ const FIRST_PERSON_MAP: Record<Facing, Record<Direction, Direction>> = {
 /** Maps WASD / arrow key input relative to hero facing into cardinal backend movement directions. */
 export function relativeDirectionForFirstPerson(input: Direction, facing: Facing): Direction {
   return FIRST_PERSON_MAP[facing][input];
+}
+
+/** Overview cameras that frame the whole maze instead of following the hero. */
+export type OverviewCameraMode = Extract<CameraViewMode, 'top-down' | 'isometric'>;
+
+/** World-space placement for an overview camera. */
+export interface OverviewCameraFrame {
+  position: { x: number; y: number; z: number };
+  target: { x: number; y: number; z: number };
+  fov: number;
+}
+
+const OVERVIEW_FOV_DEG = 46;
+
+/** Pulls the overview cameras closer than the conservative bounding-sphere fit. */
+const OVERVIEW_ZOOM = 0.87;
+
+/**
+ * Frames the entire maze for the top-down or isometric overview camera.
+ *
+ * Uses the maze's bounding sphere so the whole board stays visible at any
+ * aspect ratio, with a little extra room so the surrounding courtyard shows.
+ */
+export function overviewCameraFrame(
+  width: number,
+  height: number,
+  mode: OverviewCameraMode,
+  aspect: number,
+): OverviewCameraFrame {
+  const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
+  const worldWidth = width * TILE_SIZE;
+  const worldDepth = height * TILE_SIZE;
+  const centerX = ((width - 1) * TILE_SIZE) / 2;
+  const centerZ = ((height - 1) * TILE_SIZE) / 2;
+
+  const vFov = (OVERVIEW_FOV_DEG * Math.PI) / 180;
+  const hFov = 2 * Math.atan(Math.tan(vFov / 2) * safeAspect);
+  const radius = 0.5 * Math.hypot(worldWidth, worldDepth) + TILE_SIZE * 2;
+  const distance = (radius / Math.sin(Math.min(vFov, hFov) / 2)) * OVERVIEW_ZOOM;
+
+  if (mode === 'top-down') {
+    return {
+      // Tiny z-offset keeps `lookAt` stable when looking straight down.
+      position: { x: centerX, y: distance, z: centerZ + distance * 0.001 },
+      target: { x: centerX, y: 0, z: centerZ },
+      fov: OVERVIEW_FOV_DEG,
+    };
+  }
+
+  const elevation = (52 * Math.PI) / 180;
+  const azimuth = Math.PI / 4;
+  const horizontal = Math.cos(elevation);
+  return {
+    position: {
+      x: centerX + Math.sin(azimuth) * horizontal * distance,
+      y: Math.sin(elevation) * distance,
+      z: centerZ + Math.cos(azimuth) * horizontal * distance,
+    },
+    target: { x: centerX, y: 0, z: centerZ },
+    fov: OVERVIEW_FOV_DEG,
+  };
 }
 
 /** Orders enemy model variants by difficulty, matching the 2D board's patrol styling. */

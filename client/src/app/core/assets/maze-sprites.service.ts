@@ -3,7 +3,6 @@ import { MazeTheme } from './sprite.types';
 
 interface ThemePalette {
   floorBase: string;
-  floorStone: string;
   floorGrout: string;
   wallTop: number;
   accentGold: number;
@@ -14,7 +13,6 @@ interface ThemePalette {
 const THEME_PALETTES_3D: Record<MazeTheme, ThemePalette> = {
   pharaonic: {
     floorBase: '#5d462b',
-    floorStone: '#6f5536',
     floorGrout: '#271b0f',
     wallTop: 0x2a1d11,
     accentGold: 0xf4c45d,
@@ -23,7 +21,6 @@ const THEME_PALETTES_3D: Record<MazeTheme, ThemePalette> = {
   },
   alexandria: {
     floorBase: '#6b5a42',
-    floorStone: '#7d6a50',
     floorGrout: '#2d2419',
     wallTop: 0x2c2319,
     accentGold: 0xeac26b,
@@ -32,7 +29,6 @@ const THEME_PALETTES_3D: Record<MazeTheme, ThemePalette> = {
   },
   greek: {
     floorBase: '#68655a',
-    floorStone: '#7a776b',
     floorGrout: '#2a2822',
     wallTop: 0x2d2b25,
     accentGold: 0xe3ca78,
@@ -41,7 +37,6 @@ const THEME_PALETTES_3D: Record<MazeTheme, ThemePalette> = {
   },
   wwi: {
     floorBase: '#3d3328',
-    floorStone: '#4b3f32',
     floorGrout: '#19140f',
     wallTop: 0x211b14,
     accentGold: 0xc9a354,
@@ -165,11 +160,9 @@ export class MazeSpritesService {
           filter: `sepia(0.55) saturate(1.7) brightness(1.12) drop-shadow(0 0 8px ${accentGold})`,
         };
       default:
-        // Flagstone 2x2 stone pattern matching the 3D maze's procedural floor.
+        // Flat theme colour for empty floor cells, with a thin grout seam only.
         return {
           'background-color': floor,
-          'background-image': `repeating-conic-gradient(${palette.floorBase} 0% 25%, ${palette.floorStone} 0% 50%)`,
-          'background-size': '50% 50%',
           'box-shadow': `inset 0 0 0 1px ${palette.floorGrout}`,
         };
     }
