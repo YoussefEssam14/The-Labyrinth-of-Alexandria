@@ -1,0 +1,24 @@
+{
+  "id": 5,
+  "name": "Greek Acropolis",
+  "width": 14,
+  "height": 12,
+  "cells": [
+    ["WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL"],
+    ["WALL", "ENTRANCE", "FLOOR", "FLOOR", "WALL", "FLOOR", "FLOOR", "FLOOR", "WELL", "FLOOR", "FLOOR", "FLOOR", "LOOPHOLE", "WALL"],
+    ["WALL", "FLOOR", "WALL", "FLOOR", "WALL", "FLOOR", "WALL", "WALL", "WALL", "FLOOR", "WALL", "WALL", "FLOOR", "WALL"],
+    ["WALL", "FLOOR", "WALL", "FLOOR", "FLOOR", "FLOOR", "FLOOR", "FLOOR", "WALL", "FLOOR", "FLOOR", "FLOOR", "FLOOR", "WALL"],
+    ["WALL", "FLOOR", "WALL", "WALL", "WALL", "WELL", "WALL", "FLOOR", "WALL", "WALL", "WALL", "FLOOR", "WALL", "WALL"],
+    ["WALL", "LOOPHOLE", "FLOOR", "FLOOR", "FLOOR", "FLOOR", "WALL", "FLOOR", "FLOOR", "FLOOR", "FLOOR", "FLOOR", "FLOOR", "WALL"],
+    ["WALL", "WALL", "WALL", "FLOOR", "WALL", "FLOOR", "WALL", "WALL", "WALL", "FLOOR", "WALL", "WALL", "FLOOR", "WALL"],
+    ["WALL", "FLOOR", "FLOOR", "FLOOR", "WALL", "FLOOR", "FLOOR", "FLOOR", "WELL", "FLOOR", "FLOOR", "WALL", "FLOOR", "WALL"],
+    ["WALL", "FLOOR", "WALL", "WALL", "WALL", "WALL", "WALL", "FLOOR", "WALL", "WALL", "FLOOR", "WALL", "FLOOR", "WALL"],
+    ["WALL", "FLOOR", "FLOOR", "FLOOR", "FLOOR", "FLOOR", "FLOOR", "FLOOR", "FLOOR", "FLOOR", "FLOOR", "FLOOR", "FLOOR", "WALL"],
+    ["WALL", "LOOPHOLE", "WALL", "WALL", "FLOOR", "WALL", "FLOOR", "WELL", "WALL", "FLOOR", "LOOPHOLE", "FLOOR", "EXIT", "WALL"],
+    ["WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL", "WALL"]
+  ],
+  "loopholePairs": [
+    [{"x": 12, "y": 1}, {"x": 1, "y": 10}],
+    [{"x": 1, "y": 5}, {"x": 10, "y": 10}]
+  ]
+}
