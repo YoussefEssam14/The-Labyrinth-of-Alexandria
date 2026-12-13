@@ -35,10 +35,6 @@ const UI = 'assets/pharaonic/ui';
         <span class="plaque-corner plaque-corner--r" aria-hidden="true"></span>
         <div class="plaque-inner">
           <h1 class="maze-title">{{ mazeTitle() }}</h1>
-          <div class="turn-box" aria-label="Turn number">
-            <span class="turn-lbl">TURN</span>
-            <strong>{{ turn() }}</strong>
-          </div>
         </div>
       </div>
 
@@ -288,33 +284,6 @@ const UI = 'assets/pharaonic/ui';
         0 0 10px var(--hud-glow);
     }
 
-    .turn-box {
-      display: flex;
-      align-items: baseline;
-      gap: 0.35rem;
-      padding: 0.18rem 0.55rem;
-      background: rgba(10, 6, 3, 0.72);
-      border: 1px solid #755625;
-      border-radius: 4px;
-      box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.85);
-      flex-shrink: 0;
-    }
-
-    .turn-lbl {
-      font-size: 0.54rem;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      color: #b99555;
-    }
-
-    .turn-box strong {
-      font-family: 'Courier New', 'Lucida Console', monospace;
-      font-size: 0.92rem;
-      color: #ffe8a8;
-      font-variant-numeric: tabular-nums;
-      text-shadow: 0 1px 2px #000;
-    }
-
     /* ---- Tactile Retro Brass Action Buttons ---- */
     .hud-actions {
       justify-self: end;
@@ -432,7 +401,6 @@ export class Hud {
   readonly theme = input<MazeTheme>('pharaonic');
   readonly gameId = input<string>('');
   readonly mazeTitle = input.required<string>();
-  readonly turn = input.required<number>();
   readonly gemsCollected = input.required<number>();
   readonly hurt = input<boolean>(false);
   readonly gemFlash = input<boolean>(false);
