@@ -101,6 +101,8 @@ export class GameComponent implements OnInit {
     { id: 'first-person', label: '1ST-PERSON' },
     { id: 'third-person', label: '3RD-PERSON' },
     { id: 'close-up', label: 'CLOSE-UP' },
+    { id: 'isometric', label: 'ISOMETRIC' },
+    { id: 'top-down', label: 'TOP-DOWN' },
     { id: '2d', label: '2D VIEW' },
   ];
 

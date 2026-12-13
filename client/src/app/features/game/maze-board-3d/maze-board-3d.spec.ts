@@ -6,6 +6,7 @@ import {
   enemyVariantOrder,
   facingToYaw,
   gridToWorld,
+  overviewCameraFrame,
   relativeDirectionForFirstPerson,
   shortestAngleDelta,
 } from './maze-3d.utils';
@@ -59,6 +60,27 @@ describe('maze-3d.utils', () => {
     expect(enemyVariantOrder('EASY')[0]).toBe('minion');
     expect(enemyVariantOrder('MEDIUM')[0]).toBe('warrior');
     expect(enemyVariantOrder('HARD')[0]).toBe('mage');
+  });
+
+  it('frames the whole maze for the top-down and isometric overview cameras', () => {
+    const centerX = ((12 - 1) * TILE_SIZE) / 2;
+
+    const top = overviewCameraFrame(12, 10, 'top-down', 1.6);
+    expect(top.position.x).toBeCloseTo(centerX, 5);
+    expect(top.position.y).toBeGreaterThan(0);
+    expect(top.target.y).toBe(0);
+    expect(top.fov).toBeGreaterThan(0);
+
+    const iso = overviewCameraFrame(12, 10, 'isometric', 1.6);
+    expect(iso.position.y).toBeGreaterThan(0);
+    expect(iso.position.y).toBeLessThan(top.position.y);
+    expect(iso.position.x).not.toBeCloseTo(centerX, 1);
+  });
+
+  it('guards overview framing against a zero aspect ratio', () => {
+    const frame = overviewCameraFrame(12, 12, 'isometric', 0);
+    expect(Number.isFinite(frame.position.y)).toBe(true);
+    expect(frame.position.y).toBeGreaterThan(0);
   });
 });
 

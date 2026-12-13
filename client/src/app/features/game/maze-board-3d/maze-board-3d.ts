@@ -30,6 +30,7 @@ import {
   enemyVariantOrder,
   facingToYaw,
   gridToWorld,
+  overviewCameraFrame,
   shortestAngleDelta,
 } from './maze-3d.utils';
 
@@ -541,6 +542,28 @@ export class MazeBoard3d implements AfterViewInit {
     floorMesh.userData['owned'] = true;
     this.worldRoot.add(floorMesh);
 
+    // 1b. Open themed courtyard around the maze so the overview cameras read a
+    // real outdoor site instead of a black void.
+    const courtMargin = TILE_SIZE * 7;
+    const courtWidth = worldWidth + courtMargin * 2;
+    const courtDepth = worldDepth + courtMargin * 2;
+    const courtTex = this.createCourtyardTexture(palette);
+    courtTex.repeat.set(
+      Math.max(1, Math.round(courtWidth / (TILE_SIZE * 4))),
+      Math.max(1, Math.round(courtDepth / (TILE_SIZE * 4))),
+    );
+    const courtMat = new THREE.MeshStandardMaterial({
+      map: courtTex,
+      roughness: 0.97,
+      metalness: 0.02,
+    });
+    const courtyard = new THREE.Mesh(new THREE.PlaneGeometry(courtWidth, courtDepth), courtMat);
+    courtyard.rotation.x = -Math.PI / 2;
+    courtyard.position.set(centerX, -0.05, centerZ);
+    courtyard.receiveShadow = true;
+    courtyard.userData['owned'] = true;
+    this.worldRoot.add(courtyard);
+
     // 2. Count wall tiles & collect special cells.
     const wallCoords: Position[] = [];
     const wellCoords: Position[] = [];
@@ -647,8 +670,14 @@ export class MazeBoard3d implements AfterViewInit {
   }
 
   private applyPalette(palette: ThemePalette3D): void {
-    this.scene.background = new THREE.Color(palette.background);
-    this.scene.fog = new THREE.FogExp2(palette.fog, 0.044);
+    // Lift the surround toward the theme sky so the courtyard around the maze
+    // is visible instead of fading into a near-black void.
+    const skyTint = new THREE.Color(palette.hemiSky);
+    const sky = new THREE.Color(palette.background).lerp(skyTint, 0.16);
+    const fog = new THREE.Color(palette.fog).lerp(skyTint, 0.10);
+
+    this.scene.background = sky;
+    this.scene.fog = new THREE.FogExp2(fog.getHex(), 0.016);
     this.hemiLight.color.setHex(palette.hemiSky);
     this.hemiLight.groundColor.setHex(palette.hemiGround);
     this.heroLight.color.setHex(palette.torchLight);
@@ -699,6 +728,46 @@ export class MazeBoard3d implements AfterViewInit {
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(tilesX, tilesY);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  /**
+   * Lighter outdoor paving for the courtyard ring around the maze. Shares the
+   * theme family colours but is washed toward the sky tint so it reads as open
+   * ground rather than the darker dungeon floor.
+   */
+  private createCourtyardTexture(palette: ThemePalette3D): THREE.CanvasTexture {
+    const size = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+
+    const skyTint = new THREE.Color(palette.hemiSky);
+    const base = new THREE.Color(palette.floorBase).lerp(skyTint, 0.18);
+    const slabA = base.getStyle();
+    const slabB = base.clone().multiplyScalar(0.93).getStyle();
+    const grout = new THREE.Color(palette.floorGrout).lerp(skyTint, 0.08).getStyle();
+
+    if (ctx) {
+      ctx.fillStyle = grout;
+      ctx.fillRect(0, 0, size, size);
+
+      const half = size / 2;
+      const pad = 4;
+      for (let qy = 0; qy < 2; qy++) {
+        for (let qx = 0; qx < 2; qx++) {
+          ctx.fillStyle = (qx + qy) % 2 === 0 ? slabA : slabB;
+          ctx.fillRect(qx * half + pad, qy * half + pad, half - pad * 2, half - pad * 2);
+        }
+      }
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
     return tex;
@@ -1456,6 +1525,17 @@ export class MazeBoard3d implements AfterViewInit {
       desiredTarget.set(heroPos.x + fwdX * 1.4, 1.05, heroPos.z + fwdZ * 1.4);
       if (this.camera.fov !== 56) {
         this.camera.fov = 56;
+        this.camera.updateProjectionMatrix();
+      }
+    } else if (mode === 'isometric' || mode === 'top-down') {
+      // Whole-maze overview: static framing with the hero still visible.
+      if (this.heroActor) this.heroActor.group.visible = true;
+      const maze = this.maze();
+      const frame = overviewCameraFrame(maze.width, maze.height, mode, this.camera.aspect);
+      desiredPos.set(frame.position.x, frame.position.y, frame.position.z);
+      desiredTarget.set(frame.target.x, frame.target.y, frame.target.z);
+      if (this.camera.fov !== frame.fov) {
+        this.camera.fov = frame.fov;
         this.camera.updateProjectionMatrix();
       }
     } else {
