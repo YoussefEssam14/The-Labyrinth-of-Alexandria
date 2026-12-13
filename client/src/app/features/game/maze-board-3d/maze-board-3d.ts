@@ -979,11 +979,21 @@ export class MazeBoard3d implements AfterViewInit {
     this.hasHeroInitialPos = true;
 
     actor.targetYaw = facingToYaw(facing);
+    if (this.cameraMode() === 'first-person') {
+      let delta = actor.targetYaw - this.targetFpYaw;
+      while (delta > Math.PI) delta -= Math.PI * 2;
+      while (delta < -Math.PI) delta += Math.PI * 2;
+      this.targetFpYaw += delta;
+      this.lastEmittedFpFacing = facing;
+    }
     if (jumpDist > TILE_SIZE * 1.55) {
       // Loophole teleport: snap cleanly instead of sliding through walls.
       actor.group.position.copy(nextVec);
       actor.targetPos.copy(nextVec);
       actor.group.rotation.y = actor.targetYaw;
+      if (this.cameraMode() === 'first-person') {
+        this.fpYaw = this.targetFpYaw;
+      }
       this.cameraPosInitialized = false;
     } else {
       if (jumpDist > 0.1) {
