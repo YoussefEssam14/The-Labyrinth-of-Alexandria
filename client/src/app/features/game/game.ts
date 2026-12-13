@@ -388,7 +388,7 @@ export class GameComponent implements OnInit {
   protected move(direction: Direction): void {
     if (!this.facade.canMove()) return;
     const maze = this.maze();
-    const pos = this.heroPos();
+    const pos = this.heroPosition();
     if (maze && pos) {
       const delta: Record<Direction, { dx: number; dy: number }> = {
         UP: { dx: 0, dy: -1 },
