@@ -39,22 +39,26 @@ class MazesControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].id", hasItem(1)))
                 .andExpect(jsonPath("$[*].id", hasItem(2)))
-                .andExpect(jsonPath("$[?(@.id==1)].name", containsInAnyOrder("Sunken Vault")))
-                .andExpect(jsonPath("$[?(@.id==1)].width", containsInAnyOrder(12)))
-                .andExpect(jsonPath("$[?(@.id==2)].name", containsInAnyOrder("Clockwork Foundry")))
-                .andExpect(jsonPath("$[?(@.id==2)].width", containsInAnyOrder(14)));
+                .andExpect(jsonPath("$[*].id", hasItem(3)))
+                .andExpect(jsonPath("$[*].id", hasItem(4)))
+                .andExpect(jsonPath("$[?(@.id==1)].name", containsInAnyOrder("Pharonic Clockwork Foundry")))
+                .andExpect(jsonPath("$[?(@.id==1)].width", containsInAnyOrder(14)))
+                .andExpect(jsonPath("$[?(@.id==2)].name", containsInAnyOrder("Library Of Alexandria")))
+                .andExpect(jsonPath("$[?(@.id==2)].width", containsInAnyOrder(14)))
+                .andExpect(jsonPath("$[?(@.id==3)].name", containsInAnyOrder("Wwi Trenches")))
+                .andExpect(jsonPath("$[?(@.id==4)].name", containsInAnyOrder("Greek Acropolis")));
     }
 
     @Test
     void getMazeReturnsFullLayout() throws Exception {
         mockMvc.perform(get("/api/mazes/1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.width").value(12))
+                .andExpect(jsonPath("$.width").value(14))
                 .andExpect(jsonPath("$.height").value(12))
                 .andExpect(jsonPath("$.cells").isArray())
                 .andExpect(jsonPath("$.entrance.x").value(1))
                 .andExpect(jsonPath("$.entrance.y").value(1))
-                .andExpect(jsonPath("$.exits[0].x").value(10))
+                .andExpect(jsonPath("$.exits[0].x").value(12))
                 .andExpect(jsonPath("$.exits[0].y").value(10));
 
         mockMvc.perform(get("/api/mazes/2"))

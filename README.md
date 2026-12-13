@@ -13,7 +13,7 @@ Turn-based maze-escape game built with **Spring Boot** (`/server`) and **Angular
 
 ### Using the `Makefile` (Recommended)
 
-Run commands from the project root (using Git Bash / WSL / MSYS2 with `make`):
+Run commands from the project root on Windows, macOS, or Linux (with `make` installed):
 
 1. **Install front-end packages** (first time only):
    ```bash

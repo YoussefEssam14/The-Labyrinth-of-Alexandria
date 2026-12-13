@@ -60,8 +60,12 @@ class WebConfigTest {
 
         assertTrue(gameRegistry.maze(1).isPresent());
         assertTrue(gameRegistry.maze(2).isPresent());
-        assertEquals("Sunken Vault", gameRegistry.maze(1).get().metadata().getName());
-        assertEquals("Clockwork Foundry", gameRegistry.maze(2).get().metadata().getName());
+        assertTrue(gameRegistry.maze(3).isPresent());
+        assertTrue(gameRegistry.maze(4).isPresent());
+        assertEquals("Pharonic Clockwork Foundry", gameRegistry.maze(1).get().metadata().getName());
+        assertEquals("Library Of Alexandria", gameRegistry.maze(2).get().metadata().getName());
+        assertEquals("Wwi Trenches", gameRegistry.maze(3).get().metadata().getName());
+        assertEquals("Greek Acropolis", gameRegistry.maze(4).get().metadata().getName());
         assertEquals(List.of("EASY", "MEDIUM", "HARD"), levelRegistry.registeredLevels());
     }
 

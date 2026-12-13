@@ -1,37 +1,37 @@
 .PHONY: help run dev backend frontend install test test-backend test-frontend build
 
 help:
-	@echo "Available commands:"
-	@echo "  make run            - Run both backend and frontend concurrently"
-	@echo "  make backend        - Run Spring Boot backend (server/)"
-	@echo "  make frontend       - Run Angular frontend (client/)"
-	@echo "  make install        - Install frontend npm dependencies"
-	@echo "  make test           - Run backend and frontend tests"
-	@echo "  make build          - Build both backend and frontend"
+	@echo Available commands:
+	@echo   make run            - Run both backend and frontend concurrently
+	@echo   make backend        - Run Spring Boot backend in server/
+	@echo   make frontend       - Run Angular frontend in client/
+	@echo   make install        - Install frontend npm dependencies
+	@echo   make test           - Run backend and frontend tests
+	@echo   make build          - Build both backend and frontend
 
 dev: run
 
 run:
-	@echo "Starting backend and frontend (Ctrl+C to stop both)..."
-	@bash -c 'trap "kill 0" EXIT INT TERM; (cd server && mvn spring-boot:run) & (cd client && npm start) & wait'
+	@echo Starting backend and frontend - press Ctrl+C to stop both...
+	@node -e "const { spawn } = require('child_process'); const procs = [spawn('mvn', ['-f', 'server/pom.xml', 'spring-boot:run'], { stdio: 'inherit', shell: true }), spawn('npm', ['--prefix', 'client', 'start'], { stdio: 'inherit', shell: true })]; const stop = () => procs.forEach((p) => { if (!p.killed && p.pid) { if (process.platform === 'win32') spawn('taskkill', ['/pid', String(p.pid), '/T', '/F'], { stdio: 'ignore' }); else p.kill('SIGTERM'); } }); process.on('SIGINT', () => { stop(); process.exit(0); }); process.on('SIGTERM', () => { stop(); process.exit(0); }); procs.forEach((p) => p.on('exit', (code) => { stop(); process.exit(code || 0); }));"
 
 backend:
-	cd server && mvn spring-boot:run
+	mvn -f server/pom.xml spring-boot:run
 
 frontend:
-	cd client && npm start
+	npm --prefix client start
 
 install:
-	cd client && npm install
+	npm --prefix client install
 
 test: test-backend test-frontend
 
 test-backend:
-	cd server && mvn test
+	mvn -f server/pom.xml test
 
 test-frontend:
-	cd client && npm test -- --watch=false
+	npm --prefix client test -- --watch=false
 
 build:
-	cd server && mvn package -DskipTests
-	cd client && npm run build
+	mvn -f server/pom.xml package -DskipTests
+	npm --prefix client run build
