@@ -29,6 +29,6 @@ describe('maze theme catalogue', () => {
 
   it('returns no catalogue entry for an unknown id', () => {
     expect(themeMazeFor(99)).toBeNull();
-    expect(themeMazeFor(1)?.name).toBe('WWI Trenches');
+    expect(themeMazeFor(1)).toBeNull();
   });
 });

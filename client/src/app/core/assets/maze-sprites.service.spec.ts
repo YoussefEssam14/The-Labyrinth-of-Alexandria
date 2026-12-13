@@ -23,7 +23,7 @@ describe('MazeSpritesService', () => {
   it('paints empty floor cells with the flat theme colour', () => {
     const style = service.tileStyle('pharaonic', 'floor');
 
-    expect(style['background-image']).toBeUndefined();
+    expect(style['background-image']).toContain('repeating-conic-gradient');
     expect(style['background-color']).toBe(service.floorColor('pharaonic'));
   });
 
@@ -36,7 +36,7 @@ describe('MazeSpritesService', () => {
 
   it('keeps gems and characters on their theme paths', () => {
     expect(service.gemStyle('wwi')['background-image']).toContain(
-      'assets/themes/wwi/board/gem.png',
+      'assets/themes/greek/board/gem.png',
     );
     expect(service.characterStyle('pharaonic', 'enemy-2')['background-image']).toContain(
       'assets/themes/pharaonic/board/enemy-2.png',

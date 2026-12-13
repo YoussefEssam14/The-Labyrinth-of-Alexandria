@@ -1,6 +1,55 @@
 import { Injectable } from '@angular/core';
 import { MazeTheme } from './sprite.types';
 
+interface ThemePalette {
+  floorBase: string;
+  floorStone: string;
+  floorGrout: string;
+  wallTop: number;
+  accentGold: number;
+  portalCyan: number;
+  wellGlow: number;
+}
+
+const THEME_PALETTES_3D: Record<MazeTheme, ThemePalette> = {
+  pharaonic: {
+    floorBase: '#5d462b',
+    floorStone: '#6f5536',
+    floorGrout: '#271b0f',
+    wallTop: 0x2a1d11,
+    accentGold: 0xf4c45d,
+    portalCyan: 0x35e0d5,
+    wellGlow: 0x1da8a0,
+  },
+  alexandria: {
+    floorBase: '#6b5a42',
+    floorStone: '#7d6a50',
+    floorGrout: '#2d2419',
+    wallTop: 0x2c2319,
+    accentGold: 0xeac26b,
+    portalCyan: 0x42e8e0,
+    wellGlow: 0x26b2ba,
+  },
+  greek: {
+    floorBase: '#68655a',
+    floorStone: '#7a776b',
+    floorGrout: '#2a2822',
+    wallTop: 0x2d2b25,
+    accentGold: 0xe3ca78,
+    portalCyan: 0x4ce4ff,
+    wellGlow: 0x2cb0c8,
+  },
+  wwi: {
+    floorBase: '#3d3328',
+    floorStone: '#4b3f32',
+    floorGrout: '#19140f',
+    wallTop: 0x211b14,
+    accentGold: 0xc9a354,
+    portalCyan: 0x34d1c6,
+    wellGlow: 0x1f8e88,
+  },
+};
+
 /** CSS declarations that paint one board layer. */
 export type MazeStyle = Record<string, string>;
 
@@ -23,29 +72,9 @@ export type CharacterDirection = 'down' | 'left' | 'right' | 'up';
 /** The physical maze tile a cell asks for. */
 export type TileKind = 'floor' | 'wall' | 'loophole' | 'well' | 'entrance' | 'exit';
 
-/** Base colours sampled from each theme's painted floor tiles. */
-const FLOOR_TINT: Record<MazeTheme, string> = {
-  wwi: '#5c4a35',
-  alexandria: '#cbb083',
-  pharaonic: '#c59a5e',
-  greek: '#cfc8b3',
-};
-
-/** Dark grout used behind wall art so transparent corners read as shadow. */
-const WALL_TINT: Record<MazeTheme, string> = {
-  wwi: '#241c13',
-  alexandria: '#2a2118',
-  pharaonic: '#2c2013',
-  greek: '#24221c',
-};
-
-/** Per-theme brass accent used for the board frame and HUD trim. */
-const ACCENT_TINT: Record<MazeTheme, string> = {
-  wwi: '#a8863f',
-  alexandria: '#d9b45f',
-  pharaonic: '#e0b24a',
-  greek: '#cdb56b',
-};
+function hexNumberToCss(hex: number): string {
+  return `#${hex.toString(16).padStart(6, '0')}`;
+}
 
 /**
  * @brief Paints the maze board from the four per-theme painted sprite sheets.
@@ -62,19 +91,19 @@ export class MazeSpritesService {
     return `assets/themes/${theme}/board/${art}.png`;
   }
 
-  /** Painted floor colour for a theme. */
+  /** Painted floor colour for a theme (matches 3D maze palette). */
   floorColor(theme: MazeTheme): string {
-    return FLOOR_TINT[theme];
+    return THEME_PALETTES_3D[theme].floorBase;
   }
 
-  /** Dark wall mortar colour for a theme. */
+  /** Dark wall mortar colour for a theme (matches 3D maze palette). */
   wallColor(theme: MazeTheme): string {
-    return WALL_TINT[theme];
+    return hexNumberToCss(THEME_PALETTES_3D[theme].wallTop);
   }
 
-  /** Brass accent for the board frame and HUD highlight. */
+  /** Brass accent for the board frame and HUD highlight (matches 3D maze palette). */
   accentColor(theme: MazeTheme): string {
-    return ACCENT_TINT[theme];
+    return hexNumberToCss(THEME_PALETTES_3D[theme].accentGold);
   }
 
   /**
@@ -100,7 +129,11 @@ export class MazeSpritesService {
    * exit reuses the grand entrance art with a golden glow so it reads as a goal.
    */
   tileStyle(theme: MazeTheme, kind: TileKind): MazeStyle {
-    const floor = this.floorColor(theme);
+    const palette = THEME_PALETTES_3D[theme];
+    const floor = palette.floorBase;
+    const portalCyan = hexNumberToCss(palette.portalCyan);
+    const wellGlow = hexNumberToCss(palette.wellGlow);
+    const accentGold = hexNumberToCss(palette.accentGold);
 
     switch (kind) {
       case 'wall':
@@ -112,11 +145,13 @@ export class MazeSpritesService {
         return {
           ...this.artStyle(theme, 'loophole', '108% 108%'),
           'background-color': this.wallColor(theme),
+          filter: `drop-shadow(0 0 8px ${portalCyan})`,
         };
       case 'well':
         return {
           ...this.artStyle(theme, 'well', 'contain'),
           'background-color': floor,
+          filter: `drop-shadow(0 0 8px ${wellGlow})`,
         };
       case 'entrance':
         return {
@@ -127,13 +162,15 @@ export class MazeSpritesService {
         return {
           ...this.artStyle(theme, 'entrance', 'contain'),
           'background-color': floor,
-          filter: 'sepia(0.55) saturate(1.7) brightness(1.12) drop-shadow(0 0 8px rgba(255, 206, 92, 0.85))',
+          filter: `sepia(0.55) saturate(1.7) brightness(1.12) drop-shadow(0 0 8px ${accentGold})`,
         };
       default:
-        // Empty floor cells stay flat: a solid theme colour reads better than
-        // repeating the painted diamond tile under every wall.
+        // Flagstone 2x2 stone pattern matching the 3D maze's procedural floor.
         return {
           'background-color': floor,
+          'background-image': `repeating-conic-gradient(${palette.floorBase} 0% 25%, ${palette.floorStone} 0% 50%)`,
+          'background-size': '50% 50%',
+          'box-shadow': `inset 0 0 0 1px ${palette.floorGrout}`,
         };
     }
   }
@@ -145,8 +182,9 @@ export class MazeSpritesService {
 
   /** Style for a collectible gem, lifted with a soft glow. */
   gemStyle(theme: MazeTheme): MazeStyle {
+    const gemTheme: MazeTheme = theme === 'wwi' ? 'greek' : theme;
     return {
-      ...this.artStyle(theme, 'gem', 'contain'),
+      ...this.artStyle(gemTheme, 'gem', 'contain'),
       filter: 'drop-shadow(0 0 6px rgba(255, 235, 150, 0.85))',
     };
   }
