@@ -18,6 +18,10 @@ import com.alexu.cse223.labyrinth.domain.model.Hero;
 import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.strategy.EnemyMovementStrategy;
 
+/**
+ * Fluent builder that assembles a fully wired {@link GameSession} from a {@link GameConfig},
+ * a validated {@link Maze}, and an {@link EnemyMovementStrategy}.
+ */
 public class GameSessionBuilder {
     private GameConfig config;
     private Maze maze;

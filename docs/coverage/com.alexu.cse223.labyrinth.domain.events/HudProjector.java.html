@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HudProjector.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">The Labyrinth of Alexandria - Server</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.events</a> &gt; <span class="el_source">HudProjector.java</span></div><h1>HudProjector.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.events;
+
+import java.util.Objects;
+
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+
+/**
+ * {@link GameObserver} implementation that projects resolved {@link GameEvent} notifications
+ * into an updated {@link HudSnapshot}, tracking hero lives, position, turn count, gems
+ * collected, and compass bearing toward the nearest {@link Maze} exit.
+ */
+public class HudProjector implements GameObserver {
+    private final Maze maze;
+    private HudSnapshot snapshot;
+
+    /**
+     * Creates a HUD projector for the given maze and initializes the starting HUD snapshot,
+     * including the initial bearing toward the nearest exit.
+     *
+     * @param maze            the maze layout used to locate exits and compute bearings
+     * @param initialLives    the hero's starting number of lives
+     * @param initialPosition the hero's starting position in the maze
+     * @param levelId         the identifier of the active difficulty level
+     * @throws NullPointerException if {@code maze} is {@code null}
+     */
+<span class="fc" id="L27">    public HudProjector(Maze maze, int initialLives, Position initialPosition, String levelId) {</span>
+<span class="fc" id="L28">        this.maze = Objects.requireNonNull(maze, &quot;maze must not be null&quot;);</span>
+<span class="fc" id="L29">        this.snapshot = new HudSnapshot(initialLives, initialPosition, levelId, bearingToNearestExit(initialPosition));</span>
+<span class="fc" id="L30">    }</span>
+
+    /**
+     * Creates a projector that updates {@code snapshot} in place from incoming events,
+     * using {@code maze} for entrance respawns and nearest-exit bearings.
+     * Assumes {@code maze} has a valid entrance and at least one exit.
+     *
+     * @param maze     validated {@link Maze} layout
+     * @param snapshot mutable {@link HudSnapshot} updated by this projector
+     * @throws NullPointerException if {@code maze} or {@code snapshot} is {@code null}
+     */
+<span class="fc" id="L41">    public HudProjector(Maze maze, HudSnapshot snapshot) {</span>
+<span class="fc" id="L42">        this.maze = Objects.requireNonNull(maze, &quot;maze must not be null&quot;);</span>
+<span class="fc" id="L43">        this.snapshot = Objects.requireNonNull(snapshot, &quot;snapshot must not be null&quot;);</span>
+<span class="fc" id="L44">    }</span>
+
+    /**
+     * Projects a new {@link HudSnapshot} from an already-resolved event without re-checking game rules.
+     * Updates {@code turn} to the event's turn; moves and teleports update {@code position} and
+     * exit bearing; gem pickups apply capped {@code livesAfter} and increment gems; life loss
+     * resets {@code position} to the entrance even at {@code 0} lives; terminal or unknown
+     * events preserve all other fields.
+     *
+     * @param event resolved domain event
+     * @throws NullPointerException if {@code event} is {@code null}
+     */
+    @Override
+    public void onEvent(GameEvent event) {
+<span class="fc" id="L58">        Objects.requireNonNull(event, &quot;event must not be null&quot;);</span>
+
+<span class="fc bfc" id="L60" title="All 2 branches covered.">        if (event instanceof HeroMovedEvent moved) {</span>
+<span class="fc" id="L61">            snapshot = new HudSnapshot(snapshot.getLives(), moved.to(), event.turn(), snapshot().getGemsCollected(),  snapshot.getLevelId(), bearingToNearestExit(moved.to()));</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        } else if (event instanceof TeleportedThroughLoopholeEvent teleported) {</span>
+<span class="fc" id="L63">            snapshot = new HudSnapshot(snapshot.getLives(), teleported.to(), event.turn(), snapshot().getGemsCollected(), snapshot.getLevelId(), bearingToNearestExit(teleported.to()));</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        } else if (event instanceof GemCollectedEvent gemCollected) {</span>
+<span class="fc" id="L65">            snapshot = new HudSnapshot(gemCollected.livesAfter(), snapshot.getPosition(), event.turn(), snapshot().getGemsCollected() + 1, snapshot().getLevelId(), snapshot.getExitBearingDegrees());</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        } else if (event instanceof LifeLostEvent lifeLost) {</span>
+<span class="fc" id="L67">             snapshot = new HudSnapshot(lifeLost.livesRemaining(), maze.getEntrance(), event.turn(), snapshot().getGemsCollected(), snapshot().getLevelId(), bearingToNearestExit(maze.getEntrance()));</span>
+<span class="fc" id="L68">        } else {</span>
+<span class="fc" id="L69">            snapshot = new HudSnapshot(snapshot.getLives(), snapshot.getPosition(), event.turn(), snapshot().getGemsCollected(), snapshot().getLevelId(), snapshot.getExitBearingDegrees());</span>
+        }
+<span class="fc" id="L71">    }</span>
+
+    /**
+     * Returns the latest immutable {@link HudSnapshot} projected by this projector.
+     *
+     * @return current {@link HudSnapshot}
+     */
+    public HudSnapshot snapshot() {
+<span class="fc" id="L79">        return snapshot;</span>
+    }
+
+    /**
+     * Computes the clockwise compass bearing in {@code [0.0, 360.0)} from {@code from}
+     * to the nearest exit ({@code 0.0} = right, {@code 90.0} = down,
+     * {@code 180.0} = left, {@code 270.0} = up).
+     *
+     * @param from hero's current {@link Position}
+     * @return clockwise angle in degrees within {@code [0.0, 360.0)}
+     */
+    private double bearingToNearestExit(Position from) {
+<span class="fc" id="L91">        Position exit = maze.nearestExit(from);</span>
+<span class="fc" id="L92">        double dx = exit.getX() - from.getX();</span>
+<span class="fc" id="L93">        double dy = exit.getY() - from.getY();</span>
+<span class="fc" id="L94">        return (Math.toDegrees(Math.atan2(dy, dx)) + 360.0) % 360.0;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

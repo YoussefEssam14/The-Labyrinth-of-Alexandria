@@ -4,6 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * In-memory {@link GameObserver} implementation that records resolved {@link GameEvent}
+ * instances chronologically and exposes an unmodifiable snapshot of the session's event history.
+ */
 public class GameEventLog implements GameObserver {
     private final List<GameEvent> entries = new ArrayList<>();
 

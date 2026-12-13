@@ -3,6 +3,10 @@ package com.alexu.cse223.labyrinth.adapter;
 import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.MazeSummary;
 
+/**
+ * Contract for catalogue maze sources that expose {@link MazeSummary} metadata and load a
+ * validated {@link Maze}.
+ */
 public interface MazeSource {
 
     /**

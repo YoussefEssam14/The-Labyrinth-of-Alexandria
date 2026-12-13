@@ -1,5 +1,9 @@
 package com.alexu.cse223.labyrinth.domain.model;
 
+/**
+ * Player-controlled hero entity in a game session, tracking current grid {@link Position},
+ * remaining lives (capped at {@value #MAX_LIVES}), and collected gem count.
+ */
 public class Hero {
     public static final int MAX_LIVES = 5;
     private static final int INITIAL_LIVES = 3;
@@ -8,6 +12,12 @@ public class Hero {
     private int lives;
     private int gemsCollected;
 
+    /**
+     * Creates a hero at the maze entrance with {@value #INITIAL_LIVES} starting lives
+     * and {@code 0} collected gems.
+     *
+     * @param entrance starting maze entrance {@link Position}
+     */
     public Hero(Position entrance) {
         this.position = entrance;
         this.lives = INITIAL_LIVES;

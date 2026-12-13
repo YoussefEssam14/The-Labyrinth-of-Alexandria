@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Maze.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">The Labyrinth of Alexandria - Server</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.model</a> &gt; <span class="el_source">Maze.java</span></div><h1>Maze.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.model;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Two-dimensional labyrinth grid of {@link Cell} tiles with dimensions in
+ * [{@value #MIN_DIMENSION}, {@value #MAX_DIMENSION}], defining the hero entrance,
+ * exit {@link Position}s, and spatial query helpers.
+ */
+public class Maze {
+    public static final int MIN_DIMENSION = 8;
+    public static final int MAX_DIMENSION = 40;
+
+    private final int width;
+    private final int height;
+    private final Cell[][] cells;
+    private final Position entrance;
+    private final List&lt;Position&gt; exits;
+
+    /**
+     * Creates a maze with validated dimensions, a hero entrance, and an unmodifiable copy of
+     * {@code exits}.
+     *
+     * @param width    grid width in columns, between {@value #MIN_DIMENSION} and
+     *                 {@value #MAX_DIMENSION}
+     * @param height   grid height in rows, between {@value #MIN_DIMENSION} and
+     *                 {@value #MAX_DIMENSION}
+     * @param cells    row-major {@code [height][width]} grid of {@link Cell} tiles
+     * @param entrance starting and respawn {@link Position} for the hero
+     * @param exits    non-empty list of exit {@link Position} coordinates
+     * @throws IllegalArgumentException if {@code width} or {@code height} is outside
+     *                                  [{@value #MIN_DIMENSION}, {@value #MAX_DIMENSION}], or if
+     *                                  {@code exits} is {@code null} or empty
+     */
+<span class="fc" id="L37">    public Maze(int width, int height, Cell[][] cells, Position entrance, List&lt;Position&gt; exits) {</span>
+<span class="fc bfc" id="L38" title="All 8 branches covered.">        if (width &lt; MIN_DIMENSION || width &gt; MAX_DIMENSION || height &lt; MIN_DIMENSION || height &gt; MAX_DIMENSION) {</span>
+<span class="fc" id="L39">            throw new IllegalArgumentException(&quot;Maze dimensions must be between &quot; + MIN_DIMENSION + &quot; and &quot; + MAX_DIMENSION);</span>
+        }
+
+<span class="fc bfc" id="L42" title="All 4 branches covered.">        if (exits == null || exits.isEmpty()) {</span>
+<span class="fc" id="L43">            throw new IllegalArgumentException(&quot;Maze must have at least one exit&quot;);</span>
+        }
+
+<span class="fc" id="L46">        this.width = width;</span>
+<span class="fc" id="L47">        this.height = height;</span>
+<span class="fc" id="L48">        this.cells = cells;</span>
+<span class="fc" id="L49">        this.entrance = entrance;</span>
+<span class="fc" id="L50">        this.exits = List.copyOf(exits);</span>
+<span class="fc" id="L51">    }</span>
+
+    /**
+     * Returns the {@link Cell} at {@code p}.
+     *
+     * @param p grid coordinate to inspect
+     * @return {@link Cell} at {@code p}
+     * @throws IndexOutOfBoundsException if {@code p} is outside {@code [0, width) x [0, height)}
+     */
+    public Cell cellAt(Position p) {
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (!inBounds(p)) {</span>
+<span class="fc" id="L62">            throw new IndexOutOfBoundsException(&quot;Position out of maze bounds: &quot; + p);</span>
+        }
+<span class="fc" id="L64">        return cells[p.getY()][p.getX()];</span>
+    }
+
+    /**
+     * Checks whether {@code p} lies within {@code [0, width) x [0, height)}.
+     *
+     * @param p non-null coordinate to test
+     * @return {@code true} if inside grid bounds, {@code false} otherwise
+     */
+    public boolean inBounds(Position p) {
+<span class="fc bfc" id="L74" title="All 8 branches covered.">        return p.getX() &gt;= 0 &amp;&amp; p.getX() &lt; width &amp;&amp; p.getY() &gt;= 0 &amp;&amp; p.getY() &lt; height;</span>
+    }
+
+    /**
+     * Returns the exit with minimum Manhattan distance from {@code from} (first wins on ties).
+     *
+     * @param from reference {@link Position}
+     * @return nearest exit {@link Position}
+     */
+    public Position nearestExit(Position from) {
+<span class="fc" id="L84">        Position best = exits.get(0);</span>
+<span class="fc" id="L85">        int bestDist = from.manhattan(best);</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">        for (int i = 1; i &lt; exits.size(); i++) {</span>
+<span class="fc" id="L87">            Position candidate = exits.get(i);</span>
+<span class="fc" id="L88">            int dist = from.manhattan(candidate);</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">            if (dist &lt; bestDist) {</span>
+<span class="fc" id="L90">                best = candidate;</span>
+<span class="fc" id="L91">                bestDist = dist;</span>
+            }
+        }
+<span class="fc" id="L94">        return best;</span>
+    }
+
+    /**
+     * Returns an unmodifiable list of {@link CellType#FLOOR} coordinates not in {@code taken}.
+     *
+     * @param taken set of occupied coordinates (e.g., hero, enemies, gems)
+     * @return unmodifiable list of free floor {@link Position}s
+     */
+    public List&lt;Position&gt; freeFloor(Set&lt;Position&gt; taken) {
+<span class="fc" id="L104">        List&lt;Position&gt; free = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L105" title="All 2 branches covered.">        for (int y = 0; y &lt; height; y++) {</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">            for (int x = 0; x &lt; width; x++) {</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">                if (cells[y][x].getType() == CellType.FLOOR) {</span>
+<span class="fc" id="L108">                    Position candidate = new Position(x, y);</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">                    if (!taken.contains(candidate)) {</span>
+<span class="fc" id="L110">                        free.add(candidate);</span>
+                    }
+                }
+            }
+        }
+<span class="fc" id="L115">        return List.copyOf(free);</span>
+    }
+
+    /**
+     * Returns maze width in columns ({@code [8, 40]}).
+     *
+     * @return grid width
+     */
+    public int getWidth() {
+<span class="fc" id="L124">        return width;</span>
+    }
+
+    /**
+     * Returns maze height in rows ({@code [8, 40]}).
+     *
+     * @return grid height
+     */
+    public int getHeight() {
+<span class="fc" id="L133">        return height;</span>
+    }
+
+    /**
+     * Returns the single entrance coordinate where the hero starts and respawns.
+     *
+     * @return entrance {@link Position}
+     */
+    public Position getEntrance() {
+<span class="fc" id="L142">        return entrance;</span>
+    }
+
+    /**
+     * Returns the unmodifiable list of exit coordinates on this maze.
+     *
+     * @return list of exit {@link Position}s
+     */
+    public List&lt;Position&gt; getExits() {
+<span class="fc" id="L151">        return exits;</span>
+    }
+
+    /**
+     * Returns a defensive copy of the maze grid as a 2D array of {@link CellType} values
+     * in row-major order ({@code [y][x]}).
+     *
+     * @return {@code [height][width]} array of {@link CellType} values
+     */
+    public CellType[][] getCells() {
+<span class="fc" id="L161">        CellType[][] cells = new CellType[height][width];</span>
+<span class="fc bfc" id="L162" title="All 2 branches covered.">        for (int i = 0; i &lt; height; i++) {</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">            for (int j = 0; j &lt; width; j++) {</span>
+<span class="fc" id="L164">                cells[i][j] = this.cells[i][j].getType();</span>
+            }
+        }
+<span class="fc" id="L167">        return cells;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

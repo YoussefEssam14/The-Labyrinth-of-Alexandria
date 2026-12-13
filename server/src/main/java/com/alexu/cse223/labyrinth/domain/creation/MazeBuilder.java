@@ -12,6 +12,10 @@ import com.alexu.cse223.labyrinth.domain.model.CellType;
 import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 
+/**
+ * Fluent builder that constructs and validates a {@link Maze} from grid dimensions,
+ * {@link CellType} tile placements, and paired loophole portals.
+ */
 public class MazeBuilder {
     private int width;
     private int height;

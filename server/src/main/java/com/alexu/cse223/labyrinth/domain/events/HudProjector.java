@@ -5,6 +5,11 @@ import java.util.Objects;
 import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 
+/**
+ * {@link GameObserver} implementation that projects resolved {@link GameEvent} notifications
+ * into an updated {@link HudSnapshot}, tracking hero lives, position, turn count, gems
+ * collected, and compass bearing toward the nearest {@link Maze} exit.
+ */
 public class HudProjector implements GameObserver {
     private final Maze maze;
     private HudSnapshot snapshot;

@@ -3,6 +3,7 @@ package com.alexu.cse223.labyrinth.domain.strategy;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Queue;
 
 import com.alexu.cse223.labyrinth.domain.engine.RandomSource;
@@ -12,15 +13,30 @@ import com.alexu.cse223.labyrinth.domain.model.GameState;
 import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 
+/**
+ * {@link EnemyMovementStrategy} that uses breadth-first search to step along a shortest legal
+ * path toward the hero, falling back to {@link RandomWalkStrategy} when the hero is unreachable
+ * or already at the enemy's position.
+ */
 public class ShortestPathChaseStrategy implements EnemyMovementStrategy {
     private final RandomWalkStrategy fallback;
 
+    /**
+     * Creates a shortest-path chase strategy with a default {@link RandomWalkStrategy} fallback.
+     */
     public ShortestPathChaseStrategy() {
         this(new RandomWalkStrategy());
     }
 
+    /**
+     * Creates a shortest-path chase strategy with a custom fallback movement strategy.
+     *
+     * @param fallback non-null {@link RandomWalkStrategy} used when the hero is unreachable or
+     *                 already at the enemy's position
+     * @throws NullPointerException if {@code fallback} is {@code null}
+     */
     public ShortestPathChaseStrategy(RandomWalkStrategy fallback) {
-        this.fallback = fallback;
+        this.fallback = Objects.requireNonNull(fallback, "fallback must not be null");
     }
 
     /**

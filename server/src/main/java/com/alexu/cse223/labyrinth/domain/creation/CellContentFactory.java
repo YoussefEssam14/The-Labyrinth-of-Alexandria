@@ -10,6 +10,10 @@ import com.alexu.cse223.labyrinth.domain.model.Gem;
 import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 
+/**
+ * Factory for spawning {@link Enemy} instances and creating sequentially identified {@link Gem}
+ * collectibles on {@link Maze} floor cells.
+ */
 public class CellContentFactory {
     private int gemCounter = 0;
 

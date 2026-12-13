@@ -12,6 +12,10 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+/**
+ * {@link MazeSource} adapter that parses a JSON maze definition into a validated {@link Maze}
+ * via {@link MazeBuilder}.
+ */
 public class JsonMazeAdapter implements MazeSource {
     private static final ObjectMapper MAPPER = new ObjectMapper();
 

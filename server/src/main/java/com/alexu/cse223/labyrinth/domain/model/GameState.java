@@ -6,6 +6,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Mutable runtime state of an active game session, tracking the {@link Maze}, {@link Hero},
+ * patrolling {@link Enemy} instances, active {@link Gem}s, turn count, {@link GameStatus},
+ * and elapsed session duration.
+ */
 public class GameState {
     private final Maze maze;
     private final Hero hero;
@@ -15,6 +20,14 @@ public class GameState {
     private GameStatus status;
     private final Instant startedAt;
 
+    /**
+     * Creates a new game state in {@link GameStatus#IN_PROGRESS} at turn {@code 0}
+     * with no active gems and a defensive copy of {@code enemies}.
+     *
+     * @param maze    the {@link Maze} grid being played
+     * @param hero    the player-controlled {@link Hero}
+     * @param enemies initial list of patrolling {@link Enemy} instances
+     */
     public GameState(Maze maze, Hero hero, List<Enemy> enemies) {
         this.maze = maze;
         this.hero = hero;

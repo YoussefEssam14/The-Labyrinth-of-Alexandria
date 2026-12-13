@@ -12,6 +12,10 @@ import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.MazeSummary;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 
+/**
+ * {@link MazeSource} adapter that parses a legacy ASCII character grid into a validated
+ * {@link Maze} via {@link MazeBuilder}.
+ */
 public class LegacyTextMazeAdapter implements MazeSource {
     private final List<String> rows;
     private final MazeSummary summary;

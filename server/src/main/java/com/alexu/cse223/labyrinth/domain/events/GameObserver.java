@@ -1,5 +1,9 @@
 package com.alexu.cse223.labyrinth.domain.events;
 
+/**
+ * Observer contract for receiving synchronous domain {@link GameEvent} notifications
+ * dispatched by a {@link GameEventPublisher} during an active session.
+ */
 public interface GameObserver {
 
     /**

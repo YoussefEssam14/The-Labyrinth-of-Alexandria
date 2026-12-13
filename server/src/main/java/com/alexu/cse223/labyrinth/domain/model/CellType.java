@@ -1,5 +1,9 @@
 package com.alexu.cse223.labyrinth.domain.model;
 
+/**
+ * Tile categories for {@link Cell}s in a {@link Maze}, defining terrain behavior and
+ * enemy passability.
+ */
 public enum CellType {
     WALL,
     FLOOR,

@@ -9,6 +9,10 @@ import java.util.concurrent.ConcurrentMap;
 import com.alexu.cse223.labyrinth.adapter.MazeSource;
 import com.alexu.cse223.labyrinth.domain.engine.GameSession;
 
+/**
+ * Thread-safe singleton {@link GameRepository} implementation that stores active
+ * {@link GameSession} instances and the catalogue of available {@link MazeSource} definitions.
+ */
 public class GameRegistry implements GameRepository {
     private static volatile GameRegistry instance;
 

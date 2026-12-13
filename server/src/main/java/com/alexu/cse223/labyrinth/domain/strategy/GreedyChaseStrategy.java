@@ -9,16 +9,34 @@ import com.alexu.cse223.labyrinth.domain.model.GameState;
 import com.alexu.cse223.labyrinth.domain.model.Maze;
 import com.alexu.cse223.labyrinth.domain.model.Position;
 
+/**
+ * {@link EnemyMovementStrategy} that moves one step to greedily minimize Manhattan distance
+ * to the hero within a configured sensing radius, falling back to {@link RandomWalkStrategy}
+ * otherwise.
+ */
 public class GreedyChaseStrategy implements EnemyMovementStrategy {
     public static final int DEFAULT_SENSING_RADIUS = 6;
 
     private final int sensingRadius;
     private final RandomWalkStrategy fallback;
 
+    /**
+     * Creates a greedy chase strategy with the default sensing radius of
+     * {@value #DEFAULT_SENSING_RADIUS} steps and a default {@link RandomWalkStrategy} fallback.
+     */
     public GreedyChaseStrategy() {
         this(DEFAULT_SENSING_RADIUS, new RandomWalkStrategy());
     }
 
+    /**
+     * Creates a greedy chase strategy with a custom sensing radius and fallback movement strategy.
+     *
+     * @param sensingRadius maximum Manhattan distance in grid steps within which the hero is chased
+     * @param fallback      non-null {@link RandomWalkStrategy} used when the hero is outside
+     *                      {@code sensingRadius}
+     * @throws IllegalArgumentException if {@code sensingRadius} is negative
+     * @throws NullPointerException     if {@code fallback} is {@code null}
+     */
     public GreedyChaseStrategy(int sensingRadius, RandomWalkStrategy fallback) {
         if (sensingRadius < 0) {
             throw new IllegalArgumentException("sensingRadius must be non-negative: " + sensingRadius);
