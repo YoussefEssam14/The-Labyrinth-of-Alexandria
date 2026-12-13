@@ -53,7 +53,7 @@ interface Toast {
 @Component({
   selector: 'app-game',
   standalone: true,
-  imports: [EndScreen, Hud, MazeBoard, MazeBoard3d],
+  imports: [EndScreen, Hud, MazeBoard, MazeBoard3d, ServerErrorComponent],
   templateUrl: './game.html',
   styleUrl: './game.css',
 })
@@ -91,6 +91,8 @@ export class GameComponent implements OnInit {
     const mode = this.viewMode();
     return mode === '2d' ? 'third-person' : mode;
   });
+  protected readonly mazeLoadFailed = signal(false);
+  protected readonly serverDown = signal(false);
   protected readonly hurtPulse = signal(0);
   protected readonly gemPulse = signal(0);
   protected readonly teleportPulse = signal(0);
@@ -102,16 +104,16 @@ export class GameComponent implements OnInit {
     { id: '2d', label: '2D VIEW' },
   ];
 
-  // Computed theme based on maze name
-  protected readonly mazeTheme = computed(() => themeForMazeName(this.mazeName()));
-  protected readonly mazeBackground = computed(() => backgroundForMazeName(this.mazeName()));
-
   private loadedMazeId: number | null = null;
   private toastIdCounter = 0;
 
   // ---- Server state ------------------------------------------------------
   protected readonly game = this.facade.game;
   protected readonly mazeId = computed(() => this.facade.mazeId());
+  /** Full-screen spinner only while the session itself is being fetched. */
+  protected readonly isLoading = computed(
+    () => this.facade.loading() && !this.game() && !this.serverDown(),
+  );
 
   protected readonly isGameOver = computed(() => {
     const status = this.game()?.status;
@@ -159,7 +161,10 @@ export class GameComponent implements OnInit {
   protected readonly finalScore = computed(() => {
     const game = this.game();
     if (!game) return 0;
-    return game.score?.gemsCollected ?? game.hud?.gemsCollected ?? 0;
+    const gems = game.score?.gemsCollected ?? game.hud?.gemsCollected ?? 0;
+    const lives = game.score?.livesRemaining ?? game.hud?.lives ?? 0;
+    const turns = game.score?.turns ?? game.hud?.turn ?? 0;
+    return gems * 100 + lives * 250 + Math.max(0, 1000 - turns * 5);
   });
 
   protected readonly timeText = computed(() => {
@@ -208,6 +213,9 @@ export class GameComponent implements OnInit {
         if (gameId !== lastGameId) {
           lastGameId = gameId;
           this.elapsedSeconds.set(0);
+          // A restart (or a new session reused by the router) starts the hero
+          // at the entrance again, so the relative-control frame resets too.
+          this.currentFacing.set('down');
         }
         if (this.route.snapshot.queryParamMap.get('id') !== gameId) {
           void this.router.navigate([], {
@@ -330,6 +338,17 @@ export class GameComponent implements OnInit {
         void this.router.navigate(['/']);
       },
     });
+  }
+
+  /** Retries the maze grid after a transient fetch failure. */
+  protected retryMaze(): void {
+    const mazeId = this.mazeId();
+    if (mazeId === null) return;
+    this.mazeLoadFailed.set(false);
+    this.fetchMazeSummary(mazeId);
+    this.fetchMaze(mazeId);
+  }
+
   protected setViewMode(mode: CameraViewMode): void {
     this.audio.playSfx('ui-blip');
     this.viewMode.set(mode);
@@ -416,13 +435,9 @@ export class GameComponent implements OnInit {
     // Fetch all mazes and find the one with this ID to get its name
     this.mazeApi.getAllMazes().subscribe({
       next: (mazes) => {
-        const mazeSummary = mazes.find(m => m.id === mazeId);
-        if (mazeSummary) {
-          console.log('[GameComponent] Maze name:', mazeSummary.name, '-> theme:', themeForMazeName(mazeSummary.name));
-          this.mazeName.set(mazeSummary.name);
-        } else {
-          this.mazeName.set(null);
-        }
+        const mazeSummary = mazes.find((m) => m.id === mazeId);
+        // Unknown names deliberately fall back to the pharaonic theme.
+        this.mazeName.set(mazeSummary?.name ?? null);
       },
       error: (err) => {
         console.error('[GameComponent] Failed to fetch maze summary:', err);
@@ -432,6 +447,7 @@ export class GameComponent implements OnInit {
   }
 
   private fetchMaze(mazeId: number): void {
+    this.mazeLoadFailed.set(false);
     this.mazeApi.getMazeById(mazeId).subscribe({
       next: (maze) => {
         this.loadedMazeId = mazeId;

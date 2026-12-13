@@ -88,6 +88,13 @@
             [lost]="isLost()"
           />
         }
+      } @else if (mazeLoadFailed()) {
+        <div class="loading-box loading-box--error" role="alert">
+          <p>Could not load this labyrinth.</p>
+          <button type="button" class="stone-btn stone-btn--primary" (click)="retryMaze()">
+            Retry
+          </button>
+        </div>
       } @else {
         <div class="loading-box">Loading labyrinth&hellip;</div>
       }
@@ -186,8 +193,13 @@
   </div>
 }
 
-<!-- ============ Victory / defeat ============ -->
-@if (isGameOver()) {
+<!-- ============ Victory / defeat / error ============ -->
+@if (serverDown()) {
+  <app-server-error
+    (retry)="retryConnection()"
+    (mainMenu)="exitToMenu()"
+  />
+} @else if (isGameOver()) {
   <app-end-screen
     [status]="gameStatus()"
     [score]="finalScore()"
@@ -196,13 +208,8 @@
     (restart)="restart()"
     (mainMenu)="exitToMenu()"
   />
-}
-} @else {
+} @else if (isLoading()) {
   <main class="stage stage--loading" aria-busy="true" aria-label="Loading maze">
     <p class="loading-text">Loading expedition…</p>
   </main>
-}
-
-@if (serverDown()) {
-  <app-server-error (retry)="retryConnection()" (mainMenu)="exitToMenu()" />
 }
