@@ -411,8 +411,10 @@ export class GameComponent implements OnInit {
     const nextFacing = facing[direction] ?? 'down';
     const mode = this.viewMode();
     if (mode === 'first-person') {
-      // Keep 1st-person camera completely free-look; moving never auto-rotates the view.
+      // Turn the 1st-person sight and camera to face the moved direction.
       this.pendingFacing = null;
+      this.currentFacing.set(nextFacing);
+      this.fpLookFacing.set(nextFacing);
     } else if (mode === 'close-up') {
       // Wait for server HERO_MOVED confirmation so bumping into a wall never spins the camera.
       this.pendingFacing = nextFacing;
