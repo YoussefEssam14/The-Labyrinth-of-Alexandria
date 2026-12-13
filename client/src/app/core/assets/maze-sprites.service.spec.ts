@@ -23,7 +23,7 @@ describe('MazeSpritesService', () => {
   it('paints empty floor cells with the flat theme colour', () => {
     const style = service.tileStyle('pharaonic', 'floor');
 
-    expect(style['background-image']).toContain('repeating-conic-gradient');
+    expect(style['background-image']).toBeUndefined();
     expect(style['background-color']).toBe(service.floorColor('pharaonic'));
   });
 
