@@ -164,6 +164,8 @@ export class MazeBoard3d implements AfterViewInit {
   private destroyed = false;
 
   private lastWorldKey = '';
+  /** Invalidates in-flight world builds when the maze or theme changes again. */
+  private worldBuildToken = 0;
   private lastHeroWorldPos = new THREE.Vector3();
   private hasHeroInitialPos = false;
   private cameraPosInitialized = false;
@@ -191,11 +193,13 @@ export class MazeBoard3d implements AfterViewInit {
       untracked(() => void this.rebuildMazeWorld(m, t));
     });
 
-    // Update hero target position & facing.
+    // Update hero target position & facing. This also tracks the hero world
+    // position before the GLB finishes loading so the camera starts on the
+    // actual cell instead of the maze origin.
     effect(() => {
       const pos = this.hero();
       const facing = this.facing();
-      if (!this.initialized || !this.heroActor) return;
+      if (!this.initialized) return;
       untracked(() => this.updateHeroTargets(pos, facing));
     });
 
@@ -305,6 +309,12 @@ export class MazeBoard3d implements AfterViewInit {
     }
 
     this.initialized = true;
+
+    // Anchor the camera on the hero cell immediately; the 3D model itself can
+    // take several seconds to download on a cold cache.
+    const start = gridToWorld(this.hero());
+    this.lastHeroWorldPos.set(start.x, 0, start.z);
+    this.hasHeroInitialPos = true;
 
     const m = this.maze();
     const t = this.theme();
@@ -480,14 +490,14 @@ export class MazeBoard3d implements AfterViewInit {
   }
 
   private updateHeroTargets(pos: Position, facing: Facing): void {
-    const actor = this.heroActor;
-    if (!actor) return;
-
     const w = gridToWorld(pos);
     const nextVec = new THREE.Vector3(w.x, 0, w.z);
     const jumpDist = this.hasHeroInitialPos ? this.lastHeroWorldPos.distanceTo(nextVec) : 0;
     this.lastHeroWorldPos.copy(nextVec);
     this.hasHeroInitialPos = true;
+
+    const actor = this.heroActor;
+    if (!actor) return;
 
     actor.targetYaw = facingToYaw(facing);
     if (jumpDist > TILE_SIZE * 1.55) {
@@ -503,6 +513,7 @@ export class MazeBoard3d implements AfterViewInit {
 
   // ---- World Geometry ---------------------------------------------------
   private async rebuildMazeWorld(maze: MazeDto, theme: MazeTheme): Promise<void> {
+    const token = ++this.worldBuildToken;
     this.disposeGroup(this.worldRoot);
     this.torchAnchors.length = 0;
     this.loopholeRings.length = 0;
@@ -562,7 +573,10 @@ export class MazeBoard3d implements AfterViewInit {
     // 3. Instanced walls with theme texture + flush stone top cornice.
     if (wallCoords.length > 0) {
       const rawWallTex = await this.loadTexture(`assets/themes/${theme}/board/wall.png`);
-      if (this.destroyed) return;
+      if (this.destroyed || token !== this.worldBuildToken) {
+        rawWallTex.dispose();
+        return;
+      }
       const wallTex = this.cropSeamlessWallTexture(rawWallTex, palette);
 
       const sideMat = new THREE.MeshStandardMaterial({
@@ -627,8 +641,8 @@ export class MazeBoard3d implements AfterViewInit {
 
     // 5. Async 3D dungeon props (exit doorway + wall-mounted torches & candle shelves).
     await Promise.all([
-      ...exitCoords.map((ex) => this.buildExitProp(ex, maze, palette)),
-      this.placeCorridorProps(maze, palette),
+      ...exitCoords.map((ex) => this.buildExitProp(ex, maze, palette, token)),
+      this.placeCorridorProps(maze, palette, token),
     ]);
   }
 
@@ -893,13 +907,14 @@ export class MazeBoard3d implements AfterViewInit {
     pos: Position,
     maze: MazeDto,
     palette: ThemePalette3D,
+    token: number,
   ): Promise<void> {
     try {
       const [doorGltf, pillarGltf] = await Promise.all([
         this.loadGltf(MODEL_PATHS.doorway),
         this.loadGltf(MODEL_PATHS.pillar),
       ]);
-      if (this.destroyed) return;
+      if (this.destroyed || token !== this.worldBuildToken) return;
 
       const w = gridToWorld(pos);
       const group = new THREE.Group();
@@ -969,13 +984,17 @@ export class MazeBoard3d implements AfterViewInit {
     }
   }
 
-  private async placeCorridorProps(maze: MazeDto, palette: ThemePalette3D): Promise<void> {
+  private async placeCorridorProps(
+    maze: MazeDto,
+    palette: ThemePalette3D,
+    token: number,
+  ): Promise<void> {
     try {
       const [torchGltf, shelfGltf] = await Promise.all([
         this.loadGltf(MODEL_PATHS.torch),
         this.loadGltf(MODEL_PATHS.shelf),
       ]);
-      if (this.destroyed) return;
+      if (this.destroyed || token !== this.worldBuildToken) return;
 
       const faces: [number, number][] = [
         [0, 1],
@@ -1511,6 +1530,7 @@ export class MazeBoard3d implements AfterViewInit {
 
   private teardown(): void {
     this.destroyed = true;
+    this.worldBuildToken++;
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
