@@ -9,8 +9,8 @@ import { AudioService } from '../../core/audio/audio.service';
 import { MazeApiService } from '../../core/api/services/maze-api.service';
 import { GameFacadeService } from '../../core/state/game-facade.service';
 
-/** Difficulty levels accepted by the start-game endpoint. */
-type Level = 'EASY' | 'MEDIUM' | 'HARD';
+/** Difficulty level IDs accepted by the start-game endpoint. */
+type Level = string;
 
 /**
  * @brief Game setup page.
@@ -42,12 +42,12 @@ export class Setup implements OnInit {
   protected readonly startingLives = 3;
   protected readonly livesArray = Array.from({ length: this.startingLives }, (_, i) => i);
 
-  /** Difficulty options rendered in the difficulty select. */
-  protected readonly levels: ReadonlyArray<{ value: Level; label: string }> = [
+  /** Difficulty options fetched from the server (with standard fallback). */
+  protected readonly levels = signal<ReadonlyArray<{ value: Level; label: string }>>([
     { value: 'EASY', label: 'Easy' },
     { value: 'MEDIUM', label: 'Medium' },
     { value: 'HARD', label: 'Hard' },
-  ];
+  ]);
 
   // --- Form submission state ------------------------------------------------
   protected readonly submitting = signal<boolean>(false);
@@ -88,6 +88,27 @@ export class Setup implements OnInit {
 
   ngOnInit(): void {
     this.loadMazes();
+    this.loadLevels();
+  }
+
+  private loadLevels(): void {
+    this.mazeApi.getLevels().subscribe({
+      next: (levelIds) => {
+        if (!levelIds.length) return;
+        this.levels.set(
+          levelIds.map((id) => ({
+            value: id,
+            label: id.charAt(0).toUpperCase() + id.slice(1).toLowerCase(),
+          })),
+        );
+        if (!levelIds.includes(this.form.controls.level.value)) {
+          this.form.controls.level.setValue(levelIds[0]);
+        }
+      },
+      error: () => {
+        // Keep the standard fallback levels if the endpoint is unavailable.
+      },
+    });
   }
 
   /**

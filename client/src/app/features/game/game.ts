@@ -16,10 +16,11 @@ import { GameEventBusService } from '../../core/events/game-event-bus.service';
 import { AudioService } from '../../core/audio/audio.service';
 import { MazeApiService } from '../../core/api/services/maze-api.service';
 import { Direction, MAX_HERO_LIVES, Position } from '../../shared/models';
-import { EventDto, MazeDto, MazeSummaryDto } from '../../core/api/dtos';
+import { EventDto, MazeDto } from '../../core/api/dtos';
 import { EndScreen } from './end-screen/end-screen';
 import { Hud } from './hud/hud';
 import { Facing, MazeBoard } from './maze-board/maze-board';
+import { ServerErrorComponent } from '../../shared/components/server-error/server-error';
 import { describeLifeLoss } from './life-loss';
 import { backgroundForMazeName, themeForMazeName } from '../../core/assets/maze-theme';
 
@@ -46,7 +47,7 @@ interface Toast {
 @Component({
   selector: 'app-game',
   standalone: true,
-  imports: [EndScreen, Hud, MazeBoard],
+  imports: [EndScreen, Hud, MazeBoard, ServerErrorComponent],
   templateUrl: './game.html',
   styleUrl: './game.css',
 })
@@ -78,6 +79,11 @@ export class GameComponent implements OnInit {
   protected readonly hurt = signal(false);
   protected readonly gemFlash = signal(false);
   protected readonly elapsedSeconds = signal(0);
+  protected readonly mazeLoadFailed = signal(false);
+  protected readonly serverDown = signal(false);
+  protected readonly hurtPulse = signal(0);
+  protected readonly gemPulse = signal(0);
+  protected readonly teleportPulse = signal(0);
 
   // Computed theme based on maze name
   protected readonly mazeTheme = computed(() => themeForMazeName(this.mazeName()));
@@ -96,6 +102,7 @@ export class GameComponent implements OnInit {
   });
   protected readonly gameStatus = computed(() => this.game()?.status ?? 'IN_PROGRESS');
   protected readonly isLost = computed(() => this.game()?.status === 'LOST');
+  protected readonly isWon = computed(() => this.game()?.status === 'WON');
 
   protected readonly activeTheme = computed(() => themeForMazeName(this.mazeName()));
   protected readonly mazeTitle = computed(() => this.mazeName() ?? MAZE_TITLE);
@@ -135,10 +142,7 @@ export class GameComponent implements OnInit {
   protected readonly finalScore = computed(() => {
     const game = this.game();
     if (!game) return 0;
-    const gems = game.score?.gemsCollected ?? game.hud?.gemsCollected ?? 0;
-    const lives = game.score?.livesRemaining ?? game.hud?.lives ?? 0;
-    const turns = game.score?.turns ?? game.hud?.turn ?? 0;
-    return gems * 100 + lives * 250 + Math.max(0, 1000 - turns * 5);
+    return game.score?.gemsCollected ?? game.hud?.gemsCollected ?? 0;
   });
 
   protected readonly timeText = computed(() => {
@@ -209,6 +213,26 @@ export class GameComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    if (typeof Audio !== 'undefined') {
+      const bgMusic = new Audio('assets/audio/bg-music.mp3');
+      bgMusic.loop = true;
+      bgMusic.volume = 0.45;
+      const unlock = () => {
+        void bgMusic.play().catch(() => {});
+        window.removeEventListener('pointerdown', unlock);
+        window.removeEventListener('keydown', unlock);
+      };
+      void bgMusic.play().catch(() => {
+        window.addEventListener('pointerdown', unlock, { once: true });
+        window.addEventListener('keydown', unlock, { once: true });
+      });
+      this.destroyRef.onDestroy(() => {
+        window.removeEventListener('pointerdown', unlock);
+        window.removeEventListener('keydown', unlock);
+        bgMusic.pause();
+        bgMusic.src = '';
+      });
+    }
     const gameId = this.route.snapshot.queryParamMap.get('id');
     if (!gameId) {
       void this.router.navigate(['/setup']);
@@ -218,6 +242,10 @@ export class GameComponent implements OnInit {
       this.facade.loadGame(gameId).subscribe({
         error: (err) => {
           console.error('Failed to load game:', err);
+          if (err?.status === 0 || (typeof err?.status === 'number' && err.status >= 500)) {
+            this.serverDown.set(true);
+            return;
+          }
           void this.router.navigate(['/']);
         },
       });
@@ -262,6 +290,21 @@ export class GameComponent implements OnInit {
   }
 
   // ---- Actions -----------------------------------------------------------
+  protected retryConnection(): void {
+    const gameId = this.route.snapshot.queryParamMap.get('id');
+    if (!gameId) return;
+    this.serverDown.set(false);
+    this.facade.loadGame(gameId).subscribe({
+      error: (err) => {
+        if (err?.status === 0 || (typeof err?.status === 'number' && err.status >= 500)) {
+          this.serverDown.set(true);
+          return;
+        }
+        void this.router.navigate(['/']);
+      },
+    });
+  }
+
   protected togglePause(): void {
     this.isPaused.update((p) => !p);
     if (this.isPaused()) this.audio.playSfx('ui-blip');
@@ -285,11 +328,15 @@ export class GameComponent implements OnInit {
       case 'GEM_COLLECTED':
         this.audio.playSfx('gem-collect');
         this.pulse(this.gemFlash);
+        this.gemPulse.update((v) => v + 1);
         this.showToast('success', 'gem', 'Gem collected! +10 points');
         break;
       case 'LIFE_LOST':
-        this.audio.playSfx('life-loss');
+        this.audio.playSfx(
+          String(data['cause'] ?? '').toUpperCase().includes('WELL') ? 'well-fall' : 'life-loss',
+        );
         this.pulse(this.hurt);
+        this.hurtPulse.update((v) => v + 1);
         this.showToast(
           'warning',
           'heart',
@@ -297,12 +344,16 @@ export class GameComponent implements OnInit {
         );
         break;
       case 'TELEPORTED_THROUGH_LOOPHOLE':
+        this.audio.playSfx('teleport');
+        this.teleportPulse.update((v) => v + 1);
         this.showToast('info', 'scroll', 'Teleported through a secret passage!');
         break;
       case 'GAME_ENDED':
         if (data['status'] === 'WON') {
+          this.audio.playSfx('victory');
           this.showToast('success', 'gem', 'Victory! You escaped the labyrinth!');
         } else {
+          this.audio.playSfx('defeat');
           this.showToast('warning', 'heart', 'Defeat! The labyrinth claims another soul…');
         }
         break;
@@ -350,7 +401,10 @@ export class GameComponent implements OnInit {
         this.loadedMazeId = mazeId;
         this.maze.set(maze);
       },
-      error: (err) => console.error('[GameComponent] Failed to load maze:', err),
+      error: (err) => {
+        console.error('[GameComponent] Failed to load maze:', err);
+        this.mazeLoadFailed.set(true);
+      },
     });
   }
 

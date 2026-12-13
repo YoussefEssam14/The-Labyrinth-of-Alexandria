@@ -1,6 +1,9 @@
+@if (game() && (mazeName() || mazeLoadFailed())) {
 <main class="stage" [style.background-image]="stageBackground()" [attr.data-theme]="activeTheme()">
   <!-- ============ Top HUD ============ -->
   <app-hud
+    [theme]="activeTheme()"
+    [gameId]="game()?.gameId ?? ''"
     [mazeTitle]="mazeTitle()"
     [turn]="turnNumber()"
     [gemsCollected]="gemsCollected()"
@@ -150,4 +153,13 @@
     (restart)="restart()"
     (mainMenu)="exitToMenu()"
   />
+}
+} @else {
+  <main class="stage stage--loading" aria-busy="true" aria-label="Loading maze">
+    <p class="loading-text">Loading expedition…</p>
+  </main>
+}
+
+@if (serverDown()) {
+  <app-server-error (retry)="retryConnection()" (mainMenu)="exitToMenu()" />
 }

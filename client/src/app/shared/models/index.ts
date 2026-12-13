@@ -1,4 +1,3 @@
-export * from './api-error';
 export * from './cell';
 export * from './direction';
 export * from './enemy';
