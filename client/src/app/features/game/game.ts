@@ -387,6 +387,21 @@ export class GameComponent implements OnInit {
 
   protected move(direction: Direction): void {
     if (!this.facade.canMove()) return;
+    const maze = this.maze();
+    const pos = this.heroPos();
+    if (maze && pos) {
+      const delta: Record<Direction, { dx: number; dy: number }> = {
+        UP: { dx: 0, dy: -1 },
+        DOWN: { dx: 0, dy: 1 },
+        LEFT: { dx: -1, dy: 0 },
+        RIGHT: { dx: 1, dy: 0 },
+      };
+      const { dx, dy } = delta[direction];
+      const nextCell = maze.cells[pos.y + dy]?.[pos.x + dx];
+      if (!nextCell || nextCell === 'WALL') {
+        this.audio.playSfx('wall-bump');
+      }
+    }
     const facing: Record<Direction, Facing> = {
       UP: 'up',
       DOWN: 'down',
