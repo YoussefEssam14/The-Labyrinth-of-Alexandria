@@ -54,13 +54,13 @@ const UI = 'assets/pharaonic/ui';
         <button
           type="button"
           class="sq-btn"
-          [class.sq-btn--active]="sfxEnabled()"
-          [attr.aria-label]="sfxEnabled() ? 'Mute sound' : 'Unmute sound'"
-          [title]="sfxEnabled() ? 'Sound On' : 'Sound Off'"
-          (click)="toggleSfx.emit()"
+          [class.sq-btn--active]="!muted()"
+          [attr.aria-label]="muted() ? 'Unmute audio' : 'Mute audio'"
+          [title]="muted() ? 'Audio muted' : 'Mute all audio'"
+          (click)="toggleMute.emit()"
         >
           <span class="btn-led" aria-hidden="true"></span>
-          {{ sfxEnabled() ? 'SFX' : 'MUTE' }}
+          {{ muted() ? 'MUTE' : 'SOUND' }}
         </button>
         <button
           type="button"
@@ -404,9 +404,9 @@ export class Hud {
   readonly gemsCollected = input.required<number>();
   readonly hurt = input<boolean>(false);
   readonly gemFlash = input<boolean>(false);
-  readonly sfxEnabled = input<boolean>(true);
+  readonly muted = input<boolean>(false);
 
-  readonly toggleSfx = output<void>();
+  readonly toggleMute = output<void>();
   readonly togglePause = output<void>();
 
   protected readonly copied = signal(false);

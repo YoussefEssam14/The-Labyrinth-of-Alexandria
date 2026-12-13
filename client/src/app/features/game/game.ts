@@ -240,26 +240,9 @@ export class GameComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    if (typeof Audio !== 'undefined') {
-      const bgMusic = new Audio('assets/audio/bg-music.mp3');
-      bgMusic.loop = true;
-      bgMusic.volume = 0.45;
-      const unlock = () => {
-        void bgMusic.play().catch(() => {});
-        window.removeEventListener('pointerdown', unlock);
-        window.removeEventListener('keydown', unlock);
-      };
-      void bgMusic.play().catch(() => {
-        window.addEventListener('pointerdown', unlock, { once: true });
-        window.addEventListener('keydown', unlock, { once: true });
-      });
-      this.destroyRef.onDestroy(() => {
-        window.removeEventListener('pointerdown', unlock);
-        window.removeEventListener('keydown', unlock);
-        bgMusic.pause();
-        bgMusic.src = '';
-      });
-    }
+    this.audio.startMusic();
+    this.destroyRef.onDestroy(() => this.audio.stopMusic());
+
     const gameId = this.route.snapshot.queryParamMap.get('id');
     if (!gameId) {
       void this.router.navigate(['/setup']);

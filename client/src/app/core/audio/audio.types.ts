@@ -10,4 +10,5 @@ export type SoundEffectId =
 export interface AudioPreferences {
   musicEnabled: boolean;
   sfxEnabled: boolean;
+  muted: boolean;
 }
