@@ -1,134 +1,49 @@
-import { AudioPreferences } from './audio.types';
+import { TestBed } from '@angular/core/testing';
 import { AudioService } from './audio.service';
 
-const STORAGE_KEY = 'labyrinth_audio_prefs';
-
-class FakeAudio {
-  static instances: FakeAudio[] = [];
-
-  loop = false;
-  volume = 1;
-  currentTime = 0;
-  src: string;
-  paused = true;
-
-  private readonly listeners = new Map<string, Set<() => void>>();
-
-  constructor(src = '') {
-    this.src = src;
-    FakeAudio.instances.push(this);
-  }
-
-  play(): Promise<void> {
-    this.paused = false;
-    return Promise.resolve();
-  }
-
-  pause(): void {
-    this.paused = true;
-  }
-
-  addEventListener(type: string, listener: () => void): void {
-    const bucket = this.listeners.get(type) ?? new Set<() => void>();
-    bucket.add(listener);
-    this.listeners.set(type, bucket);
-  }
-
-  removeEventListener(type: string, listener: () => void): void {
-    this.listeners.get(type)?.delete(listener);
-  }
-}
-
 describe('AudioService', () => {
-  const originalAudio = globalThis.Audio;
+  let service: AudioService;
 
   beforeEach(() => {
-    localStorage.clear();
-    FakeAudio.instances = [];
-    globalThis.Audio = FakeAudio as unknown as typeof Audio;
+    localStorage.removeItem('labyrinth_audio_prefs');
+    TestBed.configureTestingModule({});
+    service = TestBed.inject(AudioService);
   });
 
   afterEach(() => {
-    globalThis.Audio = originalAudio;
+    service.stopAmbience();
+    localStorage.removeItem('labyrinth_audio_prefs');
   });
 
-  function musicInstance(): FakeAudio {
-    const music = FakeAudio.instances.find((a) => a.src.includes('bg-music'));
-    if (!music) throw new Error('background music was not created');
-    return music;
-  }
-
-  it('starts looping background music and pauses it while muted', () => {
-    const service = new AudioService();
-
-    service.startMusic();
-    const music = musicInstance();
-    expect(music.loop).toBe(true);
-    expect(music.paused).toBe(false);
-
-    service.toggleMute();
-    expect(service.muted()).toBe(true);
-    expect(music.paused).toBe(true);
-
-    service.toggleMute();
-    expect(service.muted()).toBe(false);
-    expect(music.paused).toBe(false);
+  it('resolves theme-specific SFX URLs and keeps the original bg-music background track', () => {
+    for (const theme of ['pharaonic', 'alexandria', 'greek', 'wwi'] as const) {
+      service.setTheme(theme);
+      expect(service.resolveSfxUrl('step')).toBe(`assets/audio/themes/${theme}/step.wav`);
+      expect(service.resolveSfxUrl('gem-collect')).toBe(
+        `assets/audio/themes/${theme}/gem-collect.wav`,
+      );
+      expect(service.ambienceUrl()).toBe('assets/audio/bg-music.mp3');
+    }
   });
 
-  it('suppresses sound effects while the gameplay mute is on', () => {
-    const service = new AudioService();
-    service.toggleMute();
-
-    const before = FakeAudio.instances.length;
-    service.playSfx('gem-collect');
-    expect(FakeAudio.instances.length).toBe(before);
-
-    service.toggleMute();
-    service.playSfx('gem-collect');
-    expect(FakeAudio.instances.length).toBeGreaterThan(before);
+  it('maps legacy SFX aliases to theme-matched sound files and keeps global clips shared', () => {
+    service.setTheme('wwi');
+    expect(service.resolveSfxUrl('life-loss')).toBe('assets/audio/themes/wwi/caught.wav');
+    expect(service.resolveSfxUrl('teleport')).toBe('assets/audio/themes/wwi/portal.wav');
+    expect(service.resolveSfxUrl('victory')).toBe('assets/audio/themes/wwi/win.wav');
+    expect(service.resolveSfxUrl('defeat')).toBe('assets/audio/themes/wwi/lose.wav');
+    expect(service.resolveSfxUrl('ui-blip')).toBe('assets/audio/ui-click.wav');
+    expect(service.resolveSfxUrl('low-health')).toBe('assets/audio/low-health.wav');
   });
 
-  it('keeps the music preference independent from the master mute', () => {
-    const service = new AudioService();
-    service.startMusic();
-
+  it('persists music and sfx toggle preferences', () => {
+    expect(service.sfxEnabled()).toBe(true);
+    service.toggleSfx();
+    expect(service.sfxEnabled()).toBe(false);
     service.toggleMusic();
     expect(service.musicEnabled()).toBe(false);
-    expect(musicInstance().paused).toBe(true);
 
-    service.toggleMusic();
-    expect(service.musicEnabled()).toBe(true);
-    expect(musicInstance().paused).toBe(false);
-  });
-
-  it('does not play music when the saved preference disabled it', () => {
-    const prefs: AudioPreferences = { musicEnabled: false, sfxEnabled: true, muted: false };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
-
-    const service = new AudioService();
-    service.startMusic();
-
-    expect(musicInstance().paused).toBe(true);
-  });
-
-  it('persists the master mute across service instances', () => {
-    const service = new AudioService();
-    service.toggleMute();
-
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as AudioPreferences;
-    expect(saved.muted).toBe(true);
-
-    const restored = new AudioService();
-    expect(restored.muted()).toBe(true);
-  });
-
-  it('stops and releases the soundtrack when leaving the game', () => {
-    const service = new AudioService();
-    service.startMusic();
-    const music = musicInstance();
-
-    service.stopMusic();
-    expect(music.paused).toBe(true);
-    expect(music.src).toBe('');
+    const saved = JSON.parse(localStorage.getItem('labyrinth_audio_prefs') ?? '{}');
+    expect(saved).toEqual({ musicEnabled: false, sfxEnabled: false });
   });
 });
