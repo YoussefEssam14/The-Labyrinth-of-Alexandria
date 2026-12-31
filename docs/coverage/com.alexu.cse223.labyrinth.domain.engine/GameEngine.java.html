@@ -107,7 +107,7 @@ public class GameEngine {
 <span class="fc" id="L107">                    state.setStatus(GameStatus.LOST);</span>
 <span class="fc" id="L108">                    turnEvents.add(new GameEndedEvent(gameId, state.getTurn(), GameStatus.LOST, state.score()));</span>
                 }
-<span class="fc" id="L110">                break;</span>
+                break;
             case EXIT:
 <span class="fc" id="L112">                state.setStatus(GameStatus.WON);</span>
 <span class="fc" id="L113">                turnEvents.add(new GameEndedEvent(gameId, state.getTurn(), GameStatus.WON, state.score()));</span>
@@ -134,7 +134,7 @@ public class GameEngine {
     private void moveEnemies(GameState state) {
 <span class="fc bfc" id="L135" title="All 2 branches covered.">        for (Enemy enemy : state.getEnemies()) {</span>
 <span class="fc" id="L136">            enemy.moveTo(strategy.nextPosition(enemy, state, random));</span>
-        }
+<span class="fc" id="L137">        }</span>
 <span class="fc" id="L138">    }</span>
 
     private void resolveCollisions(String gameId, GameState state, List&lt;GameEvent&gt; turnEvents) {

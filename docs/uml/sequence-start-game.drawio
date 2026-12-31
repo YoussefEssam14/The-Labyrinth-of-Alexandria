@@ -240,7 +240,7 @@
             <mxPoint x="420" y="1135" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="m19" edge="1" parent="1" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;labelBackgroundColor=#ffffff;verticalAlign=bottom;align=center;fontSize=11;" value="200 OK GameStateDto&lt;br&gt;{gameId, levelId, status, hero,&lt;br&gt;enemies, gems, hud, score}">
+        <mxCell id="m19" edge="1" parent="1" style="endArrow=open;endFill=0;dashed=1;html=1;strokeColor=#000000;labelBackgroundColor=#ffffff;verticalAlign=bottom;align=center;fontSize=11;" value="201 Created GameStateDto&lt;br&gt;{gameId, levelId, status, hero,&lt;br&gt;enemies, gems, hud, score}">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="410" y="1185" as="sourcePoint" />
             <mxPoint x="140" y="1185" as="targetPoint" />

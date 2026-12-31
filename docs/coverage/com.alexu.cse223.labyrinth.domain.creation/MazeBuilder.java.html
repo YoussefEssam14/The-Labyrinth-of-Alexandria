@@ -33,10 +33,10 @@ import com.alexu.cse223.labyrinth.domain.model.Position;
      *                                  [{@link Maze#MIN_DIMENSION}, {@link Maze#MAX_DIMENSION}]
      */
     public MazeBuilder size(int w, int h) {
-<span class="fc bfc" id="L36" title="All 4 branches covered.">        if (w &lt; Maze.MIN_DIMENSION || w &gt; Maze.MAX_DIMENSION</span>
-<span class="fc bfc" id="L37" title="All 4 branches covered.">                || h &lt; Maze.MIN_DIMENSION || h &gt; Maze.MAX_DIMENSION) {</span>
+<span class="fc bfc" id="L36" title="All 8 branches covered.">        if (w &lt; Maze.MIN_DIMENSION || w &gt; Maze.MAX_DIMENSION</span>
+                || h &lt; Maze.MIN_DIMENSION || h &gt; Maze.MAX_DIMENSION) {
 <span class="fc" id="L38">            throw new IllegalArgumentException(</span>
-<span class="fc" id="L39">                    &quot;width and height must be between [&quot; + Maze.MIN_DIMENSION + &quot;, &quot; + Maze.MAX_DIMENSION + &quot;]&quot;);</span>
+                    &quot;width and height must be between [&quot; + Maze.MIN_DIMENSION + &quot;, &quot; + Maze.MAX_DIMENSION + &quot;]&quot;);
         }
 
 <span class="fc" id="L42">        this.width = w;</span>
@@ -122,7 +122,7 @@ import com.alexu.cse223.labyrinth.domain.model.Position;
 <span class="fc bfc" id="L122" title="All 2 branches covered.">        for (Position[] pair : loopholePairs) {</span>
 <span class="fc" id="L123">            partners.put(pair[0], pair[1]);</span>
 <span class="fc" id="L124">            partners.put(pair[1], pair[0]);</span>
-        }
+<span class="fc" id="L125">        }</span>
 
 <span class="fc" id="L127">        Cell[][] grid = new Cell[height][width];</span>
 <span class="fc" id="L128">        Position entrance = null;</span>

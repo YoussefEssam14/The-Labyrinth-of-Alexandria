@@ -26,6 +26,7 @@ import com.alexu.cse223.labyrinth.domain.strategy.EnemyMovementStrategy;
     private GameConfig config;
     private Maze maze;
     private EnemyMovementStrategy strategy;
+<span class="fc" id="L29">    private CellContentFactory contentFactory = new DefaultCellContentFactory();</span>
 
     /**
      * Sets the game configuration (player name, level, seed, gem rate, enemy
@@ -36,9 +37,9 @@ import com.alexu.cse223.labyrinth.domain.strategy.EnemyMovementStrategy;
      * @throws NullPointerException if {@code c} is {@code null}
      */
     public GameSessionBuilder config(GameConfig c) {
-<span class="fc" id="L39">        Objects.requireNonNull(c, &quot;GameConfig must not be null&quot;);</span>
-<span class="fc" id="L40">        config = c;</span>
-<span class="fc" id="L41">        return this;</span>
+<span class="fc" id="L40">        Objects.requireNonNull(c, &quot;GameConfig must not be null&quot;);</span>
+<span class="fc" id="L41">        config = c;</span>
+<span class="fc" id="L42">        return this;</span>
     }
 
     /**
@@ -49,9 +50,9 @@ import com.alexu.cse223.labyrinth.domain.strategy.EnemyMovementStrategy;
      * @throws NullPointerException if {@code m} is {@code null}
      */
     public GameSessionBuilder maze(Maze m) {
-<span class="fc" id="L52">        Objects.requireNonNull(m, &quot;Maze must not be null&quot;);</span>
-<span class="fc" id="L53">        maze = m;</span>
-<span class="fc" id="L54">        return this;</span>
+<span class="fc" id="L53">        Objects.requireNonNull(m, &quot;Maze must not be null&quot;);</span>
+<span class="fc" id="L54">        maze = m;</span>
+<span class="fc" id="L55">        return this;</span>
     }
 
     /**
@@ -62,9 +63,23 @@ import com.alexu.cse223.labyrinth.domain.strategy.EnemyMovementStrategy;
      * @throws NullPointerException if {@code s} is {@code null}
      */
     public GameSessionBuilder strategy(EnemyMovementStrategy s) {
-<span class="fc" id="L65">        Objects.requireNonNull(s, &quot;EnemyMovementStrategy must not be null&quot;);</span>
-<span class="fc" id="L66">        strategy = s;</span>
-<span class="fc" id="L67">        return this;</span>
+<span class="fc" id="L66">        Objects.requireNonNull(s, &quot;EnemyMovementStrategy must not be null&quot;);</span>
+<span class="fc" id="L67">        strategy = s;</span>
+<span class="fc" id="L68">        return this;</span>
+    }
+
+    /**
+     * Sets the {@link CellContentFactory} used to spawn enemies and gems for the session.
+     * Defaults to {@link DefaultCellContentFactory} when not explicitly configured.
+     *
+     * @param f non-null {@link CellContentFactory}
+     * @return this builder for chaining
+     * @throws NullPointerException if {@code f} is {@code null}
+     */
+    public GameSessionBuilder contentFactory(CellContentFactory f) {
+<span class="fc" id="L80">        Objects.requireNonNull(f, &quot;CellContentFactory must not be null&quot;);</span>
+<span class="fc" id="L81">        contentFactory = f;</span>
+<span class="fc" id="L82">        return this;</span>
     }
 
     /**
@@ -80,28 +95,28 @@ import com.alexu.cse223.labyrinth.domain.strategy.EnemyMovementStrategy;
      *                               {@code strategy} is missing
      */
     public GameSession build() {
-<span class="fc bfc" id="L83" title="All 6 branches covered.">        if (config == null || maze == null || strategy == null) {</span>
-<span class="fc" id="L84">            throw new IllegalStateException(&quot;config, maze, and strategy must all be set&quot;);</span>
+<span class="fc bfc" id="L98" title="All 6 branches covered.">        if (config == null || maze == null || strategy == null) {</span>
+<span class="fc" id="L99">            throw new IllegalStateException(&quot;config, maze, and strategy must all be set&quot;);</span>
         }
 
-<span class="fc" id="L87">        RandomSource random = new SeededRandomSource(config.getSeed());</span>
-<span class="fc" id="L88">        CellContentFactory factory = new CellContentFactory();</span>
+<span class="fc" id="L102">        RandomSource random = new SeededRandomSource(config.getSeed());</span>
+<span class="fc" id="L103">        CellContentFactory factory = contentFactory;</span>
 
-<span class="fc" id="L90">        Hero hero = new Hero(maze.getEntrance());</span>
-<span class="fc" id="L91">        List&lt;Enemy&gt; enemies = factory.createEnemies(maze, config.getEnemyCount(), random);</span>
-<span class="fc" id="L92">        GameState state = new GameState(maze, hero, enemies);</span>
+<span class="fc" id="L105">        Hero hero = new Hero(maze.getEntrance());</span>
+<span class="fc" id="L106">        List&lt;Enemy&gt; enemies = factory.createEnemies(maze, config.getEnemyCount(), random);</span>
+<span class="fc" id="L107">        GameState state = new GameState(maze, hero, enemies);</span>
 
-<span class="fc" id="L94">        GemSpawner spawner = new GemSpawner(config.getGemProbability(), config.getMaxGems(), factory);</span>
-<span class="fc" id="L95">        GameEventPublisher publisher = new GameEventPublisher();</span>
+<span class="fc" id="L109">        GemSpawner spawner = new GemSpawner(config.getGemProbability(), config.getMaxGems(), factory);</span>
+<span class="fc" id="L110">        GameEventPublisher publisher = new GameEventPublisher();</span>
 
-<span class="fc" id="L97">        HudProjector hud = new HudProjector(maze, hero.getLives(), hero.getPosition(), config.getLevelId());</span>
-<span class="fc" id="L98">        publisher.subscribe(hud);</span>
-<span class="fc" id="L99">        publisher.subscribe(new GameEventLog());</span>
+<span class="fc" id="L112">        HudProjector hud = new HudProjector(maze, hero.getLives(), hero.getPosition(), config.getLevelId());</span>
+<span class="fc" id="L113">        publisher.subscribe(hud);</span>
+<span class="fc" id="L114">        publisher.subscribe(new GameEventLog());</span>
 
-<span class="fc" id="L101">        GameEngine engine = new GameEngine(strategy, spawner, random);</span>
-<span class="fc" id="L102">        String id = UUID.randomUUID().toString();</span>
+<span class="fc" id="L116">        GameEngine engine = new GameEngine(strategy, spawner, random);</span>
+<span class="fc" id="L117">        String id = UUID.randomUUID().toString();</span>
 
-<span class="fc" id="L104">        return new GameSession(id, config, state, engine, publisher, hud);</span>
+<span class="fc" id="L119">        return new GameSession(id, config, state, engine, publisher, hud);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

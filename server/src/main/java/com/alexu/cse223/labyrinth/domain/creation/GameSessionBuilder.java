@@ -26,6 +26,7 @@ public class GameSessionBuilder {
     private GameConfig config;
     private Maze maze;
     private EnemyMovementStrategy strategy;
+    private CellContentFactory contentFactory = new DefaultCellContentFactory();
 
     /**
      * Sets the game configuration (player name, level, seed, gem rate, enemy
@@ -68,6 +69,20 @@ public class GameSessionBuilder {
     }
 
     /**
+     * Sets the {@link CellContentFactory} used to spawn enemies and gems for the session.
+     * Defaults to {@link DefaultCellContentFactory} when not explicitly configured.
+     *
+     * @param f non-null {@link CellContentFactory}
+     * @return this builder for chaining
+     * @throws NullPointerException if {@code f} is {@code null}
+     */
+    public GameSessionBuilder contentFactory(CellContentFactory f) {
+        Objects.requireNonNull(f, "CellContentFactory must not be null");
+        contentFactory = f;
+        return this;
+    }
+
+    /**
      * Assembles a ready-to-play {@link GameSession} with seeded randomness, spawned
      * enemies,
      * initial {@link com.alexu.cse223.labyrinth.domain.model.GameState}, event
@@ -85,7 +100,7 @@ public class GameSessionBuilder {
         }
 
         RandomSource random = new SeededRandomSource(config.getSeed());
-        CellContentFactory factory = new CellContentFactory();
+        CellContentFactory factory = contentFactory;
 
         Hero hero = new Hero(maze.getEntrance());
         List<Enemy> enemies = factory.createEnemies(maze, config.getEnemyCount(), random);

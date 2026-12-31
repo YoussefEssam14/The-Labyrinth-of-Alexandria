@@ -60,7 +60,7 @@ import com.alexu.cse223.labyrinth.domain.model.Position;
 <span class="fc" id="L60">                    Cell partnerCell = m.cellAt(partner);</span>
 <span class="pc bpc" id="L61" title="1 of 4 branches missed.">                    if (partnerCell.getType() != CellType.LOOPHOLE || !p.equals(partnerCell.getPartner())) {</span>
 <span class="fc" id="L62">                        throw new IllegalArgumentException(</span>
-<span class="fc" id="L63">                                &quot;Loopholes must be mutually paired: &quot; + p + &quot; &lt;-&gt; &quot; + partner);</span>
+                                &quot;Loopholes must be mutually paired: &quot; + p + &quot; &lt;-&gt; &quot; + partner);
                     }
                 }
             }
@@ -96,13 +96,13 @@ import com.alexu.cse223.labyrinth.domain.model.Position;
 <span class="fc" id="L96">                    queue.add(next);</span>
                 }
             }
-        }
+<span class="fc" id="L99">        }</span>
 
 <span class="fc bfc" id="L101" title="All 2 branches covered.">        for (Position exit : m.getExits()) {</span>
 <span class="fc bfc" id="L102" title="All 2 branches covered.">            if (!visited.contains(exit)) {</span>
 <span class="fc" id="L103">                throw new IllegalArgumentException(&quot;Unreachable EXIT at &quot; + exit);</span>
             }
-        }
+<span class="fc" id="L105">        }</span>
 <span class="fc" id="L106">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

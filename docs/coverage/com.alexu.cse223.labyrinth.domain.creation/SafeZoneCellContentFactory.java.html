@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SafeZoneCellContentFactory.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">The Labyrinth of Alexandria - Server</a> &gt; <a href="index.source.html" class="el_package">com.alexu.cse223.labyrinth.domain.creation</a> &gt; <span class="el_source">SafeZoneCellContentFactory.java</span></div><h1>SafeZoneCellContentFactory.java</h1><pre class="source lang-java linenums">package com.alexu.cse223.labyrinth.domain.creation;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+import com.alexu.cse223.labyrinth.domain.engine.RandomSource;
+import com.alexu.cse223.labyrinth.domain.model.Enemy;
+import com.alexu.cse223.labyrinth.domain.model.Gem;
+import com.alexu.cse223.labyrinth.domain.model.Maze;
+import com.alexu.cse223.labyrinth.domain.model.Position;
+
+/**
+ * {@link CellContentFactory} variant that spawns {@link Enemy} instances only on {@code FLOOR}
+ * cells at least a configured minimum Manhattan distance from the maze entrance.
+ */
+public class SafeZoneCellContentFactory implements CellContentFactory {
+    private final int minDistanceFromEntrance;
+<span class="fc" id="L19">    private int gemCounter = 0;</span>
+
+    /**
+     * Constructs a safe-zone factory requiring enemies to spawn at least
+     * {@code minDistanceFromEntrance} Manhattan steps away from the entrance.
+     *
+     * @param minDistanceFromEntrance minimum Manhattan distance from {@link Maze#getEntrance()} ({@code &gt;= 0})
+     * @throws IllegalArgumentException if {@code minDistanceFromEntrance &lt; 0}
+     */
+<span class="fc" id="L28">    public SafeZoneCellContentFactory(int minDistanceFromEntrance) {</span>
+<span class="fc bfc" id="L29" title="All 2 branches covered.">        if (minDistanceFromEntrance &lt; 0) {</span>
+<span class="fc" id="L30">            throw new IllegalArgumentException(</span>
+                    &quot;minDistanceFromEntrance must be non-negative: &quot; + minDistanceFromEntrance);
+        }
+<span class="fc" id="L33">        this.minDistanceFromEntrance = minDistanceFromEntrance;</span>
+<span class="fc" id="L34">    }</span>
+
+    /**
+     * {@inheritDoc}
+     * Restricts candidate floor cells to those at least {@code minDistanceFromEntrance}
+     * Manhattan steps away from the entrance.
+     */
+    @Override
+    public List&lt;Enemy&gt; createEnemies(Maze m, int n, RandomSource r) {
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        if (n &lt; 0) {</span>
+<span class="fc" id="L44">            throw new IllegalArgumentException(&quot;Enemy count must be non-negative: &quot; + n);</span>
+        }
+
+<span class="fc" id="L47">        Position entrance = m.getEntrance();</span>
+<span class="fc" id="L48">        List&lt;Position&gt; candidates = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        for (Position p : m.freeFloor(Set.of(entrance))) {</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">            if (p.manhattan(entrance) &gt;= minDistanceFromEntrance) {</span>
+<span class="fc" id="L51">                candidates.add(p);</span>
+            }
+<span class="fc" id="L53">        }</span>
+
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (n &gt; candidates.size()) {</span>
+<span class="fc" id="L56">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L57">                    &quot;Not enough safe floor cells (&quot; + candidates.size() + &quot;) at distance &gt;= &quot;</span>
+                            + minDistanceFromEntrance + &quot; for &quot; + n + &quot; enemies&quot;);
+        }
+
+<span class="fc" id="L61">        List&lt;Enemy&gt; enemies = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        for (int i = 0; i &lt; n; ++i) {</span>
+<span class="fc" id="L63">            Position chosen = candidates.remove(r.nextInt(candidates.size()));</span>
+<span class="fc" id="L64">            enemies.add(new Enemy(i + 1, chosen));</span>
+        }
+
+<span class="fc" id="L67">        return enemies;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Gem createGem(Position at) {
+<span class="fc" id="L75">        return new Gem(++gemCounter, at);</span>
+    }
+
+    /**
+     * Returns the configured minimum Manhattan distance from the entrance.
+     *
+     * @return minimum safe distance
+     */
+    public int getMinDistanceFromEntrance() {
+<span class="fc" id="L84">        return minDistanceFromEntrance;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

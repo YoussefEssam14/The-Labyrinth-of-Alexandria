@@ -29,7 +29,7 @@ server/
 │   │   │   │   ├── creation/
 │   │   │   │   │   ├── MazeBuilder.java, MazeValidator.java
 │   │   │   │   │   ├── GameConfig.java [DONE], GameSessionBuilder.java
-│   │   │   │   │   └── CellContentFactory.java
+│   │   │   │   │   └── CellContentFactory.java, DefaultCellContentFactory.java, SafeZoneCellContentFactory.java
 │   │   │   │   ├── strategy/
 │   │   │   │   │   ├── EnemyMovementStrategy.java, LevelRegistry.java
 │   │   │   │   │   └── RandomWalkStrategy.java, GreedyChaseStrategy.java, ShortestPathChaseStrategy.java

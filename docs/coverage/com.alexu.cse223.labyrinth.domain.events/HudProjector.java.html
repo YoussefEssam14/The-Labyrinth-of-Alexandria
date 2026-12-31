@@ -65,7 +65,7 @@ public class HudProjector implements GameObserver {
 <span class="fc" id="L65">            snapshot = new HudSnapshot(gemCollected.livesAfter(), snapshot.getPosition(), event.turn(), snapshot().getGemsCollected() + 1, snapshot().getLevelId(), snapshot.getExitBearingDegrees());</span>
 <span class="fc bfc" id="L66" title="All 2 branches covered.">        } else if (event instanceof LifeLostEvent lifeLost) {</span>
 <span class="fc" id="L67">             snapshot = new HudSnapshot(lifeLost.livesRemaining(), maze.getEntrance(), event.turn(), snapshot().getGemsCollected(), snapshot().getLevelId(), bearingToNearestExit(maze.getEntrance()));</span>
-<span class="fc" id="L68">        } else {</span>
+        } else {
 <span class="fc" id="L69">            snapshot = new HudSnapshot(snapshot.getLives(), snapshot.getPosition(), event.turn(), snapshot().getGemsCollected(), snapshot().getLevelId(), snapshot.getExitBearingDegrees());</span>
         }
 <span class="fc" id="L71">    }</span>

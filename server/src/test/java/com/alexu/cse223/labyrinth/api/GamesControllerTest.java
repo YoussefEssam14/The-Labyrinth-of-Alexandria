@@ -142,6 +142,20 @@ class GamesControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
 
+        mockMvc.perform(post("/api/games/" + id + "/moves")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("direction must not be null"));
+
+        mockMvc.perform(post("/api/games/" + id + "/moves")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"direction\":null}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("direction must not be null"));
+
         mockMvc.perform(post("/api/games/nonexistent/moves")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"direction\":\"RIGHT\"}"))
@@ -219,7 +233,7 @@ class GamesControllerTest {
                 .andExpect(status().isNotFound());
 
         mockMvc.perform(delete("/api/games/" + newId))
-                .andExpect(status().isOk());
+                .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/games/" + newId))
                 .andExpect(status().isNotFound());
@@ -232,7 +246,7 @@ class GamesControllerTest {
         MvcResult result = mockMvc.perform(post("/api/games")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(bodyJson))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andReturn();
         String gameId = objectMapper.readTree(result.getResponse().getContentAsString()).get("gameId").asText();
         createdGameIds.add(gameId);

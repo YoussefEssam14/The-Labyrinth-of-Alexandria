@@ -4,12 +4,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.alexu.cse223.labyrinth.api.dto.EnemyDto;
@@ -57,6 +59,7 @@ public class GamesController {
      * @return initial {@link GameStateDto} of the created session
      */
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     public GameStateDto startGame(@RequestBody StartGameRequestDto requestDto) {
         long seed = requestDto.seed() == null? new Random().nextLong() : requestDto.seed();
         GameConfig config = new GameConfig(requestDto.mazeId(), requestDto.level(), seed);
@@ -83,6 +86,9 @@ public class GamesController {
      */
     @PostMapping("/{id}/moves")
     public MoveResponseDto move(@PathVariable String id, @RequestBody MoveRequestDto requestDto) {
+        if (requestDto == null || requestDto.direction() == null) {
+            throw new IllegalArgumentException("direction must not be null");
+        }
         TurnOutcome result = service.move(id, requestDto.direction());
         return new MoveResponseDto(convertToDto(result.getSnapshot()), convertToDto(result.getEvents()));
     }
@@ -116,6 +122,7 @@ public class GamesController {
      * @param id unique identifier of the game session to remove
      */
     @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteGame(@PathVariable String id) {
         service.deleteGame(id);
     }
