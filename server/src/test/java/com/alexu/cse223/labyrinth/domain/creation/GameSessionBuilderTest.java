@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -62,12 +63,30 @@ class GameSessionBuilderTest {
     }
 
     @Test
+    void buildSupportsCustomContentFactory() {
+        Maze maze = simpleMaze();
+        GameConfig config = validConfig();
+
+        GameSession session = new GameSessionBuilder()
+                .config(config)
+                .maze(maze)
+                .strategy(strategy)
+                .contentFactory(new SafeZoneCellContentFactory(6))
+                .build();
+
+        assertEquals(3, session.getState().getEnemies().size());
+        session.getState().getEnemies().forEach(enemy ->
+                assertTrue(enemy.getPosition().manhattan(maze.getEntrance()) >= 6));
+    }
+
+    @Test
     void builderMethodsRejectNullArguments() {
         GameSessionBuilder builder = new GameSessionBuilder();
 
         assertThrows(NullPointerException.class, () -> builder.config(null));
         assertThrows(NullPointerException.class, () -> builder.maze(null));
         assertThrows(NullPointerException.class, () -> builder.strategy(null));
+        assertThrows(NullPointerException.class, () -> builder.contentFactory(null));
     }
 
     @Test

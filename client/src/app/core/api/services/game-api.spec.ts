@@ -102,7 +102,7 @@ describe('GameApi', () => {
         expect(request.request.body).toEqual(gameRequest);
 
 
-        request.flush(mockGame);
+        request.flush(mockGame, { status: 201, statusText: 'Created' });
 
 
         expect(actualGame).toEqual(mockGame);
@@ -271,7 +271,7 @@ describe('GameApi', () => {
 
     expect(request.request.method).toBe('DELETE');
 
-    request.flush(null);
+    request.flush(null, { status: 204, statusText: 'No Content' });
 
     expect(completed).toBe(true);
 });

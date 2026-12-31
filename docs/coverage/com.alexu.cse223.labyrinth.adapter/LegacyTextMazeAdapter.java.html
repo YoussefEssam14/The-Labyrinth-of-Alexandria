@@ -115,9 +115,9 @@ public class LegacyTextMazeAdapter implements MazeSource {
                     default -&gt; {
 <span class="pc bpc" id="L116" title="1 of 6 branches missed.">                        if (Character.isDigit(ch) || (ch &gt;= 'a' &amp;&amp; ch &lt;= 'z')) {</span>
 <span class="fc" id="L117">                            loopholes.computeIfAbsent(ch, k -&gt; new ArrayList&lt;&gt;()).add(pos);</span>
-<span class="fc" id="L118">                        } else {</span>
+                        } else {
 <span class="fc" id="L119">                            throw new IllegalArgumentException(</span>
-<span class="fc" id="L120">                                    &quot;Unknown tile symbol '&quot; + ch + &quot;' at (&quot; + x + &quot;, &quot; + y + &quot;)&quot;);</span>
+                                    &quot;Unknown tile symbol '&quot; + ch + &quot;' at (&quot; + x + &quot;, &quot; + y + &quot;)&quot;);
                         }
                     }
                 }
@@ -131,7 +131,7 @@ public class LegacyTextMazeAdapter implements MazeSource {
 <span class="fc" id="L131">                        &quot;Loophole symbol '&quot; + entry.getKey() + &quot;' must appear exactly twice, found &quot; + pair.size());</span>
             }
 <span class="fc" id="L133">            builder.pairLoopholes(pair.get(0), pair.get(1));</span>
-        }
+<span class="fc" id="L134">        }</span>
 
 <span class="fc" id="L136">        return builder.build();</span>
     }

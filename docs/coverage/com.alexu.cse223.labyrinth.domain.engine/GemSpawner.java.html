@@ -68,10 +68,10 @@ public class GemSpawner {
 <span class="fc" id="L68">        Set&lt;Position&gt; taken = new HashSet&lt;&gt;();</span>
 <span class="fc bfc" id="L69" title="All 2 branches covered.">        for (Gem gem : state.getGems()) {</span>
 <span class="fc" id="L70">            taken.add(gem.getPosition());</span>
-        }
+<span class="fc" id="L71">        }</span>
 <span class="fc bfc" id="L72" title="All 2 branches covered.">        for (Enemy enemy : state.getEnemies()) {</span>
 <span class="fc" id="L73">            taken.add(enemy.getPosition());</span>
-        }
+<span class="fc" id="L74">        }</span>
 <span class="fc" id="L75">        taken.add(state.getHero().getPosition());</span>
 
 <span class="fc" id="L77">        List&lt;Position&gt; freePositions = state.getMaze().freeFloor(taken);</span>

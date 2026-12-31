@@ -20,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.alexu.cse223.labyrinth.domain.creation.CellContentFactory;
+import com.alexu.cse223.labyrinth.domain.creation.DefaultCellContentFactory;
 import com.alexu.cse223.labyrinth.domain.creation.MazeBuilder;
 import com.alexu.cse223.labyrinth.domain.events.GameEndedEvent;
 import com.alexu.cse223.labyrinth.domain.events.GameEvent;
@@ -56,7 +57,7 @@ class GameEngineTest {
 
     @BeforeEach
     void setUp() {
-        factory = new CellContentFactory();
+        factory = new DefaultCellContentFactory();
         noSpawnSpawner = new GemSpawner(0.0, 3, factory);
         engine = new GameEngine(strategy, noSpawnSpawner, random);
     }

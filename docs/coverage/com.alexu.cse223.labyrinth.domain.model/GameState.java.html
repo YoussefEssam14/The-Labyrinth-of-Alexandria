@@ -47,7 +47,7 @@ public class GameState {
     public Score score() {
 <span class="fc" id="L48">        return new Score(</span>
 <span class="fc" id="L49">                hero.getGemsCollected(),</span>
-<span class="fc" id="L50">                turn,</span>
+                turn,
 <span class="fc" id="L51">                hero.getLives(),</span>
 <span class="fc" id="L52">                Duration.between(startedAt, Instant.now()));</span>
     }
@@ -63,7 +63,7 @@ public class GameState {
 <span class="fc bfc" id="L63" title="All 2 branches covered.">            if (e.getPosition().equals(p)) {</span>
 <span class="fc" id="L64">                return Optional.of(e);</span>
             }
-        }
+<span class="fc" id="L66">        }</span>
 <span class="fc" id="L67">        return Optional.empty();</span>
     }
 
@@ -78,7 +78,7 @@ public class GameState {
 <span class="fc bfc" id="L78" title="All 2 branches covered.">            if (g.getPosition().equals(p)) {</span>
 <span class="fc" id="L79">                return Optional.of(g);</span>
             }
-        }
+<span class="fc" id="L81">        }</span>
 
 <span class="fc" id="L83">        return Optional.empty();</span>
     }

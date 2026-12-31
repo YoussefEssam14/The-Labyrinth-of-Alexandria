@@ -18,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.alexu.cse223.labyrinth.domain.creation.CellContentFactory;
+import com.alexu.cse223.labyrinth.domain.creation.DefaultCellContentFactory;
 import com.alexu.cse223.labyrinth.domain.model.Cell;
 import com.alexu.cse223.labyrinth.domain.model.CellType;
 import com.alexu.cse223.labyrinth.domain.model.Enemy;
@@ -35,7 +36,7 @@ class GemSpawnerTest {
 
     @Test
     void constructorValidatesArguments() {
-        CellContentFactory factory = new CellContentFactory();
+        CellContentFactory factory = new DefaultCellContentFactory();
 
         assertThrows(NullPointerException.class, () -> new GemSpawner(0.5, 3, null));
         assertThrows(IllegalArgumentException.class, () -> new GemSpawner(-0.1, 3, factory));
@@ -46,7 +47,7 @@ class GemSpawnerTest {
 
     @Test
     void maybeSpawnRejectsNullArguments() {
-        CellContentFactory factory = new CellContentFactory();
+        CellContentFactory factory = new DefaultCellContentFactory();
         GemSpawner spawner = new GemSpawner(0.5, 3, factory);
         GameState state = createState(
                 createMazeWithFloors(new Position(0, 0), List.of(new Position(1, 0))),
@@ -60,7 +61,7 @@ class GemSpawnerTest {
 
     @Test
     void maybeSpawnReturnsEmptyWhenAtMaxGemsCap() {
-        CellContentFactory factory = new CellContentFactory();
+        CellContentFactory factory = new DefaultCellContentFactory();
         Position entrance = new Position(0, 0);
         Position heroPos = new Position(1, 0);
         Maze maze = createMazeWithFloors(entrance, List.of(heroPos, new Position(2, 0), new Position(3, 0)));
@@ -80,7 +81,7 @@ class GemSpawnerTest {
 
     @Test
     void maybeSpawnReturnsEmptyWhenProbabilityRollFails() {
-        CellContentFactory factory = new CellContentFactory();
+        CellContentFactory factory = new DefaultCellContentFactory();
         Position entrance = new Position(0, 0);
         Position heroPos = new Position(1, 0);
         Maze maze = createMazeWithFloors(entrance, List.of(heroPos, new Position(2, 0)));
@@ -98,7 +99,7 @@ class GemSpawnerTest {
 
     @Test
     void maybeSpawnReturnsEmptyWhenNoFreeFloorCellsExist() {
-        CellContentFactory factory = new CellContentFactory();
+        CellContentFactory factory = new DefaultCellContentFactory();
         Position entrance = new Position(0, 0);
         Position heroPos = new Position(1, 0);
         Maze maze = createMazeWithFloors(entrance, List.of(heroPos));
@@ -116,7 +117,7 @@ class GemSpawnerTest {
 
     @Test
     void maybeSpawnCreatesAndAddsGemOnUnoccupiedFloorCell() {
-        CellContentFactory factory = new CellContentFactory();
+        CellContentFactory factory = new DefaultCellContentFactory();
         Position entrance = new Position(0, 0);
         Position heroPos = new Position(1, 0);
         Position enemyPos = new Position(2, 0);

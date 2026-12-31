@@ -34,13 +34,13 @@ public class GameSession {
      * @throws NullPointerException     if any argument is {@code null}
      * @throws IllegalArgumentException if {@code id} is blank
      */
-<span class="fc" id="L37">    public GameSession(</span>
+    public GameSession(
             String id,
             GameConfig config,
             GameState state,
             GameEngine engine,
             GameEventPublisher publisher,
-            HudProjector hudProjector) {
+<span class="fc" id="L43">            HudProjector hudProjector) {</span>
 <span class="fc" id="L44">        Objects.requireNonNull(id, &quot;id must not be null&quot;);</span>
 <span class="pc bpc" id="L45" title="1 of 2 branches missed.">        if (id.isBlank()) {</span>
 <span class="nc" id="L46">            throw new IllegalArgumentException(&quot;id must not be blank&quot;);</span>
@@ -66,7 +66,7 @@ public class GameSession {
 <span class="fc" id="L66">        List&lt;GameEvent&gt; events = engine.playTurn(id, state, direction);</span>
 <span class="fc bfc" id="L67" title="All 2 branches covered.">        for (GameEvent event : events) {</span>
 <span class="fc" id="L68">            publisher.publish(event);</span>
-        }
+<span class="fc" id="L69">        }</span>
 <span class="fc" id="L70">        return List.copyOf(events);</span>
     }
 
